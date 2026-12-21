@@ -1,0 +1,91 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 256 256" fill="#482b18" stroke-linecap="round" stroke-linejoin="round">
+  <defs>
+    <path id="star" d="M0-12 2-2 11 0 2 2 0 12-2 2-11 0-2-2Z"/>
+    <path id="cross" d="M-5-14H5V-5H14V5H5V14H-5V5H-14V-5H-5Z"/>
+    <path id="heart" d="M0 20C-6 12-23 4-22-8-21-20-7-21 0-12 7-21 22-20 22-8 22 4 6 14 0 20Z"/>
+    <path id="feather" d="M3 13Q14 22 24 22L30 38Q13 38 11 33L21 32Q8 31 7 25L18 27Q4 22 3 13Z"/>
+  </defs>
+  <!-- 神官の心得、慈悲の心、守護の泡、慈悲の博愛 -->
+  <g>
+    <path d="M32 4 51 22 49 45Q32 38 15 45L13 22ZM14 49Q32 42 50 49L51 56Q33 50 13 56Z"/>
+    <use href="#cross" fill="white" transform="translate(32 27) scale(.74)"/>
+    <path d="M7 15 14 19 11 33ZM57 15 50 19 53 33Z"/>
+  </g>
+  <g transform="translate(64)">
+    <use href="#heart" transform="translate(32 36) scale(1.15)"/>
+    <use href="#star" fill="white" transform="translate(32 36) scale(1.25)"/>
+    <path d="M29 5 32 16 35 5ZM11 8 21 14 16 6ZM42 14 49 5 53 8Z"/>
+  </g>
+  <g transform="translate(128)">
+    <circle cx="30" cy="35" r="21" fill="none" stroke="#482b18" stroke-width="5"/>
+    <path d="M15 36Q15 22 30 20 21 25 15 36ZM30 24Q36 28 43 28 42 42 30 48 19 42 18 28 24 28 30 24Z"/>
+    <circle cx="48" cy="14" r="10" fill="white"/><use href="#star" transform="translate(48 14)"/>
+    <circle cx="12" cy="12" r="4"/>
+  </g>
+  <g transform="translate(192)">
+    <use href="#heart" transform="translate(32 22) scale(.81)"/>
+    <use href="#cross" fill="white" transform="translate(32 21) scale(.47)"/>
+    <path id="palm" d="M18 57 6 39 5 20Q8 16 10 24L13 35 21 42 16 33Q16 29 20 32L30 43 30 55Z"/>
+    <use href="#palm" transform="translate(64) scale(-1 1)"/>
+  </g>
+  <!-- セルフヒール、ヒール、キュアポイズン -->
+  <g transform="translate(64 64)">
+    <circle cx="32" cy="15" r="10"/>
+    <path d="M9 49Q10 28 32 28T55 49Q32 63 9 49Z"/>
+    <use href="#cross" fill="white" transform="translate(32 42) scale(.72)"/>
+    <use href="#star" transform="translate(51 17) scale(.8)"/>
+  </g>
+  <g transform="translate(128 64)">
+    <use href="#cross" transform="translate(32 32) scale(1.43)"/>
+    <use href="#star" fill="white" transform="translate(32 32) scale(.85)"/>
+    <use href="#star" transform="translate(11 11) scale(.7)"/>
+    <use href="#star" transform="translate(52 51) scale(.72)"/>
+    <path d="M45 19 49 8 55 14ZM9 50 19 45 13 56Z"/>
+  </g>
+  <g transform="translate(192 64)">
+    <path d="M32 5Q25 19 16 29C6 44 19 58 32 58S58 44 48 29Q39 19 32 5Z"/>
+    <use href="#cross" fill="white" transform="translate(32 38) scale(.85)"/>
+    <path d="M43 24Q45 10 57 10 56 24 43 24ZM21 25Q20 14 6 13 8 25 21 25Z"/>
+  </g>
+  <!-- リバティ、グループヒール、エンゼルフロウ、ホーリーブロウ -->
+  <g transform="translate(0 128)">
+    <path fill="none" stroke="#482b18" stroke-width="7" d="M39 33 36 36Q28 42 23 36T22 24L35 11Q43 4 49 10T49 22L45 26M25 31 28 28Q36 22 41 28T42 40L29 53Q21 60 15 54T15 42L19 38" transform="rotate(-3 32 32)"/>
+    <path stroke="white" stroke-width="7" d="M14 22 49 42"/>
+    <path d="M9 7 19 15 12 17ZM52 44 60 54 48 51ZM38 17 35 30 48 28 26 46 29 34 17 36Z"/>
+  </g>
+  <g transform="translate(64 128)">
+    <use href="#cross" transform="translate(32 15) scale(.78)"/>
+    <circle cx="32" cy="36" r="8"/><circle cx="13" cy="32" r="6"/><circle cx="51" cy="32" r="6"/>
+    <path d="M17 55Q20 46 32 46T47 55Q32 61 17 55ZM3 48Q5 36 22 42L13 52ZM61 48Q59 36 42 42L51 52Z"/>
+  </g>
+  <g transform="translate(128 128)">
+    <ellipse cx="32" cy="12" rx="14" ry="5" fill="none" stroke="#482b18" stroke-width="4"/>
+    <use href="#feather" transform="translate(0 3)"/><use href="#feather" transform="translate(64 3) scale(-1 1)"/>
+    <path d="M32 18 37 34 51 38 37 43 32 60 27 43 13 38 27 34Z" stroke="white" stroke-width="2"/>
+  </g>
+  <g transform="translate(192 128)">
+    <g transform="rotate(36 32 32)">
+      <path d="M27 4H37V12H52L54 33H37V57H27V33H10L12 12H27Z"/>
+      <use href="#star" fill="white" transform="translate(32 22)"/>
+    </g>
+    <use href="#star" transform="translate(12 26) scale(.8)"/><use href="#star" transform="translate(46 48) scale(.81)"/>
+  </g>
+  <!-- ホーリースマイト、まやかしの光、サイレンス、平和な心 -->
+  <g transform="translate(0 192)">
+    <path d="M28 5H36V15H46V21H38L36 43 32 51 28 43 26 21H18V15H28ZM6 22 22 32 24 42ZM58 22 42 32 40 42ZM3 39 23 47 28 54ZM61 39 41 47 36 54Z"/>
+    <path d="M7 56 32 52 57 56 32 59Z"/>
+  </g>
+  <g transform="translate(64 192)">
+    <path d="M3 33Q31-4 61 33 33 66 3 33Z M13 33Q32 13 51 33 32 51 13 33Z" fill-rule="evenodd"/>
+    <use href="#star" transform="translate(32 33) scale(1.08)"/>
+    <path d="M29 3 32 13 36 3ZM7 12 16 17 11 7ZM46 16 56 11 52 6ZM23 52 32 61 41 52 32 55Z"/>
+  </g>
+  <g transform="translate(128 192)">
+    <path d="M5 31Q22 18 25 19L32 22 39 19Q43 18 59 31 40 27 32 30 24 27 5 31ZM6 34Q32 39 58 34 33 60 6 34Z"/>
+    <path d="M15 54 49 9" stroke="white" stroke-width="12"/><path d="M15 54 49 9" stroke="#482b18" stroke-width="6"/>
+  </g>
+  <g transform="translate(192 192)">
+    <path d="M4 20Q21 23 33 31C42 29 37 19 48 19Q53 19 54 24L61 25 53 29C51 43 38 47 24 46L10 54 15 43 6 41 21 36Q7 31 4 20Z"/>
+    <path d="M15 6Q34 12 34 28L24 22ZM53 35Q63 37 55 46L51 42ZM49 40Q40 46 48 51L54 50Z"/>
+  </g>
+</svg>

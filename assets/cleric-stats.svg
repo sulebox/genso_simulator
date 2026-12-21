@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 256 256" fill="#482b18">
+  <!-- クレリックの紋章、HP、精神 -->
+  <path d="M27 5 32 7 37 5 35 17 49 15 47 20 49 25 35 23 36 38 32 43 28 38 29 23 15 25 17 20 15 15 29 17Z"/>
+  <path id="wing" d="M3 26 23 32 27 46 13 41 9 36 20 38 8 33Z M15 45 27 49 29 53 20 50Z"/>
+  <use href="#wing" transform="translate(64) scale(-1 1)"/>
+  <path d="M32 46 36 52 32 59 28 52Z"/>
+  <g transform="translate(64)">
+    <path d="M32 56C24 45 4 38 5 22 6 7 22 3 32 16 45 1 59 10 59 23 59 37 39 48 32 56Z"/>
+    <path fill="white" d="M29 19H35V27H43V33H35V41H29V33H21V27H29Z"/>
+  </g>
+  <g transform="translate(128)">
+    <path d="M33 3C41 18 53 24 53 38 53 51 43 59 31 59 12 59 4 41 17 24L19 32Q22 16 33 3Z"/>
+    <path fill="white" d="M34 19 37 33 47 36 37 39 34 53 31 39 21 36 31 33Z"/>
+  </g>
+</svg>

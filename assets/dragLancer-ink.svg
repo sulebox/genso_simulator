@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 256 256" fill="#482b18" fill-rule="evenodd" stroke-linejoin="round">
+  <defs>
+    <path id="glint" d="M0-12 2.4-2.8 11 0 2.4 2.8 0 12-2.4 2.8-11 0-2.4-2.8Z"/>
+    <path id="tip" d="M-3 33V-7L-11-5 0-36 11-5 3-7V33ZM0-27V-12L5-11Z"/>
+    <path id="flame" d="M4-27C6-10-15-9-11 5Q-17 4-18-5C-29 12-16 24-4 25Q-10 20-3 11L3 3Q15 14 6 25C21 21 27 5 17-8Q16-1 11 0 15-15 4-27Z"/>
+    <path id="scale" d="M32 2Q43 10 59 9 58 44 32 62 6 44 5 9 21 10 32 2Z"/>
+    <path id="wyrm" d="M8 58Q11 44 26 34L13 36 23 26 8 30 20 16 4 4 34 13 47 5 43 17 60 29 54 39 39 35 27 43 46 41 36 50 23 51ZM30 20 36 27 45 25Z"/>
+    <path id="wind" d="M5 26C22 17 43 27 45 15 45 9 38 9 35 15 35 3 54 3 54 15 54 36 22 24 5 26ZM2 34Q20 31 46 29C64 27 66 48 51 49Q43 49 43 40C48 46 55 44 55 39 55 33 39 35 28 36ZM5 40C42 33 42 45 39 52Q31 64 21 53C34 55 34 45 24 44Z"/>
+  </defs>
+  <!-- グランドブレイク -->
+  <g transform="translate(0 0)"><path d="M5 35 16 36 9 16 25 28 33 8 35 30 52 21 45 37 61 35 44 49 32 57 33 47 22 54 19 43ZM29 32 23 42 32 39 33 45 41 36 33 37Z"/><use href="#glint" transform="translate(50 12) rotate(0) scale(0.66)"/></g>
+  <!-- グランドチャージ -->
+  <g transform="translate(64 0)"><use href="#tip" transform="translate(31 29) rotate(28) scale(1)"/><path d="M6 48 26 50 46 40 36 50 58 51 27 58 9 56Z"/></g>
+  <!-- オーバーストライク -->
+  <g transform="translate(128 0)"><use href="#tip" transform="translate(29 30) rotate(42) scale(1)"/><use href="#glint" transform="translate(13 14) rotate(0) scale(0.92)"/><use href="#glint" transform="translate(48 46) rotate(0) scale(1.04)"/></g>
+  <!-- チャージブレイク -->
+  <g transform="translate(192 0)"><use href="#tip" transform="translate(39 32) rotate(36) scale(1)"/><path d="M4 49 13 27 14 36 34 8 17 40 16 34Z"/><use href="#glint" transform="translate(47 43) rotate(0) scale(0.8)"/></g>
+  <!-- ランサートルネード -->
+  <g transform="translate(0 64)"><path d="M5 27Q8 10 46 5 23 12 14 22 45 10 61 20 62 34 8 40L34 30Q71 21 38 22ZM9 44Q31 45 54 36L17 51ZM21 55 46 48 28 61Z"/></g>
+  <!-- ドラゴンテイル -->
+  <g transform="translate(64 64)"><path d="M7 13Q9 55 42 48C55 46 49 31 33 31L33 42 16 26 35 8 34 20C70 19 67 57 41 59Q5 61 7 13Z"/><use href="#glint" transform="translate(52 10) rotate(0) scale(0.64)"/></g>
+  <!-- ウィンドインペイル -->
+  <g transform="translate(128 64)"><use href="#tip" transform="translate(37 31) rotate(42) scale(1)"/><path d="M4 24 31 16 19 25ZM1 33 20 29 14 35ZM26 51 47 33 37 51Z"/></g>
+  <!-- ファイアスラスト -->
+  <g transform="translate(192 64)"><use href="#tip" transform="translate(40 33) rotate(37) scale(1)"/><use href="#flame" transform="translate(16 22) rotate(0) scale(0.56)"/></g>
+  <!-- ポールクラッシュ -->
+  <g transform="translate(0 128)"><path d="M3 15 14 4 44 34 31 46ZM35 49 47 37 58 48 46 61ZM10 15 16 12 28 28Z"/><use href="#glint" transform="translate(47 15) rotate(0) scale(1)"/></g>
+  <!-- ソニックインペイル -->
+  <g transform="translate(64 128)"><use href="#wind" transform="translate(0 0) rotate(0) scale(1)"/><use href="#glint" transform="translate(15 12) rotate(0) scale(0.72)"/></g>
+  <!-- ブレイズスラスト -->
+  <g transform="translate(128 128)"><use href="#flame" transform="translate(32 32) rotate(0) scale(1.07)"/><use href="#glint" transform="translate(10 12) rotate(0) scale(0.74)"/></g>
+  <!-- ドラゴンタスク -->
+  <g transform="translate(192 128)"><path d="M5 9 25 16Q24 45 37 59 10 49 5 9ZM36 15 56 10Q54 42 40 48 34 36 36 15Z"/><use href="#glint" transform="translate(28 8) rotate(0) scale(0.6)"/></g>
+  <!-- ドラグレイジ -->
+  <g transform="translate(0 192)"><use href="#wyrm" transform="translate(0 0) rotate(0) scale(1)"/><use href="#glint" transform="translate(51 50) rotate(0) scale(0.72)"/></g>
+  <!-- ドラグスタンス -->
+  <g transform="translate(64 192)"><use href="#scale" transform="translate(0 0) rotate(0) scale(1)"/><use href="#wyrm" transform="translate(11 10) rotate(0) scale(0.66)" fill="white"/></g>
+  <g transform="translate(192 192) scale(2)"><path d="M30 1 25 15 22 12 6 30 3 27 20 10 17 7ZM2 6Q10 5 15 12L8 19 7 14 12 13 5 12 9 10ZM26 18 24 27 22 23 14 27 17 22Z"/></g>
+</svg>

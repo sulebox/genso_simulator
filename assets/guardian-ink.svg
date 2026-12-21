@@ -1,0 +1,81 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 256 256" fill="#482b18" fill-rule="evenodd" stroke-linejoin="round">
+  <defs>
+    <path id="flash" d="M0-12 2.6-2.6 11 0 2.6 2.6 0 12-2.6 2.6-11 0-2.6-2.6Z"/>
+    <path id="plate" d="M32 2Q44 10 59 9 60 44 32 62 4 44 5 9 20 10 32 2Z"/>
+    <path id="tower" d="M3 5H12V12H19V5H28V12H35V5H44V18L39 23 41 48H6L8 23 3 18ZM20 37V48H27V37C27 31 20 31 20 37ZM21 20V26H26V20Z"/>
+    <path id="spear" d="M-3 34V-7L-10-12 0-37 10-12 3-7V34ZM0-28V-11L5-14Z"/>
+  </defs>
+  <!-- 咆哮、戦の叫び、身代わり、猛き雄叫び -->
+  <g>
+    <path d="M5 28Q6 6 24 5L46 13 39 15 44 26 38 28 37 32 30 32 33 40 40 40 38 47 24 48 27 57 7 51 14 33 15 22ZM21 18 36 20 30 24Z"/>
+    <path d="M2 38 4 19 17 12 13 29 10 32 7 44ZM46 17 56 7 59 15 47 21ZM48 27 63 25 62 33 48 31ZM47 37 60 43 55 50 44 40Z"/>
+  </g>
+  <g transform="translate(64)">
+    <path d="M4 38 11 36Q35 29 39 11L53 48Q41 41 16 47L9 51ZM42 9 48 6 62 44 56 47ZM21 45 28 43C34 56 43 49 39 42L45 41C51 57 28 67 21 45Z"/>
+    <path d="M10 13 24 21 23 26 6 22ZM27 4 33 7 29 19 26 18Z"/>
+  </g>
+  <g transform="translate(128)">
+    <circle cx="24" cy="13" r="10"/>
+    <path d="M25 56H4L6 35Q9 23 23 26L27 41Z"/>
+    <use href="#plate" transform="translate(17 14) scale(.79)"/>
+    <path fill="white" d="M40 26H45V34H53V39H45V47H40V39H32V34H40Z"/>
+  </g>
+  <g transform="translate(192)">
+    <path d="M16 5 21 6 12 61 7 60ZM24 10Q32 6 44 13T63 14L52 27 59 41Q50 47 39 40T20 37ZM38 16 36 25 29 26 35 29 36 36 39 30 47 29 41 25Z"/>
+    <circle cx="19" cy="5" r="4"/><path d="M5 18 13 10 10 27Z"/>
+  </g>
+  <!-- ガードカウンター、ヘヴィーカウンター、鉄壁のかまえ、城壁の陣 -->
+  <g transform="translate(0 64)">
+    <use href="#plate" transform="translate(-1 14) scale(.77)"/>
+    <path d="M20 41Q20 14 42 13L41 3 62 16 43 33V23Q28 23 20 41Z" stroke="white" stroke-width="3" paint-order="stroke"/>
+    <path fill="white" d="M9 28 13 29Q14 40 22 49 11 43 9 28Z"/>
+  </g>
+  <g transform="translate(64 64)">
+    <path d="M2 15 12 18 19 1 24 14 34 10 30 25 42 23 30 37 18 27 6 35 11 23Z"/>
+    <path d="M3 59 21 29 36 44 7 62ZM29 31 44 7 47 15 57 14 56 23 63 26 40 43ZM22 23 28 20 47 40 43 46Z"/>
+  </g>
+  <g transform="translate(128 64)">
+    <path d="M12 12 31 2 51 12 46 17 40 24H24L18 17ZM20 13 29 16 27 19ZM43 13 34 16 36 19ZM3 29 17 20 28 32 26 57 14 50ZM61 29 47 20 36 32 38 57 50 50ZM31 29H33L35 58 32 62 29 58Z"/>
+    <path fill="white" d="M9 30 21 34 22 39ZM54 30 43 34 42 39Z"/>
+  </g>
+  <g transform="translate(192 64)">
+    <use href="#tower" transform="translate(0 12) scale(.64 .83)"/><use href="#tower" transform="translate(34 12) scale(.64 .83)"/>
+    <path d="M23 34H41V52H35V44Q32 41 29 44V52H23ZM4 55H60V60H4Z"/><use href="#flash" transform="translate(32 12) scale(.88)"/>
+  </g>
+  <!-- 気合防御、大城壁の陣、突撃、ランサーニードル -->
+  <g transform="translate(0 128)">
+    <path d="M28 1 37 2 35 17 31 27ZM7 8 15 6 23 24ZM48 6 56 9 40 24ZM1 27 10 24 15 32ZM63 27 55 24 50 32Z"/>
+    <path d="M6 44 21 30 28 35 16 46 30 44 22 54 11 57ZM58 44 43 30 36 35 48 46 34 44 42 54 53 57ZM32 32 39 40 32 58 25 40Z"/>
+  </g>
+  <g transform="translate(64 128)">
+    <use href="#tower" transform="translate(11 5) scale(.9 1.1)"/>
+    <path d="M3 28H11V33H15L14 55H5ZM61 28H53V33H49L50 55H59ZM3 58H61V62H3Z"/>
+  </g>
+  <g transform="translate(128 128)">
+    <path d="M4 7 31 29 9 50 16 31ZM23 1 62 27 22 61 34 31ZM0 26 10 31 3 39ZM41 6 57 10 59 19Z"/>
+  </g>
+  <g transform="translate(192 128)">
+    <use href="#spear" transform="translate(32 32) rotate(44)"/>
+    <path d="M5 43 7 30 31 17ZM23 59 39 36 33 56Z"/><use href="#flash" transform="translate(50 43) scale(.8)"/>
+  </g>
+  <!-- パイルバンカー、パイルスラスト、一心盾、ガーディアン -->
+  <g transform="translate(0 192)">
+    <g transform="translate(32 32) rotate(40)">
+      <path d="M0-37 7-12H-7ZM-11-10H11V-4H-11ZM-13-1H13V22H-13ZM-7 2V19H-3V2ZM3 2V19H7V2ZM-10 25H10V30H-10ZM-5 31H5V36H-5Z"/>
+    </g>
+    <path d="M6 27 5 12 16 22ZM43 52 56 48 56 59Z"/>
+  </g>
+  <g transform="translate(64 192)">
+    <path d="M2 57 19 32 14 25 32 21 30 13 62 2 49 36 43 32 38 49 30 43 6 61ZM55 9 27 32 34 36ZM1 15 22 18 18 21 7 22ZM44 53 58 42 49 59Z"/>
+    <use href="#flash" transform="translate(15 9) scale(.6)"/>
+  </g>
+  <g transform="translate(128 192)">
+    <use href="#plate"/><path fill="white" d="M32 47C26 39 15 34 15 25 15 16 26 14 32 21 39 14 49 16 49 25 49 34 38 39 32 47Z"/>
+  </g>
+  <g transform="translate(192 192)">
+    <use href="#plate"/>
+    <path fill="white" d="M32 7Q41 13 54 14 52 41 32 56 12 41 10 14 22 13 32 7Z"/>
+    <path d="M32 11Q40 16 50 17 47 39 32 51 16 39 14 17 24 16 32 11ZM32 15V46Q43 36 46 20ZM19 20Q20 26 22 30H29V18Z"/>
+    <use href="#flash" transform="translate(49 6) scale(.52)"/><use href="#flash" transform="translate(8 43) scale(.49)"/>
+  </g>
+</svg>

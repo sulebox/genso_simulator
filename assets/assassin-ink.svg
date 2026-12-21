@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 256 256" fill="#482b18" fill-rule="evenodd" stroke-linecap="round" stroke-linejoin="round">
+  <defs>
+    <path id="glint" d="M0-12 2-2 11 0 2 2 0 12-2 2-11 0-2-2Z"/>
+    <path id="crescent" d="M40 5Q11 6 7 29T29 58Q54 59 59 36 43 54 27 40T40 5Z"/>
+  </defs>
+  <!-- 黒龍閃・黒龍滅波・影斬り・催眠波 -->
+  <g>
+    <path d="M2 4 26 13 20 3 39 12 56 4 46 17 61 14 50 25 41 20 48 28 40 29 49 41 41 37Q50 49 33 60L34 44 19 53 29 36 11 39 3 30 19 21 10 18 18 15ZM22 21 33 21 29 26ZM5 44 22 42 14 51 16 46Z"/>
+    <use href="#glint" transform="translate(54 47) scale(.67)"/>
+  </g>
+  <g transform="translate(64 0)">
+    <path d="M1 34Q19 34 24 18 36-3 58 15L46 14 56 23 43 20Q53 34 45 36 44 22 36 26 30 39 1 34ZM4 44Q25 44 38 33 35 45 21 46 37 48 52 38L61 29Q52 57 6 55 19 51 20 49ZM15 31 6 26 15 23 12 13 20 18Z"/>
+    <use href="#glint" transform="translate(14 12) scale(.6)"/>
+  </g>
+  <g transform="translate(128 0)">
+    <path d="M2 46Q32 31 53 3 44 30 17 44L13 39 9 42ZM18 41 23 45 17 48 9 59 4 54ZM12 31 17 21 28 15ZM23 53Q46 38 61 10 57 38 30 55L28 49Z"/>
+    <use href="#glint" transform="translate(14 13) scale(.7)"/>
+  </g>
+  <g transform="translate(192 0)">
+    <path d="M6 24Q31 46 58 24L52 34 58 43 47 37 42 39 46 50 35 41H29L23 51 22 39 16 37 6 43 11 33ZM14 19Q34 6 50 19 31 13 14 19Z"/>
+    <use href="#glint" transform="translate(47 14) scale(.75)"/>
+  </g>
+  <!-- 毒手・兜割り・吹き矢・精神集中 -->
+  <g transform="translate(0 64)">
+    <path d="M12 36Q13 27 32 5 52 28 52 37 53 58 32 58 12 58 12 36ZM18 37C18 19 46 19 46 37Q46 43 40 44V49H36V45H33V49H30V45H28V49H24V44Q18 43 18 37ZM29 35a4 4 0 1 0-8 0 4 4 0 1 0 8 0M43 35a4 4 0 1 0-8 0 4 4 0 1 0 8 0M32 38 29 42H35Z"/>
+    <circle cx="51" cy="15" r="4"/><circle cx="57" cy="24" r="2.5"/>
+  </g>
+  <g transform="translate(64 64)">
+    <path d="M5 34 9 22Q14 11 29 9L18 30H29L21 50 7 43 14 39 10 33ZM38 8Q55 12 56 28L60 34 52 33 49 39 56 43 33 55 29 52 46 21 34 23ZM15 28 27 34 25 39 16 35ZM49 28 41 33 38 39 47 35Z"/>
+    <path d="M33 3 24 27 36 26 20 61 44 23 30 26 39 3Z"/>
+  </g>
+  <g transform="translate(128 64)">
+    <path d="M8 50 43 15 44 9 61 2 54 20 47 20 13 54 3 60ZM21 32 8 34 20 23 31 22ZM25 45 26 34 33 29 36 33 34 43 23 55ZM1 44 16 34 8 44ZM34 51 47 39 41 51Z"/>
+    <use href="#glint" transform="translate(15 13) scale(.65)"/>
+  </g>
+  <g transform="translate(192 64)">
+    <path d="M24 50Q0 43 7 24 13 10 27 10L14 23Q6 38 24 50ZM39 13Q63 17 57 40 52 53 37 54L51 40Q60 24 39 13ZM44 2 37 21 29 17ZM18 60 26 44 34 48Z"/>
+    <use href="#glint" transform="translate(32 32) scale(1.4)"/>
+  </g>
+  <!-- 必殺の極意・闇の衣・死神の眼 -->
+  <g transform="translate(0 128)">
+    <circle cx="32" cy="32" r="20" fill="none" stroke="#482b18" stroke-width="4"/>
+    <path d="M32 1 36 21H28ZM32 63 28 43H36ZM1 32 21 28V36ZM63 32 43 36V28ZM23 33 32 23 41 33 32 41Z"/>
+  </g>
+  <g transform="translate(64 128)">
+    <path d="M5 50 13 36Q9 21 30 6 55 14 52 36L60 49 42 44 32 59 20 44ZM16 36 32 45 48 36Q40 22 30 20 20 24 16 36ZM20 32 31 35 28 38ZM44 32 33 35 36 38ZM2 28 4 13 12 10ZM50 4 59 14 59 25Z"/>
+  </g>
+  <g transform="translate(128 128)">
+    <path d="M2 28 13 28Q30 13 50 28H62L51 36Q32 55 13 36ZM13 32Q32 16 51 32 32 49 13 32ZM42 32a10 10 0 1 1-20 0 10 10 0 1 1 20 0M32 25 30 32 32 40 34 32ZM24 46 25 54 29 56 29 48ZM40 46 39 54 35 56 35 48ZM30 48V57H34V48ZM6 9 21 16 17 21ZM58 9 43 16 47 21Z"/>
+    <use href="#glint" transform="translate(32 11) scale(.75)"/>
+  </g>
+  <!-- アサシン -->
+  <g transform="translate(192 192) scale(2)"><path d="M17 1 21 10 30 7 25 16 31 23 21 22 17 31 12 22 2 25 7 16 1 9 12 10ZM21 16a5 5 0 1 0-10 0 5 5 0 1 0 10 0M18.5 16a2.5 2.5 0 1 0-5 0 2.5 2.5 0 1 0 5 0"/></g>
+</svg>

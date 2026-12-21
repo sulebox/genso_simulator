@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 256 256" fill="#482b18" fill-rule="evenodd" stroke-linejoin="round">
+  <defs>
+    <path id="glint" d="M0-12 2.4-2.8 11 0 2.4 2.8 0 12-2.4 2.8-11 0-2.4-2.8Z"/>
+    <path id="saber" d="M2 8C17-7 16-23 11-35 6-14-4-5-9 4ZM-13 3 6 12 4 17-4 14-12 31-18 28-10 11-15 8Z"/>
+    <path id="flame" d="M4-27C6-10-15-9-11 5Q-17 4-18-5C-29 12-16 24-4 25Q-10 20-3 11L3 3Q15 14 6 25C21 21 27 5 17-8Q16-1 11 0 15-15 4-27Z"/>
+    <path id="bolt" d="M-2-25 17-27 4-6 19-8-14 27-5 4-20 5Z"/>
+    <path id="heart" d="M0 22C-11 12-24 5-24-6-24-22-7-23 0-14 7-23 24-22 24-6 24 5 11 12 0 22Z"/>
+    <path id="wyrm" d="M8 58Q11 44 26 34L13 36 23 26 8 30 20 16 4 4 34 13 47 5 43 17 60 29 54 39 39 35 27 43 46 41 36 50 23 51ZM30 20 36 27 45 25Z"/>
+  </defs>
+  <!-- サンダーカット -->
+  <g transform="translate(0 0)"><use href="#saber" transform="translate(37 32) rotate(21) scale(1)"/><use href="#bolt" transform="translate(16 20) rotate(0) scale(0.64)"/></g>
+  <!-- サンダーセイバー -->
+  <g transform="translate(64 0)"><use href="#saber" transform="translate(29 30) rotate(21) scale(1)"/><use href="#glint" transform="translate(12 16) rotate(0) scale(0.85)"/><use href="#bolt" transform="translate(45 44) rotate(0) scale(0.63)"/></g>
+  <!-- フレイムカット -->
+  <g transform="translate(128 0)"><use href="#saber" transform="translate(39 32) rotate(21) scale(1)"/><use href="#flame" transform="translate(16 18) rotate(0) scale(0.61)"/></g>
+  <!-- フレイムセイバー -->
+  <g transform="translate(192 0)"><use href="#saber" transform="translate(28 30) rotate(21) scale(1)"/><use href="#flame" transform="translate(46 44) rotate(0) scale(0.64)"/><use href="#glint" transform="translate(12 12) rotate(0) scale(0.6)"/></g>
+  <!-- 剣の舞 -->
+  <g transform="translate(0 64)"><use href="#saber" transform="translate(24 29) rotate(16) scale(0.87)"/><use href="#saber" transform="translate(43 36) rotate(11) scale(0.84)"/><use href="#glint" transform="translate(12 14) rotate(0) scale(0.7)"/></g>
+  <!-- フラッシュサミング -->
+  <g transform="translate(64 64)"><path d="M3 32Q30 1 61 32 32 63 3 32ZM11 32Q32 53 53 32 32 12 11 32Z"/><use href="#glint" transform="translate(32 31) rotate(0) scale(1.25)"/><use href="#glint" transform="translate(51 11) rotate(0) scale(0.69)"/></g>
+  <!-- ストライクスリー -->
+  <g transform="translate(128 64)"><path d="M4 41Q11 18 37 6ZM11 52Q19 25 51 10ZM23 58Q33 35 60 20Z"/><use href="#glint" transform="translate(46 48) rotate(0) scale(0.72)"/></g>
+  <!-- 狂剣の舞 -->
+  <g transform="translate(192 64)"><use href="#saber" transform="translate(22 26) rotate(14) scale(0.79)"/><use href="#saber" transform="translate(46 42) rotate(196) scale(0.76)"/><path d="M3 23Q14 1 36 3L25 10 22 8ZM26 60Q46 62 60 40L47 51 41 50Z"/><use href="#glint" transform="translate(47 14) rotate(0) scale(0.8)"/></g>
+  <!-- ドラゴンブラッド -->
+  <g transform="translate(0 128)"><use href="#wyrm" transform="translate(0 0) rotate(0) scale(1)"/><path d="M48 39Q32 60 48 60 63 60 48 39Z"/></g>
+  <!-- 血の誓い -->
+  <g transform="translate(64 128)"><use href="#heart" transform="translate(31 32) rotate(0) scale(1.06)"/><use href="#glint" transform="translate(31 30) rotate(0) scale(1.2)" fill="white"/><use href="#glint" transform="translate(55 9) rotate(0) scale(0.72)"/></g>
+  <!-- ブラッドインパクト -->
+  <g transform="translate(128 128)"><path d="M31 3C25 21 9 28 9 41 9 64 54 68 54 41 54 29 37 21 31 3ZM17 40Q18 33 23 30 17 47 34 53 17 54 17 40Z"/><use href="#glint" transform="translate(51 16) rotate(0) scale(0.8)"/></g>
+  <g transform="translate(192 192) scale(2)"><path d="M30 1Q28 17 15 22L11 17Q21 14 30 1ZM8 14 18 24 16 26 12 23 5 30 2 27 9 20 6 16ZM1 2 15 7 19 12 13 14 9 11 11 14 4 10 9 9ZM29 15 28 25 25 22 19 29 20 22Z"/></g>
+</svg>

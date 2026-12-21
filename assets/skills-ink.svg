@@ -1,0 +1,112 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 256 256" fill="#482b18" stroke-linecap="round" stroke-linejoin="round">
+  <defs>
+    <path id="glint" d="M0-10 2-2 10 0 2 2 0 9-2 2-9 0-2-2Z"/>
+    <path id="knife" d="M-5-8Q-5-24 0-34q6 12 5 26l5-1-.3 5L3-5 2 9l2 2-1 4h-7l-.3-4 2-2-1-14-7 1v-5Z"/>
+    <g id="knife-ink">
+      <use href="#knife"/>
+      <path fill="white" d="M-3-10Q-3-21 .2-29L0-10Z"/>
+      <path fill="none" stroke="white" stroke-width="1.2" d="m-1-1 2-1M-1 3l2-1m-2 5 2-1"/>
+    </g>
+  </defs>
+
+  <!-- フェイントアタック -->
+  <g transform="translate(0 0)">
+    <path d="M15 45C29 40 41 29 54 8 51 26 39 40 18 49Z"/>
+    <path d="m26 33-3 1 9 13 4-2zM28 43 11 53l-1-2 18-12Z" />
+    <path d="M6 38Q32 32 42 9 38 32 6 38ZM10 30Q23 24 25 17 24 28 10 30Z"/>
+    <use href="#glint" transform="translate(15 17) scale(.78)"/>
+    <use href="#glint" transform="translate(49 41) scale(.6)"/>
+  </g>
+  <!-- 盗賊の心得 -->
+  <g transform="translate(64 0)">
+    <path d="M5 33Q32 5 59 32 33 59 5 33Z"/>
+    <path fill="white" d="M11 33Q31 13 53 32 30 52 11 33Z"/>
+    <circle cx="32" cy="31.5" r="10.9"/>
+    <circle cx="28" cy="28" r="3.1" fill="white"/>
+    <path d="m31 17-2-10 4-1 1 10ZM19 20l-7-7 4-2 6 8ZM41 18l6-8 4 2-7 8Z"/>
+    <use href="#glint" transform="translate(32 51) scale(.74)"/>
+  </g>
+  <!-- 影歩撃 -->
+  <g transform="translate(128 0)">
+    <path d="m31 9 17 6-6 15 3 6-4 12c-10-3-13-1-20-1-5 0-11-2-11-7 0-4 10-3 14-7l7-11-4-2Z"/>
+    <path d="m9 44 8 4c7 2 16-2 24 2l-1 4c-11-3-17 1-24-2l-8-4Z"/>
+    <path d="m28 20 17 6m-17-1 7 3m-10 1 7 4m-12 0 7 4" fill="none" stroke="white" stroke-width="2.3"/>
+    <path d="M7 24 25 9 17 22ZM7 33l13-9-5 7ZM46 47l10-20-1 12Z"/>
+  </g>
+  <!-- 魔封撃 -->
+  <g transform="translate(192 0)">
+    <path d="M23 38Q9 35 15 23T36 10C20 6 6 15 8 32q2 9 15 11Zm11-20q20 0 16 15T27 52q17 5 26-8 11-23-9-28Z"/>
+    <path d="M31 10 20 34l12 1-6 20 20-28-13 1 6-18Z"/>
+    <circle cx="15" cy="49" r="2.8"/><circle cx="47" cy="10" r="2.2"/>
+  </g>
+
+  <!-- 急所攻撃 -->
+  <g transform="translate(0 64)">
+    <path d="M9 43Q15 19 39 8C28 18 17 37 9 43Zm7 9Q29 18 51 9C39 20 30 42 16 52Zm13 4q15-27 26-33c-4 12-12 25-26 33Z"/>
+    <use href="#glint" transform="translate(15 16) scale(.83)"/>
+    <use href="#glint" transform="translate(49 47) scale(.66)"/>
+  </g>
+  <!-- 影当身 -->
+  <g transform="translate(64 64)">
+    <path d="M37 7C6 1-4 44 25 54c13 4 26-1 31-17C25 54 13 16 37 7Z"/>
+    <use href="#glint" transform="translate(40 23) scale(1.22)"/>
+    <use href="#glint" transform="translate(52 10) scale(.46)"/>
+  </g>
+  <!-- 足がらみ -->
+  <g transform="translate(128 64)">
+    <g fill="none" stroke="#482b18" stroke-width="6" transform="rotate(43 32 32)">
+      <rect x="23" y="6" width="18" height="22" rx="8"/>
+      <rect x="23" y="36" width="18" height="22" rx="8"/>
+      <path d="M32 21v22"/>
+    </g>
+    <path d="m11 12 10 9-7-14Zm-6 9 14 3-12 2Zm48 30-10-9 6 13Zm6-9-14-3 12-2Z"/>
+  </g>
+  <!-- 疾風の陣 -->
+  <g transform="translate(192 64)">
+    <path d="M8 25c10-19 44-18 48-10 5 13-39 14-38 18 2 5 28-4 33-5-6 8-35 16-41 8C4 25 51 24 49 18c-1-4-22-3-41 7Z"/>
+    <path d="M15 42c10 2 25-5 32-7-5 7-22 14-28 11Zm9 8q6 0 16-5l-11 12Z"/>
+    <use href="#glint" transform="translate(20 12) scale(.73)"/>
+  </g>
+
+  <!-- フェイクデス -->
+  <g transform="translate(0 128)">
+    <path d="M16 40C1 36 10 9 31 9c22-1 31 26 16 31l-4 1-1 11H22l-1-11Z"/>
+    <path fill="white" d="M16 30c-2-9 12-9 12-2 0 11-11 10-12 2Zm20 0c0-9 13-9 13-2 0 9-13 12-13 2Zm-8 12 4-8 4 8ZM25 54v-8l3 1v7Zm10 0v-8l3 1-.5 7Z"/>
+  </g>
+  <!-- 盗賊の身かわし -->
+  <g transform="translate(64 128)">
+    <circle cx="44" cy="14" r="6.5"/>
+    <path d="m15 28 12-11 14 5 4 9 11-8-10 14-8-5-6 5 9 4-7 18 1-14-14-6 12-16-5-1ZM5 43l15-14-4 12-10 4Zm1 10 17-12 5 3-9 6Z"/>
+    <path d="m6 17 15-6-6 6Zm3 9 9-6-4 6Z"/>
+  </g>
+  <!-- オーラスナッチ -->
+  <g transform="translate(128 128)">
+    <use href="#glint" transform="translate(31 17) scale(1.3)"/>
+    <use href="#glint" transform="translate(47 10) scale(.54)"/>
+    <path d="M20 56 14 44 5 27q0-5 4-2l10 11 3 1-6-12q-1-4 3-3l8 13 9-1 8-12q4-1 3 3l-5 12 4-2 9-12q4-1 3 3L46 49l-5 7ZM22 49l9-8 10 6-9-10Z" fill-rule="evenodd"/>
+  </g>
+  <!-- ラッシュ -->
+  <g transform="translate(192 128)">
+    <path d="M5 48 24 31 15 15 33 30 24 45ZM22 54 41 30 31 9 58 30 39 48Z"/>
+    <path d="M7 25 19 31 5 35Z"/>
+  </g>
+
+  <!-- 攻撃力・速さ・継承・シーフ -->
+  <g transform="translate(0 192)"><use href="#knife-ink" transform="translate(25 39) rotate(42) scale(1.22)"/></g>
+  <g transform="translate(64 192)">
+    <path d="M13 44C6 22 30 10 56 5l-4 14-13 7 11-2-5 9-15 4 10 1q-11 12-23 9L8 57l-3-2Z"/>
+    <path d="M13 49Q23 30 49 12 25 35 17 49Z" fill="white"/>
+  </g>
+  <g transform="translate(128 192)">
+    <path d="M5 25 17 10h30l12 15-27 30Z" />
+    <path fill="none" stroke="white" stroke-width="2.4" d="M5 25h54M17 10l4 15 11 30 11-30 4-15M21 25l11-15 11 15"/>
+  </g>
+  <g transform="translate(192 192)">
+    <use href="#knife-ink" transform="translate(38 39) rotate(-41) scale(1.22)"/>
+    <use href="#knife" transform="translate(26 39) rotate(41) scale(1.22)" stroke="white" stroke-width="3"/>
+    <use href="#knife-ink" transform="translate(26 39) rotate(41) scale(1.22)"/>
+    <use href="#glint" transform="translate(32 13) scale(.8)"/>
+    <use href="#glint" transform="translate(9 34) scale(.44)"/>
+    <use href="#glint" transform="translate(54 34) scale(.44)"/>
+  </g>
+</svg>

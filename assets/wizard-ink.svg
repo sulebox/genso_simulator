@@ -1,0 +1,86 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 256 256" fill="#482b18" stroke-linecap="round" stroke-linejoin="round">
+  <defs>
+    <path id="star" d="M0-11 2-2 10 0 2 2 0 11-2 2-10 0-2-2Z"/>
+    <path id="shard" d="M0-27 9-10 3 13 0 20-6 8-9-11Z M0-21-5-10 0 10Z" fill-rule="evenodd"/>
+    <g id="snow" stroke="#482b18" stroke-width="4.6" fill="none">
+      <path id="arm" d="M0 0V-26M-8-20 0-13 8-20"/>
+      <use href="#arm" transform="rotate(60)"/><use href="#arm" transform="rotate(120)"/>
+      <use href="#arm" transform="rotate(180)"/><use href="#arm" transform="rotate(240)"/><use href="#arm" transform="rotate(300)"/>
+    </g>
+    <path id="bolt" d="M35 4 8 37 27 34 19 61 55 23 35 27 48 3Z"/>
+    <g id="flame">
+      <path d="M32 3C34 20 15 21 16 35Q12 32 11 25C3 45 17 58 31 58 50 58 60 41 50 23Q49 29 44 31C48 18 39 10 32 3Z"/>
+      <path fill="white" d="M28 59C14 48 32 41 33 29 46 44 30 46 43 40Q47 52 34 59Z"/>
+    </g>
+    <g id="moon">
+      <path d="M42 7A26 26 0 1 0 58 37 21 21 0 1 1 42 7Z"/>
+      <use href="#star" transform="translate(40 25) scale(1.3)"/>
+    </g>
+  </defs>
+  <!-- ファイア／ポイズン／術士の心得／サンダー -->
+  <g><use href="#flame"/><use href="#star" transform="translate(14 14) scale(.63)"/></g>
+  <g transform="translate(64)">
+    <path d="M7 38C7 31 21 23 28 7 31 17 50 30 50 40 50 51 40 58 28 58S7 50 7 38Z"/>
+    <path fill="white" d="M16 38Q16 27 28 27T40 38Q40 45 35 45V50H31V46H29V50H26V46H24V50H21V45Q16 45 16 38Z"/>
+    <circle cx="23" cy="38" r="3.6"/><circle cx="33" cy="38" r="3.6"/>
+    <circle cx="51" cy="16" r="5"/><circle cx="57" cy="28" r="3"/>
+  </g>
+  <g transform="translate(128)">
+    <path d="M4 21Q20 18 30 26V55Q18 48 4 50ZM60 21Q44 18 34 26V55Q46 48 60 50Z"/>
+    <path fill="none" stroke="white" stroke-width="2.4" d="M10 29Q18 28 24 32M10 36Q18 35 24 39M54 29Q46 28 40 32M54 36Q46 35 40 39"/>
+    <use href="#star" transform="translate(32 13)"/><path d="M10 8 21 15 19 18ZM53 8 43 15 45 18Z"/>
+  </g>
+  <use href="#bolt" x="192"/>
+  <!-- フロスト／ファイアボルト／サンダーブラスト／フロストストライク -->
+  <g transform="translate(32 96)"><use href="#snow"/><circle r="4.3" fill="white"/></g>
+  <g transform="translate(64 64)">
+    <path d="M2 16 21 21 10 8C35 24 44 13 56 34 36 21 30 44 42 51 47 54 54 52 58 44 54 63 29 59 18 45L5 35 20 37ZM25 3 53 15 46 17Z"/>
+    <circle cx="46" cy="41" r="8"/><use href="#star" transform="translate(19 52) scale(.6)"/>
+  </g>
+  <g transform="translate(128 64)">
+    <use href="#bolt" transform="translate(3 2) scale(.94)"/>
+    <path d="M1 23 11 19 11 13 21 10 13 8ZM59 30 51 41 61 39 48 54 52 44 43 48Z"/>
+    <use href="#star" transform="translate(17 46) scale(.75)"/>
+  </g>
+  <g transform="translate(224 98)">
+    <use href="#shard" transform="rotate(27) translate(-15 6) scale(.68)"/>
+    <use href="#shard" transform="rotate(27) translate(15 6) scale(.68)"/>
+    <use href="#shard" transform="rotate(27)"/><use href="#star" transform="translate(-20 -18) scale(.55)"/>
+  </g>
+  <!-- ブリザード／エクスプロージョン／フリーズ／レッサーディスペル -->
+  <g transform="translate(0 128)">
+    <use href="#snow" transform="translate(23 22) scale(.68)"/>
+    <path d="M4 38C28 45 51 25 55 19 55 36 28 51 4 38ZM13 49Q45 51 59 30C54 53 27 56 13 49ZM25 58 46 52 34 60Z"/>
+    <use href="#star" transform="translate(47 12) scale(.68)"/>
+  </g>
+  <g transform="translate(64 128)">
+    <path d="M3 27 22 26 16 6 30 19 41 1 39 23 58 15 46 31 62 39 40 40 48 58 31 46 17 62 21 42 3 50 15 36Z"/>
+    <use href="#star" fill="white" transform="translate(31 33) rotate(-22) scale(1.35)"/>
+  </g>
+  <g transform="translate(128 128)">
+    <use href="#shard" transform="translate(32 32) scale(1.5 1.1)"/>
+    <path d="M4 22 18 32 22 48 11 40ZM60 22 46 32 42 48 53 40ZM8 46 30 55 56 45 46 57 27 60Z"/>
+    <use href="#star" transform="translate(14 14) scale(.65)"/>
+  </g>
+  <g transform="translate(192 128)"><use href="#moon"/><path d="M6 57 29 27 35 33 9 59Z"/></g>
+  <!-- ディスペル／マジックシールド／導きの光／起点 -->
+  <g transform="translate(0 192)">
+    <path d="M12 14Q32-6 52 14L40 10 37 16 29 15 26 9ZM54 16Q72 41 43 56L48 47 41 42 46 38 55 37ZM7 21 16 24 11 36 18 39 17 48 23 57Q-2 45 7 21Z"/>
+    <use href="#star" transform="translate(32 33) scale(1.65)"/><use href="#star" transform="translate(32 33) rotate(45)"/>
+  </g>
+  <g transform="translate(64 192)">
+    <path d="M32 4Q20 12 7 12C9 35 11 46 32 59 53 46 55 35 57 12 44 12 32 4 32 4Z"/>
+    <use href="#star" fill="white" transform="translate(32 30) scale(1.46 1.82)"/>
+  </g>
+  <g transform="translate(128 192)">
+    <use href="#star" transform="translate(32 32) scale(2.2 2.7)"/>
+    <path d="M10 11 26 20 21 25ZM53 10 43 25 38 20ZM9 54 20 38 26 44ZM55 54 38 44 44 38Z"/>
+    <circle cx="32" cy="32" r="4" fill="white"/>
+  </g>
+  <g transform="translate(192 192)">
+    <path d="M11 40 28 10 48 5 37 16 48 37Q34 44 11 40ZM4 42Q34 49 59 38C65 50 42 55 28 55 14 55 0 50 4 42Z"/>
+    <use href="#star" transform="translate(13 16) scale(.8)"/>
+    <use href="#star" transform="translate(51 25) scale(.8)"/>
+    <use href="#star" transform="translate(30 31) scale(.6)" fill="white"/>
+  </g>
+</svg>

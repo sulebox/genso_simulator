@@ -1,0 +1,493 @@
+// UIから独立した、職業ごとの振り分けルール。起点は0 SPで常に有効。
+class SkillTree {
+  constructor(job, inheritance = null) {
+    this.inheritance = inheritance
+    this.base = inheritance?.paths(job.id)[0]
+    this.links = []
+    inheritance?.trees.set(job.id, this)
+    this.job = job
+    this.nodes = job.nodes
+    this.byId = new Map([job.root, ...job.nodes].map(n => [n.id, n]))
+    if (this.byId.size !== job.nodes.length + 1) throw new Error('マスのIDが重複しています')
+    for (const node of job.nodes) this.path(node)
+    this.levels = {}
+    this.lowHp = false
+    this.maxHits = false
+    this.stealth = false
+    this.critSpeed = 0
+    this.castSpeed = 100
+    this.cooldownSpeed = 100
+    this.attackSpeed = null // 未入力はスキルのみ。攻撃速度0は5秒に1回。
+    this.stances = this.nodes.filter(n => n.stance)
+    this.stance = null
+    this.waitForCast = false
+    this.includeCasts = false
+    this.history = []
+  }
+
+  // 元の職業の振り分けだけを参照する。継承したものの再継承はしない。
+  get equipped() { return this.inheritance?.resolve(this, this) || [] }
+  get linkedShield() {
+    // 継承した属性盾は、最後にセットしたものを優先。外すと直前の盾に戻る。
+    return this.equipped.filter(n => n.stance).at(-1)
+  }
+  get hasBuild() { return this.spent > 0 || this.equipped.length > 0 }
+  get canStealth() { return !!this.job.stealthCondition || this.equipped.some(n => n.ambush) }
+  shareable(node) { return !!this.inheritance?.skills.has(this.job.id + ':' + node.id) }
+
+  switchBase(base) {
+    if (!this.inheritance || this.base === base) return false
+    const sources = this.inheritance.sources(this, base)
+    const links = this.equipped.filter(n => sources.includes(n.source)).map(n => n.id)
+    return this.apply({ ...this.snapshot(), base, links })
+  }
+
+  linkPlan(key) {
+    const build = this.snapshot()
+    if (!this.inheritance) return null
+    if (build.links.includes(key)) build.links = build.links.filter(id => id !== key)
+    else {
+      const skill = this.inheritance.skills.get(key)
+      if (!skill || !this.inheritance.unlocked(skill)) return null
+      build.links.push(key)
+    }
+    return this.inheritance.valid(this, build) ? build : null
+  }
+
+  toggleLink(key) {
+    const plan = this.linkPlan(key)
+    return !!plan && this.apply(plan)
+  }
+
+  path(node) {
+    const path = []
+    while (node !== this.job.root) {
+      if (!node || path.includes(node)) throw new Error('マスの接続に誤りがあります')
+      path.push(node)
+      node = this.byId.get(node.parent)
+    }
+    return path.reverse()
+  }
+
+  level(node) { return node.source ? 1 : this.levels[node.id] || 0 }
+  get spent() { return Object.values(this.levels).reduce((sum, n) => sum + n, 0) }
+
+  status(node) {
+    if (node === this.job.root) return 'root'
+    if (this.level(node)) return 'learned'
+    return this.canRaise(node) ? 'available' : 'locked'
+  }
+
+  // 途中に未取得の能力マスだけがある場合は、対象と一緒に1回の操作で解放する。
+  raisePlan(node) {
+    if (node === this.job.root || this.byId.get(node.id) !== node || this.level(node) >= node.max) return null
+    const via = this.path(node).slice(0, -1).filter(n => !this.level(n))
+    if (via.some(n => !n.stat || n.max !== 1)) return null
+    const { levels } = this.snapshot()
+    for (const n of via) levels[n.id] = 1
+    levels[node.id] = this.level(node) + 1
+    return { ...this.withCondition(levels, node), via, cost: via.length + 1 }
+  }
+
+  canRaise(node) { return !!this.raisePlan(node) }
+
+  learnedChildren(node) {
+    return this.nodes.filter(child => child.parent === node.id && this.level(child))
+  }
+
+  canLower(node) {
+    return this.level(node) > 1 || (this.level(node) === 1 && !this.learnedChildren(node).length)
+  }
+
+  learnedBranch(node) {
+    return this.nodes.filter(n => this.level(n) && this.path(n).includes(node))
+  }
+
+  removeBranch(node) {
+    if (this.level(node) !== 1 || node !== this.byId.get(node.id)) return false
+    const { levels } = this.snapshot()
+    for (const n of this.learnedBranch(node)) delete levels[n.id]
+    return this.apply(this.withCondition(levels))
+  }
+
+  change(node, delta) {
+    if (delta === 1) {
+      const plan = this.raisePlan(node)
+      return !!plan && this.apply(plan)
+    }
+    if (delta !== -1 || this.byId.get(node.id) !== node || !this.canLower(node)) return false
+    return this.apply(this.withCondition({ ...this.levels, [node.id]: this.level(node) - 1 }, node))
+  }
+
+  // モンクはLv.5になるとかまえを併用できる。竜職の強化・属性盾は全レベル択一。
+  exclusive(node, level) {
+    return node.stance && level > 0 && (this.job.exclusiveAtMax || level < node.max)
+  }
+
+  stanceChoices(levels = this.levels) {
+    return this.stances.filter(n => this.exclusive(n, levels[n.id]))
+  }
+
+  activeStance(levels, preferred) {
+    const choices = this.stanceChoices(levels)
+    return choices.find(n => n.id === preferred)?.id ?? choices[0]?.id ?? null
+  }
+
+  setStance(id) {
+    if (id === this.stance || !this.stanceChoices().some(n => n.id === id)) return false
+    return this.apply({ ...this.snapshot(), stance:id })
+  }
+
+  // 職業に対応する試算条件だけを保存し、旧版の保存データもそのまま読み込む。
+  withCondition(levels, changed) {
+    const build = { levels }
+    // 等倍のときは旧形式のまま。保存スロットごとに個別の速度を保持する。
+    if (this.castSpeed !== 100) build.castSpeed = this.castSpeed
+    if (this.cooldownSpeed !== 100) build.cooldownSpeed = this.cooldownSpeed
+    if (this.attackSpeed !== null) build.attackSpeed = this.attackSpeed
+    if (this.inheritance) {
+      build.base = this.base
+      build.links = this.equipped.map(n => n.id)
+    }
+    if (this.job.hpCondition) build.lowHp = this.lowHp
+    if (this.job.hitCondition) build.maxHits = this.maxHits
+    if (this.inheritance || this.job.stealthCondition) build.stealth = this.stealth
+    if (this.job.speedCondition) build.critSpeed = this.critSpeed
+    if (this.stances.length) {
+      const preferred = changed && this.exclusive(changed, levels[changed.id]) ? changed.id : this.stance
+      build.stance = this.activeStance(levels, preferred)
+    }
+    if (this.inheritance || this.job.dpsMode === 'bestCast') build.waitForCast = this.waitForCast
+    if (this.job.optionalCasts) build.includeCasts = this.includeCasts
+    return build
+  }
+  snapshot() { return this.withCondition({ ...this.levels }) }
+
+  setLowHp(lowHp) {
+    if (!this.job.hpCondition || lowHp === this.lowHp) return false
+    return this.apply({ ...this.withCondition(this.levels), lowHp })
+  }
+
+  setMaxHits(maxHits) {
+    if (!this.job.hitCondition || maxHits === this.maxHits) return false
+    return this.apply({ ...this.withCondition(this.levels), maxHits })
+  }
+
+  setStealth(stealth) {
+    if (!this.canStealth || stealth === this.stealth) return false
+    return this.apply({ ...this.snapshot(), stealth })
+  }
+
+  get customSpeeds() { return this.castSpeed !== 100 || this.cooldownSpeed !== 100 }
+
+  setSpeeds(castSpeed, cooldownSpeed, checkpoint = null) {
+    if (castSpeed === this.castSpeed && cooldownSpeed === this.cooldownSpeed) return false
+    if (castSpeed == null || cooldownSpeed == null) return false
+    return this.applySpeeds({ ...this.snapshot(), castSpeed, cooldownSpeed }, checkpoint)
+  }
+
+  setAttackSpeed(attackSpeed, checkpoint = null) {
+    if (attackSpeed === undefined || attackSpeed === this.attackSpeed) return false
+    const build = this.snapshot()
+    if (attackSpeed === null) delete build.attackSpeed
+    else build.attackSpeed = attackSpeed
+    return this.applySpeeds(build, checkpoint)
+  }
+
+  applySpeeds(build, checkpoint) {
+    // 1つの入力欄を編集中は、1文字ずつ再計算しても取り消しは1回。
+    const merge = checkpoint && this.history.at(-1) === checkpoint
+    if (!this.apply(build)) return false
+    if (merge) {
+      this.history.pop()
+      if (this.castSpeed === (checkpoint.castSpeed ?? 100) && this.cooldownSpeed === (checkpoint.cooldownSpeed ?? 100)
+        && this.attackSpeed === (checkpoint.attackSpeed ?? null)) this.history.pop()
+    }
+    return true
+  }
+
+  setCritSpeed(critSpeed) {
+    if (!this.job.speedCondition || critSpeed === this.critSpeed) return false
+    return this.apply({ ...this.snapshot(), critSpeed })
+  }
+
+  setIncludeCasts(includeCasts) {
+    if (!this.job.optionalCasts || includeCasts === this.includeCasts) return false
+    return this.apply({ ...this.snapshot(), includeCasts })
+  }
+
+  setWaitForCast(waitForCast) {
+    if ((!this.inheritance && this.job.dpsMode !== 'bestCast') || waitForCast === this.waitForCast) return false
+    return this.apply({ ...this.withCondition(this.levels), waitForCast })
+  }
+
+  valid(build) {
+    // 旧形式に含まれるSP上限は無視し、解放経路と個別レベルだけを検証する。
+    const levels = build?.levels
+    if (!levels || typeof levels !== 'object' || Array.isArray(levels)) return false
+    if (this.inheritance && !this.inheritance.valid(this, build)) return false
+    if (build.castSpeed !== undefined && (!Number.isSafeInteger(build.castSpeed) || build.castSpeed <= 50)) return false
+    if (build.cooldownSpeed !== undefined && (!Number.isSafeInteger(build.cooldownSpeed) || build.cooldownSpeed <= 0)) return false
+    if (build.attackSpeed !== undefined && (!Number.isSafeInteger(build.attackSpeed) || build.attackSpeed < 0)) return false
+    if (build.critSpeed !== undefined && (!Number.isSafeInteger(build.critSpeed) || build.critSpeed < 0)) return false
+    if (build.stealth !== undefined && typeof build.stealth !== 'boolean') return false
+    if (build.stance != null && !this.stanceChoices(levels).some(n => n.id === build.stance)) return false
+    if (build.maxHits !== undefined && typeof build.maxHits !== 'boolean') return false
+    if (build.lowHp !== undefined && typeof build.lowHp !== 'boolean') return false
+    if (build.includeCasts !== undefined && typeof build.includeCasts !== 'boolean') return false
+    if (build.waitForCast !== undefined && typeof build.waitForCast !== 'boolean') return false
+    for (const [id, level] of Object.entries(levels)) {
+      const n = this.byId.get(id)
+      if (!n || n === this.job.root || !Number.isInteger(level) || level < 0 || level > n.max) return false
+      if (level && n.parent !== this.job.root.id && !levels[n.parent]) return false
+    }
+    return true
+  }
+
+  apply(build) {
+    if (!this.valid(build)) return false
+    if (this.inheritance && this.inheritance.resolve(this, build).length !== (build.links?.length || 0)) return false
+    this.history.push(this.snapshot())
+    if (this.inheritance) {
+      this.base = build.base ?? this.base
+      this.links = [...(build.links || [])]
+    }
+    this.lowHp = !!this.job.hpCondition && !!build.lowHp
+    this.maxHits = !!this.job.hitCondition && !!build.maxHits
+    this.stealth = this.canStealth && !!build.stealth
+    this.castSpeed = build.castSpeed ?? 100
+    this.cooldownSpeed = build.cooldownSpeed ?? 100
+    this.attackSpeed = build.attackSpeed ?? null
+    this.critSpeed = this.job.speedCondition ? build.critSpeed || 0 : 0
+    this.stance = this.activeStance(build.levels, build.stance)
+    this.includeCasts = !!this.job.optionalCasts && !!build.includeCasts
+    this.waitForCast = (this.job.dpsMode === 'bestCast' || this.equipped.some(n => n.power && n.cast)) && !!build.waitForCast
+    this.levels = Object.fromEntries(Object.entries(build.levels).filter(([, lv]) => lv))
+    return true
+  }
+
+  undo() {
+    const previous = this.history.pop()
+    if (previous) Object.assign(this, {castSpeed:100, cooldownSpeed:100, attackSpeed:null}, previous)
+  }
+
+  reset() {
+    if (this.hasBuild) {
+      const empty = this.withCondition({})
+      if (this.inheritance) empty.links = []
+      this.apply(empty)
+    }
+  }
+
+  // 現在の取得レベルで、強化魔法を自分にかけたときの内訳。
+  statEffects() {
+    const effects = []
+    const auto = this.inheritance?.automatic(this) || []
+    for (const n of [...this.nodes, ...this.equipped, ...auto]) {
+      const level = this.level(n)
+      if (!level || (!n.source && this.exclusive(n, level) && n.id !== this.stance)) continue
+      if (n.source && n.stance && n !== this.linkedShield) continue
+      const bonus = n.stat ? { flat: { [n.stat]: n.amount } } : n.statBonus?.(level - 1, this.lowHp, this.critSpeed, this.stealth)
+      if (bonus) effects.push({ node: n, level, ...bonus })
+    }
+    return effects
+  }
+
+  bonuses(effects = this.statEffects()) {
+    const sum = { flat: {}, percent: {} }
+    for (const effect of effects) {
+      for (const kind of ['flat', 'percent']) {
+        for (const [stat, amount] of Object.entries(effect[kind] || {})) {
+          sum[kind][stat] = (sum[kind][stat] || 0) + amount
+        }
+      }
+    }
+    return sum
+  }
+
+  // 採用する魔法の比較と集計は、表示用に丸める前の値で行う。
+  dps(levels = this.levels, lowHp = this.lowHp, maxHits = this.maxHits, waitForCast = this.waitForCast, stealth = this.stealth, critSpeed = this.critSpeed) {
+    return this.dpsForBuild({levels, base:this.base, links:this.links, lowHp, maxHits, waitForCast, stealth,
+      critSpeed, stance:this.stance, includeCasts:this.includeCasts, castSpeed:this.castSpeed, cooldownSpeed:this.cooldownSpeed,
+      attackSpeed:this.attackSpeed})
+  }
+
+  // 花火亭の比較動画とDPS2!B60:C63。区間内は秒数を直線で補間する。
+  static attackInterval(speed) {
+    if (!Number.isSafeInteger(speed) || speed < 0) throw new RangeError('攻撃速度は0以上の整数です')
+    const seconds = [5, 4, 2.25, 1.35]
+    if (speed <= 300) {
+      const i = Math.floor(speed / 100)
+      const offset = speed % 100
+      if (!offset) return seconds[i]
+      return (seconds[i] * (100 - offset) + seconds[i+1] * offset) / 100
+    }
+    // 300超はROND教団の近似式の比率を使用。300で1.35秒になるようにつなぐ。
+    return seconds[3] * (300 ** 2 + 33333) / (speed ** 2 + 33333)
+  }
+
+  // 通常攻撃はスキルの採否・詠唱・再使用に干渉しないものとして、集計後に1回だけ加える。
+  dpsForBuild(build, previewSaved = false) {
+    const report = this.skillDpsForBuild(build, previewSaved)
+    const attackInterval = build.attackSpeed == null ? null : SkillTree.attackInterval(build.attackSpeed)
+    const normalFactor = report.factor * (1 + (this.job.normalAttackBonus?.(build.levels) ?? 0) / 100)
+    const normalDps = attackInterval === null ? 0 : 100 * normalFactor / attackInterval
+    return { ...report, attackInterval, normalFactor, normalDps, combinedDps:report.skillTotal + normalDps }
+  }
+
+  // 保存スロットの試算にも、その構成で選んだ条件だけを使う。
+  skillDpsForBuild({levels, base, links, lowHp = false, maxHits = false, waitForCast = false, stealth = false,
+    critSpeed = 0, stance = null, includeCasts = false, castSpeed = 100, cooldownSpeed = 100}, previewSaved = false) {
+    const equipped = this.inheritance?.resolve(this, {base, links}, previewSaved) || []
+    const buffs = this.nodes.filter(n => n.dpsBonus && levels[n.id] === (n.dpsLevel || n.max)
+      && (!n.dpsRequiresLowHp || lowHp))
+    const modifiers = this.job.dpsModifiers?.(levels, critSpeed, stealth, this.activeStance(levels, stance)) || {physical:0, magic:0, critical:0}
+    for (const n of equipped) {
+      const pct = n.statBonus?.(0, lowHp, critSpeed, stealth)?.percent
+      if (!pct) continue
+      modifiers.physical += pct.攻撃力 || 0
+      modifiers.magic += pct.魔法威力 || 0
+      modifiers.defense = (modifiers.defense || 0) + (pct.防御力 || 0)
+    }
+    const factor = buffs.reduce((m, n) => m * (1 + n.dpsBonus), 1) * (1 + modifiers.physical / 100) * (1 + modifiers.critical)
+    const magicFactor = buffs.filter(n => n.affectsMagic).reduce((m, n) => m * (1 + n.dpsBonus), 1) * (1 + modifiers.magic / 100) * (1 + modifiers.critical)
+    const defenseFactor = 1 + (modifiers.defense || 0) / 100
+    const skills = []
+    for (const n of [...this.nodes, ...equipped]) {
+      const level = n.source ? 1 : levels[n.id]
+      if (!level || !n.power) continue
+      const d = SkillTree.details(n, level, lowHp, maxHits, stealth, {castSpeed, cooldownSpeed})
+      const base = d.baseInterval ? d.power / d.baseInterval : 0
+      skills.push({ node:n, name:d.name, level, power:d.power, hits:d.hits, magicPower:d.magicPower,
+        baseCast:d.baseCast, cast:d.cast, cooldown:d.cooldown, interval:d.interval,
+        repeatable:d.repeatable, instant:d.instant, defenseBased:d.defenseBased, base,
+        sharedGun:!!n.sharedGun && level < n.max,
+        value:SkillTree.perSecond(d, factor, magicFactor, defenseFactor) })
+    }
+
+    // 詠唱するのは1つ。詠唱なしの攻撃はそれぞれ独立した再使用時間で加算する。
+    const report = { skills, buffs, factor, magicFactor, defenseFactor, modifiers, equipped }
+    if (this.job.dpsMode === 'bestCast' || equipped.some(n => n.power && n.cast)) {
+      let bestCast = null
+      for (const row of skills) {
+        if (row.repeatable && (!bestCast || row.value > bestCast.value)) bestCast = row
+      }
+      // 魔導銃の共有枠から1種類。連発があるときは詠唱を中断しない無詠唱攻撃に限る。
+      // 詠唱の合間に使うときは、実際の間隔で比較する。
+      function useInterval(row) {
+        if (!waitForCast || !bestCast || !row.instant) return row.interval
+        // 秒やミリ秒に丸めると、同時に終わる詠唱と再使用待ちが1回分ずれる。
+        const cycles = row.interval / bestCast.interval
+        const nearest = Math.round(cycles)
+        if (nearest > 0 && Math.abs(cycles - nearest) <= Number.EPSILON * cycles * 4) return row.interval
+        return SkillTree.castSeconds(bestCast.baseCast, castSpeed, Math.ceil(cycles))
+      }
+      let sharedGun = null
+      const contribution = row => row.value * (row.interval / useInterval(row))
+      for (const row of skills) {
+        if (!row.sharedGun || (bestCast && !row.instant)) continue
+        if (!sharedGun || contribution(row) > contribution(sharedGun)) sharedGun = row
+      }
+      const instants = skills.filter(row => row.instant && (!row.sharedGun || row === sharedGun))
+      let instantTotal = 0
+      for (const row of instants) {
+        row.useInterval = useInterval(row)
+        row.contribution = contribution(row)
+        instantTotal += row.contribution
+      }
+      // 連発がない場合、詠唱と再使用待ちがある継承技は最も高い1つを使う。
+      // 魔導銃は同じ共有枠にある別の銃と重複させない。
+      let sharedCast = sharedGun && !sharedGun.instant ? sharedGun : null
+      let fallback = null
+      if (!bestCast) {
+        for (const row of skills) {
+          if (!row.node.source || row.instant || row.sharedGun || row.value <= (sharedCast?.value || 0)) continue
+          if (!fallback || row.value > fallback.value) fallback = row
+        }
+        if (fallback && sharedCast) {
+          sharedCast = null
+          sharedGun = null
+        }
+      }
+      const primary = bestCast || sharedCast || fallback
+      if (primary) primary.contribution = primary.value
+      // マジックナイトの任意詠唱は連発のないときだけ足す。
+      let castTotal = primary?.value || 0
+      if (this.job.optionalCasts && includeCasts && !primary) {
+        for (const row of skills.filter(r => !r.instant && !r.node.source)) {
+          row.contribution = row.value
+          castTotal += row.value
+        }
+      }
+      return { ...report, bestCast, sharedGun, sharedCast, fallback, instants, instantTotal, castTotal, skillTotal:castTotal + instantTotal }
+    }
+    if (this.job.optionalCasts) {
+      // 連発魔法がない職業。詠唱してから再使用待ちに入る攻撃は時間をずらして使う。
+      const instantTotal = skills.filter(r => r.instant).reduce((sum,r) => sum + r.value,0)
+      const castTotal = skills.filter(r => !r.instant).reduce((sum,r) => sum + r.value,0)
+      for (const row of skills) if (row.instant || includeCasts) row.contribution = row.value
+      return {...report, instantTotal, castTotal, skillTotal:instantTotal + (includeCasts ? castTotal : 0)}
+    }
+    const skillTotal = skills.reduce((sum, row) => sum + row.value, 0)
+    for (const row of skills) row.contribution = row.value
+    return { ...report, skillTotal }
+  }
+
+  // 複合攻撃や黒龍の隠密追撃も、各成分ごとに強化をかける。
+  static perSecond(detail, factor = 1, magicFactor = 1, defenseFactor = 1) {
+    const { power, interval, magicPower, defensePower = 0 } = detail
+    if (!power || !interval) return 0
+    if (detail.defenseBased) return power / interval * defenseFactor
+    return (power - magicPower - defensePower) / interval * factor +
+      magicPower / interval * magicFactor + defensePower / interval * defenseFactor
+  }
+
+  static castSeconds(base, speed, times = 1) {
+    // 基本値をミリ秒でまとめ、速度補正後の詠唱時間は丸めない。
+    return (base * 1000 * times) * 50 / ((speed - 50) * 1000)
+  }
+
+  // 画面のプレビューでも、継承元に関係なく使用する職業の最終ステータスを使う。
+  details(node, level) {
+    return SkillTree.details(node, level, this.lowHp, this.maxHits, this.stealth, this)
+  }
+
+  static details(node, level, lowHp = false, maxHits = false, stealth = false, {castSpeed = 100, cooldownSpeed = 100} = {}) {
+    if (!Number.isInteger(level) || level < 1 || level > node.max) throw new RangeError('レベル範囲外')
+    const index = level - 1, final = level === node.max
+    const at = v => Array.isArray(v) ? v[index] : v
+    const effect = final && node.finalEffect ? node.finalEffect : node.effect
+    const type = final && node.finalType ? node.finalType : node.type
+    const followUp = final && lowHp && node.lowHpPower
+    const extra = maxHits && at(node.extra)
+    const basePower = followUp || extra?.power || at(node.power)
+    const baseHits = followUp ? node.lowHpHits || 2 : extra?.hits || at(node.hits) || 1
+    const bonusHits = stealth && node.ambush ? 1 :
+      final && stealth && node.stealthHits ? node.stealthHits[maxHits ? 1 : 0] : 0
+    const hits = baseHits + bonusHits
+    const power = bonusHits ? basePower / baseHits * hits : basePower
+    const baseCast = type === 'パッシブ' ? 0 : at(node.cast) || 0
+    const baseCooldown = at(node.cooldown) || 0
+    const cast = SkillTree.castSeconds(baseCast, castSpeed)
+    // クールダウン速度は仮式。詠唱と再使用を別々に補正してから足す。
+    const cooldown = cooldownSpeed === 100 ? baseCooldown : baseCooldown * 100 / cooldownSpeed
+    const baseInterval = baseCast + baseCooldown
+    const interval = cast + cooldown
+    return {
+      name: final && node.finalName ? node.finalName : node.name,
+      type, level, power, magicPower:node.magical ? power : at(node.magicPower) || 0,
+      hits, mp: at(node.mp), hpCost:at(node.hpCost), defensePower:at(node.defensePower) || 0, defenseBased:final && !!node.finalDefense,
+      threat:at(node.threat), counterPower:at(node.counterPower),
+      recovery: at(node.recovery), recoveryTicks: at(node.recoveryTicks) || 1,
+      baseCast, baseCooldown, baseInterval, cast, strength: at(node.strength), cooldown, interval, delayed:at(node.delayed),
+      repeatable:power > 0 && cast > 0 && cooldown === 0,
+      instant:power > 0 && cast === 0 && cooldown > 0,
+      dps: power && interval ? (power / interval).toFixed(1) : null,
+      effect: (typeof effect === 'function' ? effect(index) : effect) +
+        (node.stealthDrain ? '隠密時は与えたダメージの' + node.stealthDrain + '%分のHPを追加で回復します。' : ''),
+      extraRecovery:stealth && node.stealthDrain ? node.stealthDrain : 0
+    }
+  }
+}
+
+if (typeof module !== 'undefined') module.exports = SkillTree
