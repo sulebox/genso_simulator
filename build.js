@@ -1,8 +1,20 @@
 'use strict'
-// node build.js で、画像を含めたローカル用の単体HTMLを作る。
+// node build.js --web で公開用のURLを更新。オプションなしなら単体HTMLも作る。
 const { readFileSync, writeFileSync } = require('node:fs')
+const { createHash } = require('node:crypto')
 const path = require('node:path')
 const read = file => readFileSync(path.join(__dirname, file), 'utf8')
+
+// 公開版では変更したファイルだけURLを変え、単体版では元のパスで読み込む。
+const source = read('index.html')
+const resource = /(src|href)="([\w./-]+\.(?:js|css))(?:\?v=[a-f0-9]+)?"/g
+const web = source.replace(resource, (_, attr, file) => {
+  const version = createHash('sha256').update(read(file).replace(/\r\n/g, '\n')).digest('hex').slice(0, 12)
+  return `${attr}="${file}?v=${version}"`
+})
+if (web !== source) writeFileSync(path.join(__dirname, 'index.html'), web)
+if (process.argv.includes('--web')) process.exit(0)
+
 const assets = new Map()
 function inline(name) {
   if (!assets.has(name)) {
@@ -15,7 +27,7 @@ function inline(name) {
 }
 const scripts = []
 const spriteURLs = new Set()
-let html = read('index.html')
+let html = source.replace(resource, '$1="$2"')
   .replace(/<script defer src="([^"]+)"><\/script>\s*/g, (tag, file) => {
     const code = read(file).replace(/(['"])(assets\/[\w.-]+)\1/g,(match, quote, name) => {
       spriteURLs.add(name)

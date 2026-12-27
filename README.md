@@ -435,11 +435,11 @@
 - 職業用の画像は `assets` 内に配置し、`portrait` と `atlas` に相対パスを指定します。アイコンは4列4行の画像で左上から0〜15です。[内蔵画像生成ツールのプロンプト](assets/prompts.md) も参照できます。
 - 見出しには [Mochiy Pop One](https://fonts.google.com/specimen/Mochiy+Pop+One) の必要な文字を使い、[フォントのライセンス](assets/MochiyPopOne-OFL.txt) と一緒に単体HTMLへ埋め込みます。職業の英字は端末に SULEBOX フォントがあれば使用します。
 
-変更後は、プロジェクトフォルダで以下を実行します。追加のnpmパッケージは不要です。
+変更後は、プロジェクトフォルダで以下を実行します。追加のnpmパッケージは不要です。ビルド時にJavaScriptとCSSの内容からバージョンを計算し、`index.html` 内の読み込みURLを更新します。変更したファイルと一緒に `index.html` もコミットしてください。単体HTMLを生成せずに公開用のURLだけを更新する場合は `node build.js --web` を使います。
 
 ```sh
-node --test
 node build.js
+node --test
 ```
 
 [シーフ](tests/tree.test.js)、[ファイター](tests/fighter.test.js)、[ウィザード](tests/wizard.test.js)、[クレリック](tests/cleric.test.js)、[モンク](tests/monk.test.js)、[アサシン](tests/assassin.test.js)、[ビショップ](tests/bishop.test.js)、[マジックナイト](tests/magicKnight.test.js)、[ガーディアン](tests/guardian.test.js)、[ウォーロック](tests/warlock.test.js)、[竜職3種](tests/dragons.test.js)、[各職のクエスト](tests/quests.test.js)、[詠唱・再使用](tests/speeds.test.js)、[攻撃速度](tests/attack-speed.test.js)、[与ダメージ](tests/damage.test.js)のテストで、初期状態、自動解放、分岐、最大レベル、取り消し、保存形式や職業間の独立性、攻撃スキルの各レベル、HP条件、回復の数値と回数、最大ヒット、かまえの併用、隠密時の追加ヒット、物理と魔法の強化対象、防御力を参照する攻撃、速さによるクリティカル補正、詠唱の合間に使う魔法の間隔、能力補正を含むDPSを確認します。
