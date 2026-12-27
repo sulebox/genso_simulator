@@ -15,7 +15,7 @@ const assassin = (() => {
   const flash = [200,252,264,346,204], wave = [250,315,330,432,480], waveHits = [3,3,3,3,2]
   const durations = ['3分20秒','3分20秒','5分','5分','5分']
   const attackRate = [5,7,7,10,0], magicRate = [0,0,0,0,13]
-  const venom = [13,26,41,60], ticks = [7,7,8,8], tickSeconds = [3,2,2,1]
+  const venom = [13,26,41,50], ticks = [7,7,8,8], tickSeconds = [3,2,2,1]
   const dex = [100,160,240,250,0], dexRate = [0,0,0,10,20]
   const eyeSeconds = [35,42,42,50,50]
   const eyeNote = i => i === 4 ? 'クリティカル率が少し上がり、クリティカル倍率も上がります。' :
@@ -59,7 +59,7 @@ const assassin = (() => {
     stat('dexInner','sleep',278,589,'器用'),
     { id:'venom',parent:'dexInner',x:278,y:705,icon:4,
       name:'毒手',finalName:'猛毒手',type:'毒',mp:[5,7,9,11,22],cooldown:[10,10,10,10,20],
-      delayed:[...venom.map((p,i)=>p*ticks[i]),0],
+      delayed:[...venom.map((p,i)=>p*ticks[i]),0], delayedHits:ticks,
       effect:i => '毒針で敵を突き、' + tickSeconds[i] + '秒ごとに威力' + venom[i] + 'の土属性魔法ダメージを' + ticks[i] + '回与えます。',
       finalEffect:'毒針で敵を突き、現在HPの10%に相当するダメージを即座に与えます。',
       dpsNote:'継続・割合ダメージはDPS対象外' },

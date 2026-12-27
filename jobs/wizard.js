@@ -30,7 +30,7 @@ const wizard = (() => {
       finalEffect:'詠唱なしで火の玉を放ちます。命中補正+40。威力258の火属性攻撃が、確率でもう1回当たります。' },
     { id:'poison', parent:'root', x:355, y:445, icon:1, name:'ポイズン', finalName:'デッドリーベノム',
       type:'毒', cast:[1,1,1,1,5], cooldown:0, mp:[5,7,9,11,17],
-      delayed:[...poison.map((p,i) => p*ticks[i]),0],
+      delayed:[...poison.map((p,i) => p*ticks[i]),0], delayedHits:ticks,
       effect:i => '敵を毒の霧で包み、威力' + poison[i] + 'の土属性ダメージを' + ticks[i] + '回与えます。',
       finalEffect:'毒の霧で敵の現在HPを1%ずつ、3回減らします。' },
     { id:'arcana', parent:'root', x:651, y:445, icon:2, ...buff,
@@ -84,7 +84,7 @@ const wizard = (() => {
     // ポイズンから左下へ
     stat('mpLeft','poison',245,511,'最大MP'),
     { id:'freeze', parent:'mpLeft', x:96, y:572, icon:10, name:'フリーズ', finalName:'フリーズショック',
-      type:'弱体化', cast:1, cooldown:15, mp:[16,16,16,16,20], delayed:[0,0,0,350,900],
+      type:'弱体化', cast:1, cooldown:15, mp:[16,16,16,16,20], delayed:[0,0,0,350,900], delayedHits:[0,0,0,1,6],
       effect:i => '30秒間、敵の移動を封じ、器用と速さを各30、クリティカル耐性を大幅に下げます。' +
         (i ? (i >= 2 ? '物理・火耐性も各' : '物理耐性も') + '100下げます。' : '') +
         '攻撃すると解除されます。' + (i === 3 ? '効果終了時に威力350の水属性攻撃が発生します。' : ''),

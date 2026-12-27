@@ -235,12 +235,11 @@ main[data-current-job=bishop] .illustration .icon:nth-of-type(1) {left:77%;top:1
 .job-select {margin-left:auto;border:1px solid var(--tan);padding:5px 10px;border-radius:4px;font-size:12px;letter-spacing:.05em}
 .job-select:hover {border-color:var(--red);color:var(--red)}
 .job-select .icon {width:14px;height:14px}
-.overview-body {display:flex;flex-direction:column;flex:1;min-height:0;padding:0 var(--pad);gap:clamp(14px,3cqh,32px)}
+.overview-body {overflow-y:auto;scrollbar-width:thin;display:flex;flex-direction:column;flex:1;min-height:0;padding:0 var(--pad);gap:clamp(14px,3cqh,32px)}
 h3 {display:flex;align-items:center;gap:9px;font-size:16px;letter-spacing:.04em;font-weight:600;white-space:nowrap}
 h3>.icon {color:var(--tan);width:17px;height:17px;transform:rotate(-9deg)}
 h3 i {flex:1;height:1px;background:var(--stroke);margin-left:5px}
 h3 small {font-size:12px;font-weight:400;letter-spacing:.03em;color:var(--muted)}
-.next {flex:1;display:flex;flex-direction:column;min-height:0}
 .rows,.detail-scroll,#dialogBody {scrollbar-width:thin;scrollbar-color:var(--stroke) transparent;overscroll-behavior:contain}
 .rows {display:flex;flex-direction:column;overflow-y:auto;padding:3px;margin:clamp(6px,1.5cqh,18px) -3px -3px}
 .skill-row {
@@ -254,8 +253,6 @@ h3 small {font-size:12px;font-weight:400;letter-spacing:.03em;color:var(--muted)
 .skill-row small {margin-left:auto;color:var(--tone);font-weight:400;white-space:nowrap;letter-spacing:.01em}
 .skill-row small+.icon {margin-left:0}
 .skill-row .branch {display:block;color:var(--muted);font-size:11px;line-height:1.3}
-.dense .skill-row {padding-block:5px;min-height:clamp(44px,7.25cqh,62px)}
-.dense .art {width:clamp(28px,4.5cqh,39px)}
 .stats {display:flex;justify-content:space-between;margin-top:clamp(7px,1.9cqh,20px);text-align:center}
 .stats div {width:33.33%;line-height:1.4;white-space:nowrap}
 .stats div+div {border-left:1px solid var(--stroke)}
@@ -370,9 +367,6 @@ dialog header .icon,.sheet-x .icon {width:23px;height:23px}
 #notice.show {opacity:1;transform:translate(-50%,0)}
 /* 画面幅が狭い場合 */
 @container (max-height:735px) {
-  .overview-body {gap:14px}
-  .illustration {height:min(29.5cqh,55cqw)}
-  .next .skill-row {padding-block:6px}
   .stats {margin-top:7px}
   .skill-heading {margin:15px 0;gap:12px}
   .detail-head {min-height:48px}
@@ -384,16 +378,7 @@ dialog header .icon,.sheet-x .icon {width:23px;height:23px}
   .detail-summary {padding:10px 0 0}
   .need {margin-bottom:7px}
 }
-@container (max-height:680px) {
-  .overview-body {gap:10px}
-  .next .dense {margin-top:5px}
-  .next .dense .skill-row {padding-block:3px;min-height:40px}
-}
 @container (max-height:540px) {
-  .overview-body {overflow-y:auto}
-  .next {min-height:112px}
-  .overview-body .rows {max-height:145px}
-  .illustration {height:24cqh}
   .hero h2 {font-size:24px}
   .detail-head {min-height:42px}
   .detail-summary {padding:6px 0}
@@ -815,8 +800,6 @@ main:is([data-current-job=magicKnight],[data-current-job=guardian],[data-current
 }
 
 /* ガーディアン・ウォーロック */
-main:is([data-current-job=guardian],[data-current-job=warlock],[data-current-job^=drag]) .next .dense {margin-top:5px}
-main:is([data-current-job=guardian],[data-current-job=warlock],[data-current-job^=drag]) .next .dense .skill-row {padding-block:3px;min-height:clamp(40px,6.25cqh,60px)}
 main:is([data-current-job=guardian],[data-current-job=warlock]) .hero h2 {font-size:clamp(20px,min(4.3cqh,6.55cqw),33px)}
 main:is([data-current-job=guardian],[data-current-job=warlock]) .hero-titles span {font-size:clamp(13px,4cqw,17px)}
 main[data-current-job=warlock] .illustration .icon:first-of-type {left:15%;top:15%}
@@ -959,14 +942,14 @@ main[data-current-job^=drag] #repeatSkill {font-size:clamp(10px,.8vw,13px)}
 }
 .overview-body > .timing-fields {flex:none;padding:9px 0;border-block:1px solid var(--muted)}
 .timing-fields label {display:inline-flex;align-items:center;gap:clamp(4px,1.9cqw,10px);white-space:nowrap}
-.timing-fields input {
+.timing-fields input,.damage-fields input {
   width:clamp(45px,13.5cqw,59px);padding:4px 2px;min-height:29px;background:var(--light);
   border-radius:4px;border:1px solid var(--tan);color:var(--ink);text-align:center;
   font:600 15px/1.25 var(--number);font-variant-numeric:tabular-nums;
   appearance:textfield;-moz-appearance:textfield;
 }
-.timing-fields input::-webkit-inner-spin-button,.timing-fields input::-webkit-outer-spin-button {-webkit-appearance:none;margin:0}
-.timing-fields input:focus,.timing-fields input[aria-invalid=true] {border-color:var(--red);color:var(--red)}
+:is(.timing-fields,.damage-fields) input::-webkit-inner-spin-button,:is(.timing-fields,.damage-fields) input::-webkit-outer-spin-button {-webkit-appearance:none;margin:0}
+:is(.timing-fields,.damage-fields) input:is(:focus,[aria-invalid=true]) {border-color:var(--red);color:var(--red)}
 .timing-fields button {color:var(--muted);min-height:28px;min-width:21px;gap:3px}
 .timing-fields button:enabled:hover {color:var(--red)}
 .attack-timing {flex-basis:100%;display:flex;gap:6px;align-items:center;min-width:0;margin-top:2px}
@@ -1026,17 +1009,11 @@ main[data-current-job^=drag] #repeatSkill {font-size:clamp(10px,.8vw,13px)}
 }
 @container (max-height:745px) {
   .overview-body > .timing-fields {padding-block:6px}
-  .overview-body {gap:clamp(9px,1.8cqh,13px)}
 }
 @container (max-width:325px) {
   .timing-fields {column-gap:3px}
   .timing-fields label {gap:4px}
   .timing-fields button {min-width:16px}
-}
-@container (max-height:635px) {
-  .overview-body {overflow-y:auto;gap:8px}
-  .overview-body .next {min-height:91px}
-  .illustration {height:24cqh}
 }
 @media(max-width:500px) {
   #timingPanel {margin:0 18px;padding:11px 0 8px}
@@ -1057,4 +1034,57 @@ main[data-current-job^=drag] #repeatSkill {font-size:clamp(10px,.8vw,13px)}
   #timingPanel {padding-block:6px;max-height:30dvh;overflow:auto}
   .timing-guide {margin-top:3px}
   .dps-dialog header {padding-block:4px}
+}
+
+/* 与ダメージ。職業情報とスキル詳細のダイアログで同じ入力欄を使う。 */
+.damage-section {flex:none;margin-block:auto}
+.damage-fields {display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px 10px;margin:7px 0}
+.damage-fields label {grid-column:span 2;display:grid;grid-template-columns:minmax(0,1fr);text-align:center;gap:3px;color:var(--muted);font-size:12px;line-height:1.4}
+.damage-fields input {min-width:0;width:100%;font-size:16px;min-height:33px;padding:4px}
+.damage-fields input::placeholder {font:400 12px sans-serif;color:var(--muted)}
+.damage-fields .crit-field {grid-column:span 3;position:relative}
+.crit-field input {padding-inline:16px}
+.crit-field span {position:absolute;bottom:8px;right:7px;pointer-events:none}
+.damage-fields .timing-error {grid-column:1/-1}
+.normal-damage {
+  display:flex;align-items:center;justify-content:space-between;gap:5px;flex-wrap:wrap;
+  line-height:1.35;font-size:12px;color:var(--muted);padding:7px 9px;border-radius:5px;background:var(--tint)
+}
+.normal-damage b {font:600 clamp(15px,4.4cqw,19px) var(--number);color:var(--ink);font-variant-numeric:tabular-nums}
+.normal-damage b:last-child,.damage-table td:last-child:not([colspan]) {color:var(--red)}
+.damage-preview {margin:10px 0 14px}
+.damage-note {font-size:12px;line-height:1.6;color:var(--muted);margin:6px 0}
+.damage-table {border-collapse:collapse;table-layout:fixed;width:100%;font-size:13px;line-height:1.4;margin-top:6px}
+.damage-table th,.damage-table td {text-align:right;overflow-wrap:anywhere;padding:5px 3px}
+.damage-table th {font-weight:400;color:var(--muted)}
+.damage-table tr th:first-child {text-align:left;width:37%}
+.damage-table thead {font-size:12px}
+.damage-table td {font:600 16px var(--number);font-variant-numeric:tabular-nums}
+.damage-table small {display:block;color:var(--muted);font:400 11px/1.45 sans-serif}
+.damage-preview tbody tr:last-child,.damage-table .current {background:var(--tint)}
+.damage-dialog {width:min(505px,calc(100% - 24px))}
+.damage-dialog .damage-table {margin-top:13px}
+.damage-dialog .damage-table tbody th {color:var(--ink);font-weight:500}
+.damage-dialog .damage-table tr {border-bottom:1px solid var(--stroke)}
+.damage-dialog .damage-table th,.damage-dialog .damage-table td {padding-block:8px}
+.damage-dialog .timing-guide {margin-top:16px}
+.damage-dialog .timing-guide p {margin-top:7px}
+@container (max-height:790px) {
+  .illustration {height:min(25cqh,55cqw)}
+  .overview-body {gap:10px}
+}
+@container (max-height:645px) {
+  .illustration {height:min(22cqh,55cqw)}
+  .overview-body {gap:8px}
+  .damage-fields {gap:5px 8px;margin:5px 0}
+  .damage-fields label {gap:2px}
+}
+@container (max-width:340px) {
+  .damage-fields {column-gap:6px}
+  .normal-damage {padding:7px 4px;font-size:11px}
+  .damage-table td {font-size:14px}
+}
+@media (max-width:420px) {
+  .damage-dialog #dialogBody {padding:12px}
+  .damage-dialog .damage-table td {font-size:14px}
 }

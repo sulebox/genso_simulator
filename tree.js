@@ -18,6 +18,7 @@ class SkillTree {
     this.castSpeed = 100
     this.cooldownSpeed = 100
     this.attackSpeed = null // 未入力はスキルのみ。攻撃速度0は5秒に1回。
+    this.damageStats = {}
     this.stances = this.nodes.filter(n => n.stance)
     this.stance = null
     this.waitForCast = false
@@ -145,6 +146,7 @@ class SkillTree {
     if (this.castSpeed !== 100) build.castSpeed = this.castSpeed
     if (this.cooldownSpeed !== 100) build.cooldownSpeed = this.cooldownSpeed
     if (this.attackSpeed !== null) build.attackSpeed = this.attackSpeed
+    if (Object.keys(this.damageStats).length) build.damageStats = { ...this.damageStats }
     if (this.inheritance) {
       build.base = this.base
       build.links = this.equipped.map(n => n.id)
@@ -183,7 +185,7 @@ class SkillTree {
   setSpeeds(castSpeed, cooldownSpeed, checkpoint = null) {
     if (castSpeed === this.castSpeed && cooldownSpeed === this.cooldownSpeed) return false
     if (castSpeed == null || cooldownSpeed == null) return false
-    return this.applySpeeds({ ...this.snapshot(), castSpeed, cooldownSpeed }, checkpoint)
+    return this.applyInput({ ...this.snapshot(), castSpeed, cooldownSpeed }, checkpoint)
   }
 
   setAttackSpeed(attackSpeed, checkpoint = null) {
@@ -191,17 +193,31 @@ class SkillTree {
     const build = this.snapshot()
     if (attackSpeed === null) delete build.attackSpeed
     else build.attackSpeed = attackSpeed
-    return this.applySpeeds(build, checkpoint)
+    return this.applyInput(build, checkpoint)
   }
 
-  applySpeeds(build, checkpoint) {
+  static magicDivisor = 25.5
+  static damageLabels = {
+    attack:'攻撃力', magicAttack:'魔法攻撃力', intellect:'知力', physicalCrit:'物理クリ倍率', magicCrit:'魔法クリ倍率'
+  }
+
+  setDamageStat(key, value, checkpoint = null) {
+    if (!Object.hasOwn(SkillTree.damageLabels, key) || (this.damageStats[key] ?? null) === value) return false
+    const damageStats = { ...this.damageStats }
+    if (value === null) delete damageStats[key]
+    else damageStats[key] = value
+    return this.applyInput({ ...this.snapshot(), damageStats }, checkpoint)
+  }
+
+  applyInput(build, checkpoint) {
     // 1つの入力欄を編集中は、1文字ずつ再計算しても取り消しは1回。
     const merge = checkpoint && this.history.at(-1) === checkpoint
     if (!this.apply(build)) return false
     if (merge) {
       this.history.pop()
       if (this.castSpeed === (checkpoint.castSpeed ?? 100) && this.cooldownSpeed === (checkpoint.cooldownSpeed ?? 100)
-        && this.attackSpeed === (checkpoint.attackSpeed ?? null)) this.history.pop()
+        && this.attackSpeed === (checkpoint.attackSpeed ?? null)
+        && Object.keys(SkillTree.damageLabels).every(key => this.damageStats[key] === checkpoint.damageStats?.[key])) this.history.pop()
     }
     return true
   }
@@ -229,6 +245,14 @@ class SkillTree {
     if (build.castSpeed !== undefined && (!Number.isSafeInteger(build.castSpeed) || build.castSpeed <= 50)) return false
     if (build.cooldownSpeed !== undefined && (!Number.isSafeInteger(build.cooldownSpeed) || build.cooldownSpeed <= 0)) return false
     if (build.attackSpeed !== undefined && (!Number.isSafeInteger(build.attackSpeed) || build.attackSpeed < 0)) return false
+    if (build.damageStats !== undefined) {
+      const stats = build.damageStats
+      if (!stats || typeof stats !== 'object' || Array.isArray(stats)) return false
+      for (const [key, value] of Object.entries(stats)) {
+        if (!Object.hasOwn(SkillTree.damageLabels, key) || !Number.isFinite(value) || value > Number.MAX_SAFE_INTEGER) return false
+        if (key.endsWith('Crit') ? value < 0.01 : value < 0 || !Number.isInteger(value)) return false
+      }
+    }
     if (build.critSpeed !== undefined && (!Number.isSafeInteger(build.critSpeed) || build.critSpeed < 0)) return false
     if (build.stealth !== undefined && typeof build.stealth !== 'boolean') return false
     if (build.stance != null && !this.stanceChoices(levels).some(n => n.id === build.stance)) return false
@@ -258,6 +282,7 @@ class SkillTree {
     this.castSpeed = build.castSpeed ?? 100
     this.cooldownSpeed = build.cooldownSpeed ?? 100
     this.attackSpeed = build.attackSpeed ?? null
+    this.damageStats = { ...build.damageStats }
     this.critSpeed = this.job.speedCondition ? build.critSpeed || 0 : 0
     this.stance = this.activeStance(build.levels, build.stance)
     this.includeCasts = !!this.job.optionalCasts && !!build.includeCasts
@@ -268,7 +293,7 @@ class SkillTree {
 
   undo() {
     const previous = this.history.pop()
-    if (previous) Object.assign(this, {castSpeed:100, cooldownSpeed:100, attackSpeed:null}, previous)
+    if (previous) Object.assign(this, {castSpeed:100, cooldownSpeed:100, attackSpeed:null, damageStats:{}}, previous)
   }
 
   reset() {
@@ -311,6 +336,32 @@ class SkillTree {
       critSpeed, stance:this.stance, includeCasts:this.includeCasts, castSpeed:this.castSpeed, cooldownSpeed:this.cooldownSpeed,
       attackSpeed:this.attackSpeed})
   }
+
+  // 詳細ステータスの最終値から1回の発動分を試算。参考DPSの補正は重ねない。
+  // power・magicPower・delayed は全段合計。単発も合計も表示時だけ丸める。
+  damage(detail) {
+    const { power = 0, magicPower = 0, delayed = 0 } = detail
+    if (!power && !delayed) return null
+    if (detail.defenseBased || detail.defensePower) return { unsupported:true }
+    const { attack, magicAttack, intellect, physicalCrit, magicCrit } = this.damageStats
+    const physical = power - magicPower
+    const magic = magicPower + delayed
+    const hits = (delayed ? detail.delayedHits : detail.hits) || 1
+    const missing = []
+    if (physical && attack == null) missing.push('攻撃力')
+    if (magic && magicAttack == null) missing.push('魔法攻撃力')
+    if (magic && intellect == null) missing.push('知力')
+    if (missing.length) return { hits, missing }
+    const physicalDamage = physical ? attack * physical / 1000 : 0
+    // 魔法は実測に合わせて25.5で補正。威力50はシート上の0.5に対応する。
+    const magicDamage = magic ? ((intellect + 250) * 5 + magicAttack + 250) * magic / (100 * SkillTree.magicDivisor) : 0
+    const normal = physicalDamage + magicDamage
+    const critical = (physical && !physicalCrit) || (magic && !magicCrit) ? null :
+      (physicalDamage * (physicalCrit ?? 100) + magicDamage * (magicCrit ?? 100)) / 100
+    return { hits, normal, critical }
+  }
+
+  normalAttack() { return this.damage({ power:100, hits:1 }) }
 
   // 花火亭の比較動画とDPS2!B60:C63。区間内は秒数を直線で補間する。
   static attackInterval(speed) {
@@ -479,7 +530,7 @@ class SkillTree {
       hits, mp: at(node.mp), hpCost:at(node.hpCost), defensePower:at(node.defensePower) || 0, defenseBased:final && !!node.finalDefense,
       threat:at(node.threat), counterPower:at(node.counterPower),
       recovery: at(node.recovery), recoveryTicks: at(node.recoveryTicks) || 1,
-      baseCast, baseCooldown, baseInterval, cast, strength: at(node.strength), cooldown, interval, delayed:at(node.delayed),
+      baseCast, baseCooldown, baseInterval, cast, strength: at(node.strength), cooldown, interval, delayed:at(node.delayed), delayedHits:at(node.delayedHits) || 1,
       repeatable:power > 0 && cast > 0 && cooldown === 0,
       instant:power > 0 && cast === 0 && cooldown > 0,
       dps: power && interval ? (power / interval).toFixed(1) : null,

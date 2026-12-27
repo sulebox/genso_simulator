@@ -28,7 +28,7 @@ const warlock = (() => {
   // 継続攻撃は最終回まで当たったときの合計威力を別記し、連発のDPSと分ける。
   function ice(water, ticks, physical = 0) {
     const total = water.map((w,i) => (w + (i === 4 ? physical : 0)) * ticks[i])
-    return { type:'魔法攻撃', cast:2, cooldown:20, delayed:total,
+    return { type:'魔法攻撃', cast:2, cooldown:20, delayed:total, delayedHits:ticks,
       effect:i => {
         const mixed = i === 4 && physical
         const hit = '水属性の威力' + water[i] + (mixed ? 'と物理属性の威力' + physical : '')
