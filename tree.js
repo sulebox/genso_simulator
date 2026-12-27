@@ -198,7 +198,25 @@ class SkillTree {
 
   static magicDivisor = 25.5
   static damageLabels = {
-    attack:'攻撃力', magicAttack:'魔法攻撃力', intellect:'知力', physicalCrit:'物理クリ倍率', magicCrit:'魔法クリ倍率'
+    attack:'攻撃力', magicAttack:'魔法攻撃力', intellect:'知力', physicalCrit:'MAX物理クリ倍率', magicCrit:'MAX魔法クリ倍率'
+  }
+
+  // 空欄は現在の値を残し、速度と攻撃ステータスを1回で取り消せるようにする。
+  importStats(values) {
+    const build = this.snapshot()
+    let changed = false
+    for (const [key, value] of Object.entries(values)) {
+      if (Object.hasOwn(SkillTree.damageLabels, key)) {
+        if (this.damageStats[key] === value) continue
+        build.damageStats ??= {}
+        build.damageStats[key] = value
+      } else if (['castSpeed','cooldownSpeed','attackSpeed'].includes(key)) {
+        if (this[key] === value) continue
+        build[key] = value
+      } else return false
+      changed = true
+    }
+    return !changed || this.apply(build)
   }
 
   setDamageStat(key, value, checkpoint = null) {

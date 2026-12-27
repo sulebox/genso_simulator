@@ -88,7 +88,7 @@ function damageList() {
 }
 
 function damageGuide() {
-  return `<p>強化後の最終値を入力してください。クリ倍率は120%で1.2倍です。未入力の倍率は「—」で表示します。</p>
+  return `<p>強化後の最終値を入力してください。クリ倍率は範囲の最大値を使います。120%で1.2倍です。未入力の倍率は「—」で表示します。</p>
     <p>物理 ＝ 攻撃力 × 威力 ÷ 1,000<br>
     魔法 ＝［（知力 ＋ 250）× 5 ＋（魔法攻撃力 ＋ 250）］×（威力 ÷ 100）÷ ${SkillTree.magicDivisor}</p>
     <p>${SkillTree.magicDivisor}は実測に合わせた補正値です。複合攻撃では物理・魔法に各倍率を掛けて合算します。継続ダメージは魔法として全回分を数えます。</p>
@@ -97,7 +97,7 @@ function damageGuide() {
 
 function showDamage() {
   showDialog('与ダメージ', `${damageFields()}
-    <p class="damage-note">強化後の値を入力してください。クリ倍率は120%で1.2倍です。</p>
+    <p class="damage-note">強化後の値を入力してください。クリ倍率は最大値を入力します（120%で1.2倍）。</p>
     <div class="damage-list" aria-live="polite">${damageList()}</div>
     <details class="timing-guide"><summary>計算方法と対象範囲 ${icon('down')}</summary>${damageGuide()}</details>`, 'damage-dialog')
   bindDamageFields(modal)

@@ -2,6 +2,7 @@
 const $ = selector => document.querySelector(selector)
 const stateNames = { learned: '解放済み', available: '解放可能', locked: '未解放' }
 const icons = {
+  photo: '<rect x="2" y="3" width="20" height="18" rx="3"/><circle cx="8" cy="9" r="2"/><path d="m3 18 5-5 3 3 5-6 6 7"/>',
   inherit: '<path d="m9 15 6-6M8 10l-3 3a4.25 4.25 0 0 0 6 6l3-3M16 14l3-3a4.25 4.25 0 0 0-6-6l-3 3"/>',
   undo: '<path d="M9 5 3 11l6 6M3 11h11a6 6 0 0 1 6 6v2"/>',
   reset: '<path d="M3 4v6h6M3 10a9 9 0 1 1 1.8 8"/>',
@@ -437,6 +438,7 @@ function overview() {
       ${timingFields()}
       <section class="damage-section">
         ${heading('与ダメージ', damageButton('スキル別に見る'))}
+        <button class="stat-import" data-action="screenshot" aria-haspopup="dialog">${icon('photo')} スクショから読み込む</button>
         ${damageFields()}
         <output class="normal-damage" aria-live="polite">${normalDamage()}</output>
       </section>
@@ -608,6 +610,7 @@ content.onclick = e => {
     return
   }
   if (action === 'damage') showDamage()
+  if (action === 'screenshot') showStatImport()
   if (action === 'stat-info') showStatEffects()
   if (action === 'back') select(tree.job.root.id)
   if (action === 'close') select(null)
@@ -1035,6 +1038,7 @@ $('#help').onclick = () => showDialog('使い方', `
   <p>モンクのLv.1〜4のかまえは最後に操作した1つを反映します。複数取ると「かまえ切替」から選べます。Lv.5になったかまえは併用できます。</p>
   <p>ドラグランサーのレイジとスタンス、ドラグバスターの3種の属性盾は、各グループから1つだけ反映します。「強化切替」「属性盾切替」で使用中のスキルを変更できます。</p>
   ${heading('与ダメージ')}
+  <p>「スクショから読み込む」で、武具装備の「詳細ステータス」を開いた横向きの画像から、速度3項目と攻撃ステータス5項目を読み取れます。数字を確認してから反映してください。画像はこの端末内で処理し、保存しません。</p>
   <p>職業情報で攻撃力・魔法攻撃力・知力とクリ倍率を入力すると、通常攻撃や各スキルのダメージを試算できます。「スキル別に見る」で解放済みの攻撃と継承技を比較できます。未解放の技も詳細のレベルタブで試せます。</p>
   ${damageGuide()}
   ${heading('詠唱速度とクールダウン速度')}
