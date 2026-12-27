@@ -4,6 +4,14 @@ function damageButton(label) {
   return `<button class="stat-info" data-action="damage" aria-haspopup="dialog">${label} ${icon('right')}</button>`
 }
 
+function critRates() {
+  const { physicalCrit, magicCrit } = tree.damageStats
+  if (physicalCrit == null && magicCrit == null) return ''
+  const rate = max => max == null ? '' :
+    '期待倍率 ' + SkillTree.expectedCritPercent(max).toLocaleString('ja-JP', { maximumFractionDigits:4 }) + '%'
+  return `<span>${rate(physicalCrit)}</span><span>${rate(magicCrit)}</span>`
+}
+
 function damageFields() {
   const fields = Object.entries(SkillTree.damageLabels).map(([key, label]) => {
     const crit = key.endsWith('Crit')
@@ -15,7 +23,9 @@ function damageFields() {
     </label>`
   })
   return `<div class="damage-fields" role="group" aria-label="${tree.job.name}の攻撃ステータス">
-    ${fields.join('')}<small class="timing-error" role="status" hidden></small>
+    ${fields.join('')}
+    <div class="crit-rates" aria-live="polite">${critRates()}</div>
+    <small class="timing-error" role="status" hidden></small>
   </div>`
 }
 
@@ -27,6 +37,7 @@ function bindDamageFields(container) {
     bindNumericInput(input, warning, () => tree.damageStats[key],
       (value, checkpoint) => tree.setDamageStat(key, value, checkpoint), () => {
         $('#undo').disabled = !tree.history.length
+        if (key.endsWith('Crit')) fields.querySelector('.crit-rates').innerHTML = critRates()
         if (container === content) container.querySelector('.normal-damage').innerHTML = normalDamage()
         else container.querySelector('.damage-list').innerHTML = damageList()
       })
@@ -41,7 +52,7 @@ function damageText(value) {
 function normalDamage() {
   const { normal, critical } = tree.normalAttack()
   return `<span>${icon('sword')} 通常攻撃</span><b>${damageText(normal)}</b>
-    <span>クリ時</span><b>${damageText(critical)}</b>`
+    <span>クリ期待値</span><b>${damageText(critical)}</b>`
 }
 
 function damagePreview(detail) {
@@ -52,7 +63,7 @@ function damagePreview(detail) {
   const row = (label, divisor) => `<tr><th scope="row">${label}</th><td>${damageText(normal / divisor)}</td>
     <td>${damageText(critical == null ? null : critical / divisor)}</td></tr>`
   const values = missing ? `<p class="damage-note">${missing.join('・')}を入力すると計算できます。</p>` :
-    `<table class="damage-table"><thead><tr><th>ダメージ</th><th>通常時</th><th>クリ時</th></tr></thead>
+    `<table class="damage-table"><thead><tr><th>ダメージ</th><th>通常時</th><th>クリ期待値</th></tr></thead>
       <tbody>${hits > 1 ? row('1撃平均', hits) : ''}${row(hits > 1 ? hits + '撃合計' : '1撃', 1)}</tbody></table>`
   return `<section class="damage-preview">${heading('与ダメージ', damageButton('ステータス設定'))}${values}</section>`
 }
@@ -82,13 +93,14 @@ function damageList() {
     const item = skill(node, level)
     if (item) rows.push(item)
   }
-  return `<table class="damage-table"><thead><tr><th>1回の合計</th><th>通常時</th><th>全段クリ</th></tr></thead>
+  return `<table class="damage-table"><thead><tr><th>1回の合計</th><th>通常時</th><th>クリ期待値</th></tr></thead>
     <tbody>${rows.join('')}</tbody></table>
     ${rows.length === 1 ? '<p class="damage-note">攻撃スキルを解放すると、ここに追加されます。</p>' : ''}`
 }
 
 function damageGuide() {
-  return `<p>強化後の最終値を入力してください。クリ倍率は範囲の最大値を使います。120%で1.2倍です。未入力の倍率は「—」で表示します。</p>
+  return `<p>強化後の最終値を入力してください。クリ倍率は範囲の最大値を入力します。空欄の場合はクリ期待値を「—」で表示します。</p>
+    <p>クリ期待値は、全段がクリティカルになった場合の平均ダメージの目安です。発生率は含みません。期待倍率は（30% ＋ MAXクリ倍率）÷ 2 で、MAXが150%なら90%です。</p>
     <p>物理 ＝ 攻撃力 × 威力 ÷ 1,000<br>
     魔法 ＝［（知力 ＋ 250）× 5 ＋（魔法攻撃力 ＋ 250）］×（威力 ÷ 100）÷ ${SkillTree.magicDivisor}</p>
     <p>${SkillTree.magicDivisor}は実測に合わせた補正値です。複合攻撃では物理・魔法に各倍率を掛けて合算します。継続ダメージは魔法として全回分を数えます。</p>
@@ -97,7 +109,7 @@ function damageGuide() {
 
 function showDamage() {
   showDialog('与ダメージ', `${damageFields()}
-    <p class="damage-note">強化後の値を入力してください。クリ倍率は最大値を入力します（120%で1.2倍）。</p>
+    <p class="damage-note">強化後の値を入力してください。クリ期待値には30%とMAXの中間の倍率を使います。</p>
     <div class="damage-list" aria-live="polite">${damageList()}</div>
     <details class="timing-guide"><summary>計算方法と対象範囲 ${icon('down')}</summary>${damageGuide()}</details>`, 'damage-dialog')
   bindDamageFields(modal)

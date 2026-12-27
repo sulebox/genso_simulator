@@ -197,6 +197,11 @@ class SkillTree {
   }
 
   static magicDivisor = 25.5
+  // クリ発生時の平均倍率を、下限30%とゲーム内の最大値の中点で近似する。
+  static expectedCritPercent(max) {
+    return max == null ? null : (30 + max) / 2
+  }
+
   static damageLabels = {
     attack:'攻撃力', magicAttack:'魔法攻撃力', intellect:'知力', physicalCrit:'MAX物理クリ倍率', magicCrit:'MAX魔法クリ倍率'
   }
@@ -374,8 +379,10 @@ class SkillTree {
     // 魔法は実測に合わせて25.5で補正。威力50はシート上の0.5に対応する。
     const magicDamage = magic ? ((intellect + 250) * 5 + magicAttack + 250) * magic / (100 * SkillTree.magicDivisor) : 0
     const normal = physicalDamage + magicDamage
-    const critical = (physical && !physicalCrit) || (magic && !magicCrit) ? null :
-      (physicalDamage * (physicalCrit ?? 100) + magicDamage * (magicCrit ?? 100)) / 100
+    const physicalRate = physical ? SkillTree.expectedCritPercent(physicalCrit) : 0
+    const magicRate = magic ? SkillTree.expectedCritPercent(magicCrit) : 0
+    const critical = physicalRate == null || magicRate == null ? null :
+      (physicalDamage * physicalRate + magicDamage * magicRate) / 100
     return { hits, normal, critical }
   }
 
