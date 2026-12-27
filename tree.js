@@ -197,8 +197,8 @@ class SkillTree {
   }
 
   static magicDivisor = 25.5
-  // クリ発生時の平均倍率を、下限30%とゲーム内の最大値の中点で近似する。
-  static expectedCritPercent(max) {
+  // 通常ダメージに上乗せする割合（%）。下限30%とゲーム内の最大値の中点で近似する。
+  static expectedCritBonusPercent(max) {
     return max == null ? null : (30 + max) / 2
   }
 
@@ -379,10 +379,10 @@ class SkillTree {
     // 魔法は実測に合わせて25.5で補正。威力50はシート上の0.5に対応する。
     const magicDamage = magic ? ((intellect + 250) * 5 + magicAttack + 250) * magic / (100 * SkillTree.magicDivisor) : 0
     const normal = physicalDamage + magicDamage
-    const physicalRate = physical ? SkillTree.expectedCritPercent(physicalCrit) : 0
-    const magicRate = magic ? SkillTree.expectedCritPercent(magicCrit) : 0
-    const critical = physicalRate == null || magicRate == null ? null :
-      (physicalDamage * physicalRate + magicDamage * magicRate) / 100
+    const physicalBonus = physical ? SkillTree.expectedCritBonusPercent(physicalCrit) : 0
+    const magicBonus = magic ? SkillTree.expectedCritBonusPercent(magicCrit) : 0
+    const critical = physicalBonus == null || magicBonus == null ? null :
+      normal + (physicalDamage * physicalBonus + magicDamage * magicBonus) / 100
     return { hits, normal, critical }
   }
 

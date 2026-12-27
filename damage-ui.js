@@ -8,7 +8,7 @@ function critRates() {
   const { physicalCrit, magicCrit } = tree.damageStats
   if (physicalCrit == null && magicCrit == null) return ''
   const rate = max => max == null ? '' :
-    '期待倍率 ' + SkillTree.expectedCritPercent(max).toLocaleString('ja-JP', { maximumFractionDigits:4 }) + '%'
+    '期待倍率 ＋' + SkillTree.expectedCritBonusPercent(max).toLocaleString('ja-JP', { maximumFractionDigits:4 }) + '%'
   return `<span>${rate(physicalCrit)}</span><span>${rate(magicCrit)}</span>`
 }
 
@@ -100,16 +100,16 @@ function damageList() {
 
 function damageGuide() {
   return `<p>強化後の最終値を入力してください。クリ倍率は範囲の最大値を入力します。空欄の場合はクリ期待値を「—」で表示します。</p>
-    <p>クリ期待値は、全段がクリティカルになった場合の平均ダメージの目安です。発生率は含みません。期待倍率は（30% ＋ MAXクリ倍率）÷ 2 で、MAXが150%なら90%です。</p>
+    <p>クリ期待値は、全段がクリティカルになった場合の平均ダメージの目安です。発生率は含みません。通常ダメージに（30% ＋ MAXクリ倍率）÷ 2 の分を上乗せします。MAXが150%なら期待倍率は＋90%で、通常の1,000ダメージが1,900になります。</p>
     <p>物理 ＝ 攻撃力 × 威力 ÷ 1,000<br>
     魔法 ＝［（知力 ＋ 250）× 5 ＋（魔法攻撃力 ＋ 250）］×（威力 ÷ 100）÷ ${SkillTree.magicDivisor}</p>
-    <p>${SkillTree.magicDivisor}は実測に合わせた補正値です。複合攻撃では物理・魔法に各倍率を掛けて合算します。継続ダメージは魔法として全回分を数えます。</p>
+    <p>${SkillTree.magicDivisor}は実測に合わせた補正値です。複合攻撃は物理と魔法にそれぞれの上乗せ分を加えて合算します。継続ダメージは魔法として全回分を数えます。</p>
     <p>敵の防御力・耐性や残りHPによる追加分は含みません。左上の参考DPSは従来どおり威力を基準に計算し、その補正を与ダメージに重ねて掛けません。</p>`
 }
 
 function showDamage() {
   showDialog('与ダメージ', `${damageFields()}
-    <p class="damage-note">強化後の値を入力してください。クリ期待値には30%とMAXの中間の倍率を使います。</p>
+    <p class="damage-note">強化後の値を入力してください。クリ期待値は、通常ダメージに30%とMAXの中間の割合を上乗せした値です。</p>
     <div class="damage-list" aria-live="polite">${damageList()}</div>
     <details class="timing-guide"><summary>計算方法と対象範囲 ${icon('down')}</summary>${damageGuide()}</details>`, 'damage-dialog')
   bindDamageFields(modal)
