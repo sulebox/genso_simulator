@@ -89,7 +89,7 @@ test('黒龍2種は再使用とヒット数をLv別に反映。隠密の物理�
     assert.equal(aw.hits,w.hits+1)
     assert.equal(detail('dart',lv).magicPower,[50,53,110,120,240][i])
     assert.equal(detail('shadow',lv,true).power,[120,189,198,216,240][i])
-    assert.equal(detail('venom',lv).delayed,[91,182,328,400,0][i])
+    assert.equal(detail('venom',lv).delayed,[91,182,328,480,0][i])
   }
 })
 

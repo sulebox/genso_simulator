@@ -15,7 +15,7 @@ const assassin = (() => {
   const flash = [200,252,264,346,204], wave = [250,315,330,432,480], waveHits = [3,3,3,3,2]
   const durations = ['3分20秒','3分20秒','5分','5分','5分']
   const attackRate = [5,7,7,10,0], magicRate = [0,0,0,0,13]
-  const venom = [13,26,41,50], ticks = [7,7,8,8], tickSeconds = [3,2,2,1]
+  const venom = [13,26,41,60], ticks = [7,7,8,8], tickSeconds = [3,2,2,1]
   const dex = [100,160,240,250,0], dexRate = [0,0,0,10,20]
   const eyeSeconds = [35,42,42,50,50]
   const eyeNote = i => i === 4 ? 'クリティカル率が少し上がり、クリティカル倍率も上がります。' :

@@ -23,15 +23,16 @@ test('通常攻撃は攻速未設定でも威力100。スキルは合計威力�
   assert.equal(Math.round(vital.normal), 6890)
 })
 
-test('毒手Lv.4は魔法威力50を8回。魔法攻撃力・知力に各250を加算し、知力の寄与は5倍', () => {
+test('毒手Lv.4は12月13日更新の魔法威力60を8回。魔法攻撃力・知力に各250を加算し、知力の寄与は5倍', () => {
   const t = new SkillTree(assassin)
   const venom = () => estimate(t,'venom',4)
+  assert.match(t.details(t.byId.get('venom'),4).effect, /1秒ごとに威力60の土属性魔法ダメージを8回/)
   t.setDamageStat('magicAttack', 26425)
   assert.deepEqual(venom().missing, ['知力'])
   t.setDamageStat('intellect', 10225)
-  t.setDamageStat('magicCrit', 300)
-  assert.deepEqual(venom(), { hits:8, normal:12400, critical:37200 })
-  assert.equal(venom().normal / venom().hits, 1550)
+  t.setDamageStat('magicCrit', 120)
+  assert.deepEqual(venom(), { hits:8, normal:14880, critical:17856 })
+  assert.equal(venom().normal / venom().hits, 1860)
   t.setDamageStat('intellect', 10226)
   const plusOne = venom().normal
   t.setDamageStat('intellect', 10225)
@@ -39,8 +40,8 @@ test('毒手Lv.4は魔法威力50を8回。魔法攻撃力・知力に各250を�
   assert.equal(venom().normal, plusOne)
   t.setDamageStat('magicAttack', 26685)
   t.setDamageStat('intellect', 10185)
-  assert.equal(Math.round(venom().normal / 8), 1551)
-  assert.equal(Math.round(venom().normal), 12409)
+  assert.equal(Math.round(venom().normal / 8), 1861)
+  assert.equal(Math.round(venom().normal), 14891)
   assert.equal(estimate(t,'venom',5), null)
 })
 
