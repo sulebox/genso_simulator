@@ -197,8 +197,31 @@ class SkillTree {
   }
 
   static magicDivisor = 25.5
+  // 通常ダメージに上乗せする割合（%）。下限30%とゲーム内の最大値の中点で近似する。
+  static expectedCritBonusPercent(max) {
+    return max == null ? null : (30 + max) / 2
+  }
+
   static damageLabels = {
-    attack:'攻撃力', magicAttack:'魔法攻撃力', intellect:'知力', physicalCrit:'物理クリ倍率', magicCrit:'魔法クリ倍率'
+    attack:'攻撃力', magicAttack:'魔法攻撃力', intellect:'知力', physicalCrit:'MAX物理クリ倍率', magicCrit:'MAX魔法クリ倍率'
+  }
+
+  // 空欄は現在の値を残し、速度と攻撃ステータスを1回で取り消せるようにする。
+  importStats(values) {
+    const build = this.snapshot()
+    let changed = false
+    for (const [key, value] of Object.entries(values)) {
+      if (Object.hasOwn(SkillTree.damageLabels, key)) {
+        if (this.damageStats[key] === value) continue
+        build.damageStats ??= {}
+        build.damageStats[key] = value
+      } else if (['castSpeed','cooldownSpeed','attackSpeed'].includes(key)) {
+        if (this[key] === value) continue
+        build[key] = value
+      } else return false
+      changed = true
+    }
+    return !changed || this.apply(build)
   }
 
   setDamageStat(key, value, checkpoint = null) {
@@ -356,8 +379,10 @@ class SkillTree {
     // 魔法は実測に合わせて25.5で補正。威力50はシート上の0.5に対応する。
     const magicDamage = magic ? ((intellect + 250) * 5 + magicAttack + 250) * magic / (100 * SkillTree.magicDivisor) : 0
     const normal = physicalDamage + magicDamage
-    const critical = (physical && !physicalCrit) || (magic && !magicCrit) ? null :
-      (physicalDamage * (physicalCrit ?? 100) + magicDamage * (magicCrit ?? 100)) / 100
+    const physicalBonus = physical ? SkillTree.expectedCritBonusPercent(physicalCrit) : 0
+    const magicBonus = magic ? SkillTree.expectedCritBonusPercent(magicCrit) : 0
+    const critical = physicalBonus == null || magicBonus == null ? null :
+      normal + (physicalDamage * physicalBonus + magicDamage * magicBonus) / 100
     return { hits, normal, critical }
   }
 
