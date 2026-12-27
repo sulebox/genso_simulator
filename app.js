@@ -221,42 +221,48 @@ function refreshTimings(inDialog) {
   $('#dialogBody').scrollTop = scroll
 }
 
+// 速度・ダメージとも、フォーカス中の変更を「元に戻す」1回にまとめる。
+function bindNumericInput(input, warning, read, write, refresh) {
+  let checkpoint = null
+  input.onfocus = () => {
+    checkpoint = null
+    input.select()
+  }
+  input.oninput = () => {
+    const invalid = !input.validity.valid
+    warning.hidden = !invalid
+    input.setAttribute('aria-invalid', String(invalid))
+    if (invalid) {
+      const label = input.getAttribute('aria-label') || input.labels[0].textContent
+      warning.textContent = label + 'は' + input.min + '以上の' + (input.step === 'any' ? '数値' : '整数') + 'で入力してください。'
+      return
+    }
+    if (!write(input.value === '' ? null : input.valueAsNumber, checkpoint)) return
+    checkpoint = checkpoint && tree.history.at(-1) !== checkpoint ? null : tree.history.at(-1)
+    refresh()
+  }
+  input.onblur = () => {
+    input.value = read() ?? ''
+    input.removeAttribute('aria-invalid')
+    warning.hidden = true
+    checkpoint = null
+  }
+  input.onkeydown = e => {
+    if (e.key === 'Enter') input.blur()
+  }
+}
+
 function bindTimings(container, inDialog = false) {
   const fields = container.querySelector('.timing-fields')
   if (!fields) return
   const warning = fields.querySelector('.timing-error')
   for (const input of fields.querySelectorAll('[data-speed]')) {
     const key = input.dataset.speed
-    let checkpoint = null
-    input.onfocus = () => {
-      checkpoint = null
-      input.select()
-    }
-    input.oninput = () => {
-      const invalid = !input.validity.valid
-      warning.hidden = !invalid
-      input.setAttribute('aria-invalid', String(invalid))
-      if (invalid) {
-        warning.textContent = input.labels[0].textContent + 'は' + input.min + '以上の整数で入力してください。'
-        return
-      }
-      const changed = key === 'attackSpeed'
-        ? tree.setAttackSpeed(input.value === '' ? null : input.valueAsNumber, checkpoint)
-        : tree.setSpeeds(key === 'castSpeed' ? input.valueAsNumber : tree.castSpeed,
-            key === 'cooldownSpeed' ? input.valueAsNumber : tree.cooldownSpeed, checkpoint)
-      if (!changed) return
-      checkpoint = checkpoint && tree.history.at(-1) !== checkpoint ? null : tree.history.at(-1)
-      refreshTimings(inDialog)
-    }
-    input.onblur = () => {
-      input.value = tree[key] ?? ''
-      input.removeAttribute('aria-invalid')
-      warning.hidden = true
-      checkpoint = null
-    }
-    input.onkeydown = e => {
-      if (e.key === 'Enter') input.blur()
-    }
+    const write = (value, checkpoint) => key === 'attackSpeed'
+      ? tree.setAttackSpeed(value, checkpoint)
+      : tree.setSpeeds(key === 'castSpeed' ? value : tree.castSpeed,
+          key === 'cooldownSpeed' ? value : tree.cooldownSpeed, checkpoint)
+    bindNumericInput(input, warning, () => tree[key], write, () => refreshTimings(inDialog))
   }
   fields.querySelector('.attack-clear').onclick = () => {
     const input = fields.querySelector('[data-speed="attackSpeed"]')
@@ -332,19 +338,20 @@ function render(focusAction) {
   content.innerHTML = selected ? detail(report) : overview()
   if (!selected) {
     bindTimings(content)
+    bindDamageFields(content)
     updateAttackResult(content, report)
   }
   if (focusAction) content.querySelector(focusAction)?.focus({preventScroll:true})
 }
 
-function skillRow(n, levelInfo = false) {
+function skillRow(n) {
   const lv = tree.level(n), state = tree.status(n)
   const plan = state === 'available' ? tree.raisePlan(n) : null
   const note = plan?.via.length ? unlockHint(plan) : n.stat && !n.inherited ? nameOf(tree.byId.get(n.parent)) + 'の先' : ''
   const branch = note ? `<small class="branch">${note}</small>` : ''
   return `<button class="skill-row ${state}" data-id="${n.id}">
     ${art(n)}<span>${nameOf(n)}${branch}</span>
-    ${levelInfo ? `<small>${lv ? (n.max > 1 ? 'Lv.'+lv : '解放済み') : stateNames[state]}</small>` : ''}
+    <small>${lv ? (n.max > 1 ? 'Lv.'+lv : '解放済み') : stateNames[state]}</small>
     ${icon('right')}</button>`
 }
 const statIcon = {腕力:'sword',攻撃力:'sword',防御力:'shield',ガード値:'guard',速さ:'wing',器用:'jewel',知力:'mind',最大MP:'mana',詠唱速度:'cast',最大HP:'heart',精神:'spirit'}
@@ -414,10 +421,7 @@ function hpNote() {
 }
 
 function overview() {
-  const { job, nodes } = tree
-  const available = nodes.filter(n => tree.status(n) === 'available')
-  // 自動解放を含めると初期の候補が多い職業は、レベル制のスキルから並べる。
-  if (job.dragon || ['bishop','magicKnight','guardian','warlock'].includes(job.id)) available.sort((a,b) => b.max - a.max)
+  const { job } = tree
   return `<div class="hero">
     <button data-action="close" class="sheet-x" aria-label="閉じる">${icon('close')}</button>
     <div class="illustration" aria-hidden="true">
@@ -431,9 +435,10 @@ function overview() {
   </div>
     <div class="overview-body">
       ${timingFields()}
-      <section class="next">
-        ${heading('解放できるスキル')}
-        <div class="rows ${available.length >= 3 ? 'dense' : ''}">${available.length ? available.map(n => skillRow(n)).join('') : '<p>すべてのマスを解放しました。</p>'}</div>
+      <section class="damage-section">
+        ${heading('与ダメージ', damageButton('スキル別に見る'))}
+        ${damageFields()}
+        <output class="normal-damage" aria-live="polite">${normalDamage()}</output>
       </section>
       ${statSummary()}
       <div class="panel-actions">
@@ -549,6 +554,7 @@ function detail(report) {
       <p class="effect">${d.effect}${stanceNote}${sharedNote}</p>
       ${n.dpsBonus && preview === (n.dpsLevel || n.max) ? `<button class="dps-bonus" data-action="dps">${n.dpsRequiresLowHp ? 'HP50%未満で' : ''}DPS補正 +${n.dpsBonus * 100}% ${icon('info')}</button>` : ''}
       ${hitNote ? `<button class="dps-bonus" data-action="dps">${hitNote} ${icon('info')}</button>` : ''}
+      ${damagePreview(d)}
       ${facts}
       ${n.finalName ? `<button class="evolution" data-preview="${preview === n.max ? 1 : n.max}">${icon('star')}${preview === n.max ? 'Lv.1　'+n.name : 'Lv.5　'+n.finalName}${icon('right')}</button>` : ''}
     </section>
@@ -601,6 +607,7 @@ content.onclick = e => {
     $('.detail-scroll').scrollTop = scroll
     return
   }
+  if (action === 'damage') showDamage()
   if (action === 'stat-info') showStatEffects()
   if (action === 'back') select(tree.job.root.id)
   if (action === 'close') select(null)
@@ -656,7 +663,7 @@ function showList() {
     const query = normalize($('#query').value)
     const nodes = tree.nodes.filter(n => (filter === 'all' || filter === tree.status(n)) &&
       normalize(n.name + (n.finalName || '')).includes(query))
-    $('#allSkills').innerHTML = nodes.map(n => skillRow(n, true)).join('') || '<p>該当するスキルはありません。</p>'
+    $('#allSkills').innerHTML = nodes.map(skillRow).join('') || '<p>該当するスキルはありません。</p>'
     $('#allSkills').scrollTop = 0
     modal.querySelectorAll('[data-filter]').forEach(el => el.setAttribute('aria-pressed',el.dataset.filter === filter))
   }
@@ -951,7 +958,7 @@ $('#points').onclick = showDps
 
 // 読み込み操作を行うまでは必ず0 SPから開始する。職業別に3件までローカル保存。
 function showSaves() {
-  const canSave = tree.hasBuild || tree.customSpeeds || tree.attackSpeed !== null
+  const canSave = tree.hasBuild || tree.customSpeeds || tree.attackSpeed !== null || Object.keys(tree.damageStats).length > 0
   const key = 'genso.skills.v1.' + tree.job.id
   let slots
   try {
@@ -971,6 +978,7 @@ function showSaves() {
       const report = valid && tree.dpsForBuild(value, true)
       const names = valid && report.equipped.map(n => n.name).join('・')
       const conditions = valid && [
+        ...Object.entries(value.damageStats || {}).map(([key, v]) => SkillTree.damageLabels[key] + v + (key.endsWith('Crit') ? '%' : '')),
         value.attackSpeed != null && '攻撃速度' + value.attackSpeed,
         value.castSpeed && '詠唱速度' + value.castSpeed, value.cooldownSpeed && 'クールダウン速度' + value.cooldownSpeed,
         value.lowHp && 'HP50%未満', value.maxHits && '最大ヒット', value.waitForCast && '詠唱の合間', value.includeCasts && '詠唱ありも使用',
@@ -980,7 +988,7 @@ function showSaves() {
         ${names ? `<small>継承　${names}</small>` : ''}` : '<small>未保存</small>'}</div>
         <button class="outlined" data-load="${i}" ${valid?'':'disabled'}>読込</button>
         <button class="outlined" data-write="${i}" ${canSave?'':'disabled'}>${value?'上書き':'保存'}</button></section>`
-    }).join('')}</div>${canSave ? '' : '<p>スキルや継承、速度を設定すると保存できます。</p>'}`)
+    }).join('')}</div>${canSave ? '' : '<p>スキルや継承、速度、与ダメージの項目を設定すると保存できます。</p>'}`)
   modal.querySelectorAll('[data-write]').forEach(b => b.onclick = () => {
     const i = Number(b.dataset.write)
     const save = () => {
@@ -1026,6 +1034,9 @@ $('#help').onclick = () => showDialog('使い方', `
   <p>取得済みのパッシブと、自分にかけた強化魔法の効果を合計します。「強化込み」から防御効率やクリティカル倍率を含む全能力の内訳を確認できます。ファイターの「HP 50%未満」をオンにすると、血獄撃・戦士の誇り・不屈の挑発・アダマントガードの条件付き効果も反映します。</p>
   <p>モンクのLv.1〜4のかまえは最後に操作した1つを反映します。複数取ると「かまえ切替」から選べます。Lv.5になったかまえは併用できます。</p>
   <p>ドラグランサーのレイジとスタンス、ドラグバスターの3種の属性盾は、各グループから1つだけ反映します。「強化切替」「属性盾切替」で使用中のスキルを変更できます。</p>
+  ${heading('与ダメージ')}
+  <p>職業情報で攻撃力・魔法攻撃力・知力とクリ倍率を入力すると、通常攻撃や各スキルのダメージを試算できます。「スキル別に見る」で解放済みの攻撃と継承技を比較できます。未解放の技も詳細のレベルタブで試せます。</p>
+  ${damageGuide()}
   ${heading('詠唱速度とクールダウン速度')}
   <p>職業情報か左上のDPS内訳で、詳細ステータスの最終値を入力します。入力中に再計算され、職業ごとに保存できます。継承技にも使用中の職業の速度を適用します。「等倍」で両方100に戻せます。</p>
   <p>詠唱時間は基本の 50 ÷（詠唱速度 − 50）倍です。再使用時間は基本の 100 ÷ クールダウン速度 倍と仮定しています。ツリーの詠唱速度上昇は入力値に含めてください。</p>

@@ -59,7 +59,7 @@ const assassin = (() => {
     stat('dexInner','sleep',278,589,'器用'),
     { id:'venom',parent:'dexInner',x:278,y:705,icon:4,
       name:'毒手',finalName:'猛毒手',type:'毒',mp:[5,7,9,11,22],cooldown:[10,10,10,10,20],
-      delayed:[...venom.map((p,i)=>p*ticks[i]),0],
+      delayed:[...venom.map((p,i)=>p*ticks[i]),0], delayedHits:ticks,
       effect:i => '毒針で敵を突き、' + tickSeconds[i] + '秒ごとに威力' + venom[i] + 'の土属性魔法ダメージを' + ticks[i] + '回与えます。',
       finalEffect:'毒針で敵を突き、現在HPの10%に相当するダメージを即座に与えます。',
       dpsNote:'継続・割合ダメージはDPS対象外' },
