@@ -23,7 +23,7 @@ test('通常攻撃は攻速未設定でも威力100。スキルは合計威力�
   assert.equal(Math.round(vital.normal), 6890)
 })
 
-test('クリ期待値は30%とMAXの中点を通常ダメージに上乗せ。手入力とスクショの最大値はそのまま保存する', () => {
+test('クリ時期待値は30%とMAXの中点を通常ダメージに上乗せ。手入力とスクショの最大値はそのまま保存する', () => {
   const t = new SkillTree(thief)
   t.setDamageStat('attack', 10000)
   t.setDamageStat('physicalCrit', 150)
@@ -44,7 +44,7 @@ test('クリ期待値は30%とMAXの中点を通常ダメージに上乗せ。�
   assert.equal(copy.normalAttack().critical, null)
 })
 
-test('期待倍率の表示は上乗せ分のみ。100%未満のボーナスでもクリ期待値は通常より大きい', () => {
+test('期待倍率の表示は上乗せ分のみ。100%未満のボーナスでもクリ時期待値は通常より大きい', () => {
   assert.equal(SkillTree.expectedCritBonusPercent(179), 104.5)
   assert.equal(SkillTree.expectedCritBonusPercent(114), 72)
   const t = new SkillTree(thief)

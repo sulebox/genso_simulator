@@ -52,7 +52,7 @@ function damageText(value) {
 function normalDamage() {
   const { normal, critical } = tree.normalAttack()
   return `<span>${icon('sword')} 通常攻撃</span><b>${damageText(normal)}</b>
-    <span>クリ期待値</span><b>${damageText(critical)}</b>`
+    <span>クリ時期待値</span><b>${damageText(critical)}</b>`
 }
 
 function damagePreview(detail) {
@@ -63,7 +63,7 @@ function damagePreview(detail) {
   const row = (label, divisor) => `<tr><th scope="row">${label}</th><td>${damageText(normal / divisor)}</td>
     <td>${damageText(critical == null ? null : critical / divisor)}</td></tr>`
   const values = missing ? `<p class="damage-note">${missing.join('・')}を入力すると計算できます。</p>` :
-    `<table class="damage-table"><thead><tr><th>ダメージ</th><th>通常時</th><th>クリ期待値</th></tr></thead>
+    `<table class="damage-table"><thead><tr><th>ダメージ</th><th>通常時</th><th>クリ時期待値</th></tr></thead>
       <tbody>${hits > 1 ? row('1撃平均', hits) : ''}${row(hits > 1 ? hits + '撃合計' : '1撃', 1)}</tbody></table>`
   return `<section class="damage-preview">${heading('与ダメージ', damageButton('ステータス設定'))}${values}</section>`
 }
@@ -93,14 +93,14 @@ function damageList() {
     const item = skill(node, level)
     if (item) rows.push(item)
   }
-  return `<table class="damage-table"><thead><tr><th>1回の合計</th><th>通常時</th><th>クリ期待値</th></tr></thead>
+  return `<table class="damage-table"><thead><tr><th>1回の合計</th><th>通常時</th><th>クリ時期待値</th></tr></thead>
     <tbody>${rows.join('')}</tbody></table>
     ${rows.length === 1 ? '<p class="damage-note">攻撃スキルを解放すると、ここに追加されます。</p>' : ''}`
 }
 
 function damageGuide() {
-  return `<p>強化後の最終値を入力してください。クリ倍率は範囲の最大値を入力します。空欄の場合はクリ期待値を「—」で表示します。</p>
-    <p>クリ期待値は、全段がクリティカルになった場合の平均ダメージの目安です。発生率は含みません。通常ダメージに（30% ＋ MAXクリ倍率）÷ 2 の分を上乗せします。MAXが150%なら期待倍率は＋90%で、通常の1,000ダメージが1,900になります。</p>
+  return `<p>強化後の最終値を入力してください。クリ倍率は範囲の最大値を入力します。空欄の場合はクリ時期待値を「—」で表示します。</p>
+    <p>クリ時期待値は、全段がクリティカルになった場合の平均ダメージの目安です。発生率は含みません。通常ダメージに（30% ＋ MAXクリ倍率）÷ 2 の分を上乗せします。MAXが150%なら期待倍率は＋90%で、通常の1,000ダメージが1,900になります。</p>
     <p>物理 ＝ 攻撃力 × 威力 ÷ 1,000<br>
     魔法 ＝［（知力 ＋ 250）× 5 ＋（魔法攻撃力 ＋ 250）］×（威力 ÷ 100）÷ ${SkillTree.magicDivisor}</p>
     <p>${SkillTree.magicDivisor}は実測に合わせた補正値です。複合攻撃は物理と魔法にそれぞれの上乗せ分を加えて合算します。継続ダメージは魔法として全回分を数えます。</p>
@@ -109,7 +109,7 @@ function damageGuide() {
 
 function showDamage() {
   showDialog('与ダメージ', `${damageFields()}
-    <p class="damage-note">強化後の値を入力してください。クリ期待値は、通常ダメージに30%とMAXの中間の割合を上乗せした値です。</p>
+    <p class="damage-note">強化後の値を入力してください。クリ時期待値は、通常ダメージに30%とMAXの中間の割合を上乗せした値です。</p>
     <div class="damage-list" aria-live="polite">${damageList()}</div>
     <details class="timing-guide"><summary>計算方法と対象範囲 ${icon('down')}</summary>${damageGuide()}</details>`, 'damage-dialog')
   bindDamageFields(modal)

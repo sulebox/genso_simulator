@@ -141,6 +141,26 @@ function unlockHint(plan) {
   return names.join('・') + 'も自動解放（計' + plan.cost + ' SP）'
 }
 
+// ツリーと詳細で、操作できる条件と読み上げる内容をそろえる。
+function levelButtons() {
+  return `<button type="button" data-action="raise">${icon('up')}</button>
+    <button type="button" data-action="lower">${icon('down')}</button>`
+}
+function updateLevelButtons(group, n, plan) {
+  const [up, down] = group.children
+  const lv = tree.level(n), label = nameOf(n)
+  group.setAttribute('aria-label', label + (n.stat ? '' : ' Lv.' + lv))
+  up.disabled = !plan
+  down.disabled = !lv
+  const raise = !lv ? (plan ? '解放' : '前提スキルが必要') : lv === n.max ? '最大レベル' : 'Lv.' + (lv + 1) + 'に上げる'
+  const lower = lv > 1 ? 'Lv.' + (lv - 1) + 'に下げる'
+    : lv && !tree.canLower(n) ? '先のマスも含めて解除' : '解放を解除'
+  up.title = label + ' ｜ ' + (plan?.via.length ? unlockHint(plan) : raise)
+  down.title = label + ' ｜ ' + lower
+  up.setAttribute('aria-label', up.title)
+  down.setAttribute('aria-label', down.title)
+}
+
 function castSummary({ bestCast, instants, skills, sharedCast, fallback }) {
   if (fallback) return fallback.name + (instants.length ? `＋無詠唱${instants.length}種` : 'を使用')
   if (sharedCast) return '共有　' + sharedCast.name + (instants.length ? `＋<span class="timing">無詠唱</span>${instants.length}種` : '')
@@ -195,7 +215,7 @@ function attackSummary({attackInterval, skillTotal, normalDps, combinedDps, norm
   const sign = value(Number(value(skillTotal)) + Number(value(normalDps))) === value(combinedDps) ? '＝' : '≒'
   return `<section class="attack-summary" aria-label="通常攻撃を含むDPSの内訳">
     <div><span>スキル<b>${value(skillTotal)}</b></span>＋<span>通常攻撃<b>${value(normalDps)}</b></span>${sign}
-      <span>通常込みDPS<b>${value(combinedDps)}</b></span></div>
+      <span>${tree.job.name}DPS<b>${value(combinedDps)}</b></span></div>
     <small>威力100${normalFactor === 1 ? '' : ' × 物理補正' + Number(normalFactor.toFixed(4))} ÷ 約${seconds(attackInterval)}秒
       ${tree.attackSpeed > 300 ? '（攻速300超は推定）' : ''}</small>
   </section>`
@@ -320,7 +340,7 @@ function renderMetrics(report) {
   $('#stealth').checked = tree.stealth
   $('#mobileInherit').innerHTML = inheritLabel(true)
   $('#spent').textContent = spent
-  $('#skillMetric').textContent = report.attackInterval === null ? tree.job.name + 'DPS' : '通常込みDPS'
+  $('#skillMetric').textContent = tree.job.name + 'DPS'
   $('#skillDps').textContent = report.combinedDps.toFixed(1)
   const repeatSkill = $('#repeatSkill')
   repeatSkill.hidden = tree.job.dpsMode !== 'bestCast' && !tree.job.optionalCasts
@@ -337,7 +357,9 @@ function render(focusAction) {
   mapView.update(selected)
   content.className = selected ? 'detail' : 'overview'
   content.innerHTML = selected ? detail(report) : overview()
-  if (!selected) {
+  if (selected) {
+    updateLevelButtons(content.querySelector('.level-controls'), selected, tree.raisePlan(selected))
+  } else {
     bindTimings(content)
     bindDamageFields(content)
     updateAttackResult(content, report)
@@ -468,7 +490,7 @@ function detail(report) {
   if (plan && (n.power || n.dpsBonus || n.modifiesDps)) {
     const next = tree.dpsForBuild(plan)
     const diff = next.combinedDps - report.combinedDps
-    if (diff) tip += `<p class="need forecast">Lv.${lv + 1} の${next.attackInterval === null ? tree.job.name : '通常込み'}DPS　<b>${next.combinedDps.toFixed(1)}</b>
+    if (diff) tip += `<p class="need forecast">Lv.${lv + 1} の${tree.job.name}DPS　<b>${next.combinedDps.toFixed(1)}</b>
       <span class="${diff > 0 ? 'gain' : 'loss'}">(${diff > 0 ? '+' : ''}${diff.toFixed(1)})</span></p>`
     const instant = next.instants?.find(row => row.node === n)
     if (instant && !report.instants?.some(row => row.node === n)) {
@@ -538,9 +560,9 @@ function detail(report) {
     ${timeFact('詠唱', d.cast, d.baseCast)}
     ${d.strength ? `<div><dt>解除への強度</dt><dd>${d.strength}</dd></div>` : ''}</dl>`
   return `<div class="detail-head">
-    <button class="back" data-action="back">${icon('left')} ${tree.job.name}</button>
+    <button class="back" data-action="back" aria-label="${tree.job.name}の職業情報に戻る">${icon('left')}<span>${tree.job.name}</span></button>
     <button class="mobile-sp" data-action="dps" aria-label="参考DPSの内訳を表示">
-      <span>${tree.spent} SP</span><span><span class="job-prefix">${report.attackInterval === null ? tree.job.name : '通常込み'}</span>DPS ${report.combinedDps.toFixed(1)} ${icon('info')}</span>
+      <span>${tree.spent} SP</span><span>${tree.job.name}DPS ${report.combinedDps.toFixed(1)} ${icon('info')}</span>
     </button>
     <span class="badge ${state}">${state === 'locked' ? icon('lock') : ''}${stateNames[state]}</span>
     <button class="sheet-x" data-action="close" aria-label="閉じる">${icon('close')}</button>
@@ -549,6 +571,7 @@ function detail(report) {
     <div class="skill-heading">
       ${art(n)}<div><h2>${currentName}</h2>
       <span>${n.max > 1 ? `Lv. <b>${lv}</b> / ${n.max}` : n.inherited ? '自動継承パッシブ' : 'パッシブ'}${tree.shareable(n) ? '<small class="transfer-mark">選択継承 Lv.1</small>' : ''}</span></div>
+      <div class="level-controls" role="group">${levelButtons()}</div>
     </div>
     ${tabs}
     <section class="preview">
@@ -602,6 +625,15 @@ content.onclick = e => {
   if (!btn) return
   const { id, action, preview: level } = btn.dataset
   if (id) return select(id)
+  if (action === 'raise' || action === 'lower') {
+    const scroll = $('.detail-scroll').scrollTop
+    change(selected, action === 'raise' ? 1 : -1)
+    if (!btn.isConnected) {
+      $('.detail-scroll').scrollTop = scroll
+      content.querySelector(`[data-action="${action}"]`).focus({preventScroll:true})
+    }
+    return
+  }
   if (level) {
     preview = Number(level)
     const scroll = $('.detail-scroll').scrollTop
@@ -987,7 +1019,7 @@ function showSaves() {
         value.lowHp && 'HP50%未満', value.maxHits && '最大ヒット', value.waitForCast && '詠唱の合間', value.includeCasts && '詠唱ありも使用',
         value.stealth && '隠密時', value.critSpeed && '速さ' + value.critSpeed, value.stance && tree.byId.get(value.stance).name].filter(Boolean)
       return `<section><div><b>構成 ${i+1}</b>${valid ? `<em>${spent} SP</em>
-        <small>${report.attackInterval === null ? tree.job.name : '通常込み'}DPS ${report.combinedDps.toFixed(1)}${conditions.length ? '（' + conditions.join('・') + '）' : ''}</small>
+        <small>${tree.job.name}DPS ${report.combinedDps.toFixed(1)}${conditions.length ? '（' + conditions.join('・') + '）' : ''}</small>
         ${names ? `<small>継承　${names}</small>` : ''}` : '<small>未保存</small>'}</div>
         <button class="outlined" data-load="${i}" ${valid?'':'disabled'}>読込</button>
         <button class="outlined" data-write="${i}" ${canSave?'':'disabled'}>${value?'上書き':'保存'}</button></section>`
@@ -1030,7 +1062,7 @@ $('#help').onclick = () => showDialog('使い方', `
   <p>左上に金色の丸が付いたマスを解放し、使いたい職業に切り替えて「継承スキル」を開きます。基本職が複数ある場合は系統を選びます。竜職は転職クエスト達成済みとして全系統で使えます。</p>
   <p><a href="https://genso-kouryaku.com/selectskill/" target="_blank" rel="noopener noreferrer">選択継承</a>は合計3つまで、すべてLv.1で使用します。元のマスを解除すると、他の職業でも効果がなくなります。[継承]の能力マスは同系統の全職業に自動で反映され、枠を使いません。</p>
   ${heading('レベルとポイント')}
-  <p>解放・レベルアップには各1 SPを使います。スキルはLv.5まで、能力上昇と自動継承のマスは1段階です。レベルのタブは効果の確認用です。使用SPの合計に制限はありません。</p>
+  <p>解放・レベルアップには各1 SPを使います。スキルはLv.5まで、能力上昇と自動継承のマスは1段階です。詳細画面でもスキル名の右の上下ボタンでレベルを変更できます。レベルのタブは効果の確認用です。使用SPの合計に制限はありません。</p>
   <p>途中に「攻撃力+40」などの能力マスがある場合は、その先のスキルの「▲」で一緒に解放できます。アイコンの上に必要なSPを表示します。「元に戻す」でまとめて取り消せます。</p>
   <p>「▼」で1段階下げます。Lv.1から下げると解放を取り消します。先にも取得したマスがある場合は、確認してからその枝をまとめて解除できます。「元に戻す」で復元できます。</p>
   ${heading('能力上昇')}

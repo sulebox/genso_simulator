@@ -194,17 +194,18 @@ main[data-current-job=monk] #points {grid-column:1/-1}
   gap:2px;background:var(--paper)
 }
 .stepper.stat {--offset:calc(29px * var(--u) + 3px);--clearance:calc(27px * var(--u))}
-.stepper button {
-  width:var(--size);height:calc(var(--size)*.89);touch-action:none;
+.stepper button {touch-action:none}
+.level-controls button {
+  width:var(--size);height:calc(var(--size)*.89);
   border:1px solid var(--muted);border-radius:3px 3px 6px 6px;
   background:var(--light);color:var(--ink)
 }
-.stepper button[data-action=raise] {background:var(--orange);border-color:var(--orange);border-radius:6px 6px 3px 3px;color:white}
-.stepper button .icon {width:70%;height:79%;stroke-width:3}
-.stepper button:disabled {color:#ae9a82;border-color:var(--stroke);background:var(--tint);opacity:1}
-.stepper button:enabled:hover,.stepper button:focus-visible {color:white;border-color:var(--ink);background:var(--ink)}
-.stepper button:enabled:active {transform:scale(.92)}
-.stepper button:focus-visible {z-index:1}
+.level-controls button[data-action=raise] {background:var(--orange);border-color:var(--orange);border-radius:6px 6px 3px 3px;color:white}
+.level-controls button .icon {width:70%;height:79%;stroke-width:3}
+.level-controls button:disabled {color:#ae9a82;border-color:var(--stroke);background:var(--tint);opacity:1}
+.level-controls button:enabled:hover,.level-controls button:focus-visible {color:white;border-color:var(--ink);background:var(--ink)}
+.level-controls button:enabled:active {transform:scale(.92)}
+.level-controls button:focus-visible {z-index:1}
 .stepper:hover {z-index:6}
 .stepper.to-left {--shift:calc(-100% - var(--offset))}
 @media (max-width:600px) {
@@ -286,6 +287,11 @@ h3 small {font-size:12px;font-weight:400;letter-spacing:.03em;color:var(--muted)
 .badge {font-size:12px;display:inline-flex;gap:4px;align-items:center;color:var(--tone);letter-spacing:.07em}
 .detail-scroll {flex:1;overflow-y:auto;margin:0 -6px;padding:0 6px 10px}
 .skill-heading {display:flex;align-items:center;gap:16px;margin:clamp(16px,3.8cqh,34px) 0}
+.skill-heading .level-controls {
+  --size:48px;display:flex;flex-direction:column;gap:3px;flex:none;margin-left:auto
+}
+.skill-heading .level-controls button {height:44px}
+.skill-heading .level-controls .icon {width:24px;height:24px}
 .skill-heading .art {width:clamp(54px,9.8cqh,79px);aspect-ratio:1;border:1px solid var(--tan);border-radius:50%;margin:3px}
 .skill-heading h2 {font:700 clamp(18px,5.7cqw,24px)/1.4 "Hiragino Sans","Yu Gothic",sans-serif;letter-spacing:.025em;color:var(--ink);overflow-wrap:anywhere}
 .skill-heading div span {display:block;font-size:13px;color:var(--muted);letter-spacing:.055em;margin-top:4px}
@@ -503,7 +509,8 @@ dialog header .icon,.sheet-x .icon {width:23px;height:23px}
   .buff-list .condition {display:block}
   .detail-head .back {font-size:13px}
   .detail-head .badge {font-size:11px;margin-right:3px}
-  .mobile-sp .job-prefix {display:none}
+  .detail-head .back {min-width:36px}
+  main:not([data-current-job=thief]) .detail-head .back span {display:none}
 }
 @media (max-width:820px) and (max-height:700px) {
   #viewport {inset:52px 0 calc(91px + max(0px,env(safe-area-inset-bottom) - 9px))}
@@ -760,7 +767,10 @@ main:is([data-current-job=magicKnight],[data-current-job^=drag]) .hero h2 {font-
 main:is([data-current-job=magicKnight],[data-current-job=guardian],[data-current-job=warlock],[data-current-job^=drag]) .hero-titles span {font-size:clamp(11px,3.35cqw,16px);letter-spacing:.02em;line-height:1.18}
 main[data-current-job=magicKnight] .illustration .icon:first-of-type {left:9%;top:17%}
 main:is([data-current-job=magicKnight],[data-current-job=guardian],[data-current-job=warlock],[data-current-job^=drag]) .extra-stats {font-size:clamp(10px,3cqw,12px);column-gap:10px}
-main:is([data-current-job=magicKnight],[data-current-job=guardian],[data-current-job=warlock],[data-current-job^=drag]) .mobile-sp .job-prefix {display:none}
+@media (max-width:440px) {
+  main:is([data-current-job=magicKnight],[data-current-job=guardian],[data-current-job=warlock],[data-current-job^=drag]) .detail-head .back span {display:none}
+  .detail-head .back {min-width:36px}
+}
 .magic-knight-dps th .art~small {white-space:nowrap}
 .magic-knight-dps .condition-setting {margin:0;letter-spacing:0}
 .magic-knight-dps .cast-sum span {font-size:12px}
