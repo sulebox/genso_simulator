@@ -52,6 +52,7 @@ let returnTo = null
 let tree = trees.get(jobs[0].id)
 let selected = null, preview = 1
 const panel = $('#panel'), content = $('#content'), modal = $('#modal')
+const lowHpLabel = $('#hpSetting').textContent.trim()
 const mapView = createMap($('#viewport'), select, change)
 const compact = mapView.compact
 const nameOf = n => n.finalName && tree.level(n) === n.max ? n.finalName : n.name
@@ -441,7 +442,7 @@ function showStatEffects() {
 }
 
 function hpNote() {
-  return tree.job.hpCondition ? '現在の想定はHP50%' + (tree.lowHp ? '未満' : '以上') + 'です。' : ''
+  return tree.job.hpCondition ? `現在の想定は${tree.lowHp ? lowHpLabel : 'HP50%以上'}です。` : ''
 }
 
 function overview() {
@@ -534,7 +535,7 @@ function detail(report) {
     hitNote = [hitNote, tree.stealth ? '隠密時の追撃あり' : '隠密時の追撃なし'].filter(Boolean).join('・')
   }
   if (tree.job.id === 'dragSaber' && n.lowHpPower && preview === n.max) {
-    hitNote = tree.lowHp ? 'HP50%未満の追撃込み' : 'HP50%以上・追撃なし'
+    hitNote = tree.lowHp ? `${lowHpLabel}の追撃込み` : 'HP50%以上・追撃なし'
   }
   const sharedNote = n.sharedGun && preview < n.max ? '使用すると他の魔導銃スキルも再使用待ちになります。' : ''
   const stanceNote = n.stance && tree.job.exclusiveAtMax
@@ -578,7 +579,7 @@ function detail(report) {
     <section class="preview">
       ${heading(d.name, `<small>${d.type}</small>`)}
       <p class="effect">${d.effect}${stanceNote}${sharedNote}</p>
-      ${n.dpsBonus && preview === (n.dpsLevel || n.max) ? `<button class="dps-bonus" data-action="dps">${n.dpsRequiresLowHp ? 'HP50%未満で' : ''}DPS補正 +${n.dpsBonus * 100}% ${icon('info')}</button>` : ''}
+      ${n.dpsBonus && preview === (n.dpsLevel || n.max) ? `<button class="dps-bonus" data-action="dps">${n.dpsRequiresLowHp ? lowHpLabel + 'で' : ''}DPS補正 +${n.dpsBonus * 100}% ${icon('info')}</button>` : ''}
       ${hitNote ? `<button class="dps-bonus" data-action="dps">${hitNote} ${icon('info')}</button>` : ''}
       ${damagePreview(d)}
       ${facts}
@@ -865,7 +866,7 @@ function showSplitDps({skills, skillTotal, modifiers}) {
     </section>
     <div class="dps-notes">
       ${saber ? `<p>表は1回の発動で当たる全ヒット分の威力です。物理と魔法にそれぞれ強化中の倍率を掛け、再使用時間で割ります。</p>
-      <p>HP50%未満では、活死剣舞が4撃、死地参刃舞が6撃、無我・狂剣舞踏が8撃になります。ドラゴンブラッドは物理分、Lv.5のドラゴンスピリットは魔法分に適用します。自傷や固定値は含めません。</p>` : `<p>攻撃3種はすべて詠唱なしです。敵1体への物理と魔法の威力を足し、各スキルの再使用時間で割って合計します。</p>
+      <p>${lowHpLabel}では、活死剣舞が4撃、死地参刃舞が6撃、無我・狂剣舞踏が8撃になります。ドラゴンブラッドは物理分、Lv.5のドラゴンスピリットは魔法分に適用します。自傷や固定値は含めません。</p>` : `<p>攻撃3種はすべて詠唱なしです。敵1体への物理と魔法の威力を足し、各スキルの再使用時間で割って合計します。</p>
       <p>エンゼルブラストは威力130の3ヒット、正義の暴打は物理のみで計算します。</p>
       <p>回復や支援に使う時間、能力の固定値は計算に含めていません。</p>`}
     </div>`, saber ? 'dps-dialog cleric-dps dragon-dps' : 'dps-dialog cleric-dps')
@@ -983,10 +984,10 @@ function showDps() {
     </section>
     ${heading(tree.job.hpCondition ? '物理攻撃のDPS補正' : 'Lv.5のDPS補正')}
     <div class="buff-list">${options.map(n => `<div class="${buffs.includes(n) ? 'enabled' : ''}">
-      ${art(n)}<span>${n.dpsLevel ? n.name + ' Lv.' + n.dpsLevel : n.finalName}${n.dpsRequiresLowHp ? '<span class="condition">（HP50%未満）</span>' : ''}</span><b>+${n.dpsBonus * 100}%</b><small>${buffs.includes(n) ? '適用中' : '未適用'}</small>
+      ${art(n)}<span>${n.dpsLevel ? n.name + ' Lv.' + n.dpsLevel : n.finalName}${n.dpsRequiresLowHp ? `<span class="condition"> ${lowHpLabel}</span>` : ''}</span><b>+${n.dpsBonus * 100}%</b><small>${buffs.includes(n) ? '適用中' : '未適用'}</small>
     </div>`).join('')}</div>
     <div class="dps-notes"><p>${tree.job.name}の各攻撃スキルの威力を再使用秒数で割り、適用中の倍率を掛け合わせます。攻撃力+40などの固定値は除き、表示時に小数第1位へ丸めています。</p>
-    ${tree.job.hpCondition ? `<p>${hpNote()} 血獄撃はHP50%未満のとき追撃を含めます。渾身薙ぎは敵1体分、魂震練気斬は物理と魔法の両方を数え、物理分にだけ補正を掛けます。</p>
+    ${tree.job.hpCondition ? `<p>${hpNote()} 血獄撃は${lowHpLabel}のときに追撃を含めます。渾身薙ぎは敵1体分、魂震練気斬は物理と魔法の両方を数え、物理分にだけ補正を掛けます。</p>
       <p>熾烈なる報復の物理クリティカル倍率+1は「1 ÷ 2 × 0.5」で換算します。発動回数が敵に左右される反撃は含めません。威力はGameWithの2024年9月時点の参考値です。</p>` :
       '<p>砂嵐の陣はクリティカル倍率+0.5を「0.5 ÷ 2 × 0.5」で換算します。</p>'}</div>`, 'dps-dialog')
 }
@@ -1017,7 +1018,7 @@ function showSaves() {
         ...Object.entries(value.damageStats || {}).map(([key, v]) => SkillTree.damageLabels[key] + v + (key.endsWith('Crit') ? '%' : '')),
         value.attackSpeed != null && '攻撃速度' + value.attackSpeed,
         value.castSpeed && '詠唱速度' + value.castSpeed, value.cooldownSpeed && 'クールダウン速度' + value.cooldownSpeed,
-        value.lowHp && 'HP50%未満', value.maxHits && '最大ヒット', value.waitForCast && '詠唱の合間', value.includeCasts && '詠唱ありも使用',
+        value.lowHp && lowHpLabel, value.maxHits && '最大ヒット', value.waitForCast && '詠唱の合間', value.includeCasts && '詠唱ありも使用',
         value.stealth && '隠密時', value.critSpeed && '速さ' + value.critSpeed, value.stance && tree.byId.get(value.stance).name].filter(Boolean)
       return `<section><div><b>構成 ${i+1}</b>${valid ? `<em>${spent} SP</em>
         <small>${tree.job.name}DPS ${report.combinedDps.toFixed(1)}${conditions.length ? '（' + conditions.join('・') + '）' : ''}</small>
@@ -1067,7 +1068,7 @@ $('#help').onclick = () => showDialog('使い方', `
   <p>途中に「攻撃力+40」などの能力マスがある場合は、その先のスキルの「▲」で一緒に解放できます。アイコンの上に必要なSPを表示します。「元に戻す」でまとめて取り消せます。</p>
   <p>「▼」で1段階下げます。Lv.1から下げると解放を取り消します。先にも取得したマスがある場合は、確認してからその枝をまとめて解除できます。「元に戻す」で復元できます。</p>
   ${heading('能力上昇')}
-  <p>取得済みのパッシブと、自分にかけた強化魔法の効果を合計します。「強化込み」から防御効率やクリティカル倍率を含む全能力の内訳を確認できます。ファイターの「HP 50%未満」をオンにすると、血獄撃・戦士の誇り・不屈の挑発・アダマントガードの条件付き効果も反映します。</p>
+  <p>取得済みのパッシブと、自分にかけた強化魔法の効果を合計します。「強化込み」から防御効率やクリティカル倍率を含む全能力の内訳を確認できます。ファイターの「${lowHpLabel}」をオンにすると、血獄撃・戦士の誇り・不屈の挑発・アダマントガードの条件付き効果も反映します。</p>
   <p>モンクのLv.1〜4のかまえは最後に操作した1つを反映します。複数取ると「かまえ切替」から選べます。Lv.5になったかまえは併用できます。</p>
   <p>ドラグランサーのレイジとスタンス、ドラグバスターの3種の属性盾は、各グループから1つだけ反映します。「強化切替」「属性盾切替」で使用中のスキルを変更できます。</p>
   ${heading('与ダメージ')}
@@ -1086,7 +1087,7 @@ $('#help').onclick = () => showDialog('使い方', `
   <p>モンクの「最大ヒット」で聖魔群狼拳の手数を、「隠密時」で猛虎砲と魔狼千牙拳の追撃の有無を切り替えられます。</p>
   <p>スキルDPSは選択中の職業の攻撃スキルと、セットした継承スキルから計算します。左上の数値を押すと、スキルごとのDPSと適用中の補正を確認できます。</p>
   <p>クレリックは詠唱なしの攻撃3種を再使用ごとに使う想定です。回復魔法の「回復」欄にはスキル固有の数値と回数を表示します。実際に回復するHPはキャラクターの能力などで変わります。</p>
-  <p>ドラグランサーは連発できる突きのうちDPSの高い1つと、詠唱なしの攻撃を合算します。ドラグセイバーは「HP 50%未満」でLv.5の連撃3種の追撃を試せます。</p>
+  <p>ドラグランサーは連発できる突きのうちDPSの高い1つと、詠唱なしの攻撃を合算します。ドラグセイバーは「${lowHpLabel}」でLv.5の連撃3種の追撃を試せます。</p>
   <p>ドラグバスターの魔導銃はLv.1〜4で再使用待ちを共有するため、1種だけ採用します。Lv.5は個別に加算し、エレメントブラスターの詠唱中は他の詠唱攻撃を重ねません。</p>
   <p>ウォーロックは「生命枯渇」を連発し、「サンダーブレイク」か「双雷爆」を加算します。詠唱と再使用待ちが両方あるドレイン系は内訳で単体DPSを確認できます。「隠密時」はスキルを使う時点の状態を指定します。闇の福音の追加効果、死神の衣の魔法威力上昇、吸収魔法の追加回復に反映されます。</p>
   <p>ガーディアンはギガントクラッシュと弩級肉弾撃に防御力、それ以外の攻撃に攻撃力の上昇率を掛けます。反撃1回あたりの追加威力は内訳で確認できます。</p>
