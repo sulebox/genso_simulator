@@ -22,10 +22,10 @@ function createMap(viewport, select, change) {
       const btn = document.createElement('button')
       btn.type = 'button'
       btn.className = 'node ' + (n.stat ? 'stat ' : '') + (n.inherited ? 'inherited' : '')
-      if (tree.shareable(n)) btn.classList.add('shareable')
+      const shareable = tree.shareable(n)
       btn.dataset.node = n.id
       btn.innerHTML = `<span class="circle">
-        ${art(n)}<span class="lock">${icon('lock')}</span>
+        ${art(n)}${shareable ? icon('inherit') : ''}<span class="lock">${icon('lock')}</span>
         ${n.max > 1 ? '<span class="levels">' + '<i></i>'.repeat(n.max) + '</span>' : ''}
         </span><span class="caption"></span>`
       btn.addEventListener('click', () => select(n.id))

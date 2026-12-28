@@ -117,7 +117,7 @@ main[data-current-job=monk] #points {grid-column:1/-1}
 .available {--tone:var(--red)}
 .learned {--tone:var(--ink)}
 .locked {--tone:var(--muted)}
-.legend span::before {content:"";width:10px;height:10px;display:block;border-radius:50%;border:1.8px solid var(--tone)}
+.legend span:where(:not(.inherit-key))::before {content:"";width:10px;height:10px;display:block;border-radius:50%;border:1.8px solid var(--tone)}
 .legend .learned::before {background:var(--ink)}
 .legend .locked::before {background:var(--tint);border:1px solid var(--tan)}
 
@@ -835,12 +835,21 @@ main[data-current-job^=drag] .node.long-name:not(.stat) .caption {
 main[data-current-job^=drag] #repeatSkill {font-size:clamp(10px,.8vw,13px)}
 
 /* 選択継承 */
-.node.shareable .circle::after,.transfer-mark::before {
-  content:"";display:inline-block;width:9px;aspect-ratio:1;border-radius:50%;
-  background:#df9b28;border:1px solid #926227;box-shadow:0 0 0 2px var(--paper)
+.circle .icon-inherit,.skill-art .icon-inherit,.transfer-mark .icon-inherit,.inherit-key .icon-inherit {
+  width:17px;height:17px;border-radius:50%;color:#57330b;background:#ffca58;stroke-width:2.8;
+  border:1px solid #a26613;box-shadow:0 0 0 1.5px var(--paper);pointer-events:none
 }
-.node.shareable .circle::after {position:absolute;top:1%;left:0;width:17%;box-sizing:border-box}
-.transfer-mark {display:inline-flex;align-items:center;gap:5px;font-size:11px;letter-spacing:0;margin-left:12px}
+.circle .icon-inherit,.skill-art .icon-inherit {
+  position:absolute;left:10%;top:12%;transform:translate(-50%,-50%)
+}
+.circle .icon-inherit {width:clamp(17px,24px * var(--u),32px);height:auto}
+.node[data-cost]:not([data-cost=""]) .icon-inherit {left:3%;top:23%}
+.skill-art {position:relative;flex:none}
+.transfer-mark {display:inline-flex;align-items:center;gap:5px;font-size:11px;letter-spacing:0;margin-left:10px;white-space:nowrap}
+@media (max-width:410px) and (min-height:541px) {
+  .legend {display:grid;grid-template-columns:auto auto;gap:1px 15px;line-height:1.3}
+  .legend .icon-inherit {width:15px;height:15px}
+}
 .panel-actions {display:grid;grid-template-columns:1fr 1.3fr;gap:10px;flex-shrink:0}
 .panel-actions button {padding:0 3px;font-size:clamp(12px,3.65cqw,15px);gap:6px;letter-spacing:.02em}
 .inherit-open,.inherit-small {color:var(--red)}

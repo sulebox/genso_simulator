@@ -7,7 +7,7 @@ const jobPaths = {
 }
 const dragonJobs = ['dragLancer','dragSaber','dragBuster']
 
-// 職業別スキル表の選択継承（ツリーの金丸）。能力マスの自動継承は別に扱う。
+// 職業別スキル表の選択継承（金色の鎖マーク）。能力マスの自動継承は別に扱う。
 const selectable = {
   thief:['shadow','seal','sleep','snare','vital','gale'],
   fighter:['stance','taunt','valor','cleave','shield'],

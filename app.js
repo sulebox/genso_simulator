@@ -373,7 +373,8 @@ function skillRow(n) {
   const note = plan?.via.length ? unlockHint(plan) : n.stat && !n.inherited ? nameOf(tree.byId.get(n.parent)) + 'の先' : ''
   const branch = note ? `<small class="branch">${note}</small>` : ''
   return `<button class="skill-row ${state}" data-id="${n.id}">
-    ${art(n)}<span>${nameOf(n)}${branch}</span>
+    <span class="skill-art">${art(n)}${tree.shareable(n) ? `<span role="img" aria-label="継承可">${icon('inherit')}</span>` : ''}</span>
+    <span>${nameOf(n)}${branch}</span>
     <small>${lv ? (n.max > 1 ? 'Lv.'+lv : '解放済み') : stateNames[state]}</small>
     ${icon('right')}</button>`
 }
@@ -570,7 +571,7 @@ function detail(report) {
   <div class="detail-scroll">
     <div class="skill-heading">
       ${art(n)}<div><h2>${currentName}</h2>
-      <span>${n.max > 1 ? `Lv. <b>${lv}</b> / ${n.max}` : n.inherited ? '自動継承パッシブ' : 'パッシブ'}${tree.shareable(n) ? '<small class="transfer-mark">選択継承 Lv.1</small>' : ''}</span></div>
+      <span>${n.max > 1 ? `Lv. <b>${lv}</b> / ${n.max}` : n.inherited ? '自動継承パッシブ' : 'パッシブ'}${tree.shareable(n) ? `<small class="transfer-mark">${icon('inherit')}選択継承 Lv.1</small>` : ''}</span></div>
       <div class="level-controls" role="group">${levelButtons()}</div>
     </div>
     ${tabs}
@@ -1059,7 +1060,7 @@ $('#help').onclick = () => showDialog('使い方', `
   ${heading('スキルを選ぶ')}
   <p>上部のアイコンで${jobs.map(job => job.name).join('、')}を切り替えられます。振り分けと「元に戻す」の履歴は職業ごとに残ります。中央の職業マスが起点です。朱色の輪が付いたマスの横の「▲」でスキルを解放し、もう一度押すとレベルが上がります。PCでは操作したスキルの詳細が右欄に表示されます。アイコンを選ぶと、鍵が付いていても詳細を確認できます。</p>
   ${heading('継承スキル')}
-  <p>左上に金色の丸が付いたマスを解放し、使いたい職業に切り替えて「継承スキル」を開きます。基本職が複数ある場合は系統を選びます。竜職は転職クエスト達成済みとして全系統で使えます。</p>
+  <p>ツリーやスキル一覧で、アイコンの左上に金色の鎖マークが付いたスキルを選択継承できます。元の職業でスキルを解放し、使いたい職業に切り替えて「継承スキル」を開きます。基本職が複数ある場合は系統を選びます。竜職は転職クエスト達成済みとして全系統で使えます。</p>
   <p><a href="https://genso-kouryaku.com/selectskill/" target="_blank" rel="noopener noreferrer">選択継承</a>は合計3つまで、すべてLv.1で使用します。元のマスを解除すると、他の職業でも効果がなくなります。[継承]の能力マスは同系統の全職業に自動で反映され、枠を使いません。</p>
   ${heading('レベルとポイント')}
   <p>解放・レベルアップには各1 SPを使います。スキルはLv.5まで、能力上昇と自動継承のマスは1段階です。詳細画面でもスキル名の右の上下ボタンでレベルを変更できます。レベルのタブは効果の確認用です。使用SPの合計に制限はありません。</p>
