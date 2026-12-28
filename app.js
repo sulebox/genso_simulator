@@ -52,6 +52,7 @@ let returnTo = null
 let tree = trees.get(jobs[0].id)
 let selected = null, preview = 1
 const panel = $('#panel'), content = $('#content'), modal = $('#modal')
+const lowHpLabel = $('#hpSetting').textContent.trim()
 const mapView = createMap($('#viewport'), select, change)
 const compact = mapView.compact
 const nameOf = n => n.finalName && tree.level(n) === n.max ? n.finalName : n.name
@@ -141,6 +142,26 @@ function unlockHint(plan) {
   return names.join('・') + 'も自動解放（計' + plan.cost + ' SP）'
 }
 
+// ツリーと詳細で、操作できる条件と読み上げる内容をそろえる。
+function levelButtons() {
+  return `<button type="button" data-action="raise">${icon('up')}</button>
+    <button type="button" data-action="lower">${icon('down')}</button>`
+}
+function updateLevelButtons(group, n, plan) {
+  const [up, down] = group.children
+  const lv = tree.level(n), label = nameOf(n)
+  group.setAttribute('aria-label', label + (n.stat ? '' : ' Lv.' + lv))
+  up.disabled = !plan
+  down.disabled = !lv
+  const raise = !lv ? (plan ? '解放' : '前提スキルが必要') : lv === n.max ? '最大レベル' : 'Lv.' + (lv + 1) + 'に上げる'
+  const lower = lv > 1 ? 'Lv.' + (lv - 1) + 'に下げる'
+    : lv && !tree.canLower(n) ? '先のマスも含めて解除' : '解放を解除'
+  up.title = label + ' ｜ ' + (plan?.via.length ? unlockHint(plan) : raise)
+  down.title = label + ' ｜ ' + lower
+  up.setAttribute('aria-label', up.title)
+  down.setAttribute('aria-label', down.title)
+}
+
 function castSummary({ bestCast, instants, skills, sharedCast, fallback }) {
   if (fallback) return fallback.name + (instants.length ? `＋無詠唱${instants.length}種` : 'を使用')
   if (sharedCast) return '共有　' + sharedCast.name + (instants.length ? `＋<span class="timing">無詠唱</span>${instants.length}種` : '')
@@ -195,7 +216,7 @@ function attackSummary({attackInterval, skillTotal, normalDps, combinedDps, norm
   const sign = value(Number(value(skillTotal)) + Number(value(normalDps))) === value(combinedDps) ? '＝' : '≒'
   return `<section class="attack-summary" aria-label="通常攻撃を含むDPSの内訳">
     <div><span>スキル<b>${value(skillTotal)}</b></span>＋<span>通常攻撃<b>${value(normalDps)}</b></span>${sign}
-      <span>通常込みDPS<b>${value(combinedDps)}</b></span></div>
+      <span>${tree.job.name}DPS<b>${value(combinedDps)}</b></span></div>
     <small>威力100${normalFactor === 1 ? '' : ' × 物理補正' + Number(normalFactor.toFixed(4))} ÷ 約${seconds(attackInterval)}秒
       ${tree.attackSpeed > 300 ? '（攻速300超は推定）' : ''}</small>
   </section>`
@@ -320,7 +341,7 @@ function renderMetrics(report) {
   $('#stealth').checked = tree.stealth
   $('#mobileInherit').innerHTML = inheritLabel(true)
   $('#spent').textContent = spent
-  $('#skillMetric').textContent = report.attackInterval === null ? tree.job.name + 'DPS' : '通常込みDPS'
+  $('#skillMetric').textContent = tree.job.name + 'DPS'
   $('#skillDps').textContent = report.combinedDps.toFixed(1)
   const repeatSkill = $('#repeatSkill')
   repeatSkill.hidden = tree.job.dpsMode !== 'bestCast' && !tree.job.optionalCasts
@@ -337,7 +358,9 @@ function render(focusAction) {
   mapView.update(selected)
   content.className = selected ? 'detail' : 'overview'
   content.innerHTML = selected ? detail(report) : overview()
-  if (!selected) {
+  if (selected) {
+    updateLevelButtons(content.querySelector('.level-controls'), selected, tree.raisePlan(selected))
+  } else {
     bindTimings(content)
     bindDamageFields(content)
     updateAttackResult(content, report)
@@ -351,7 +374,8 @@ function skillRow(n) {
   const note = plan?.via.length ? unlockHint(plan) : n.stat && !n.inherited ? nameOf(tree.byId.get(n.parent)) + 'の先' : ''
   const branch = note ? `<small class="branch">${note}</small>` : ''
   return `<button class="skill-row ${state}" data-id="${n.id}">
-    ${art(n)}<span>${nameOf(n)}${branch}</span>
+    <span class="skill-art">${art(n)}${tree.shareable(n) ? `<span role="img" aria-label="継承可">${icon('inherit')}</span>` : ''}</span>
+    <span>${nameOf(n)}${branch}</span>
     <small>${lv ? (n.max > 1 ? 'Lv.'+lv : '解放済み') : stateNames[state]}</small>
     ${icon('right')}</button>`
 }
@@ -418,7 +442,7 @@ function showStatEffects() {
 }
 
 function hpNote() {
-  return tree.job.hpCondition ? '現在の想定はHP50%' + (tree.lowHp ? '未満' : '以上') + 'です。' : ''
+  return tree.job.hpCondition ? `現在の想定は${tree.lowHp ? lowHpLabel : 'HP50%以上'}です。` : ''
 }
 
 function overview() {
@@ -468,7 +492,7 @@ function detail(report) {
   if (plan && (n.power || n.dpsBonus || n.modifiesDps)) {
     const next = tree.dpsForBuild(plan)
     const diff = next.combinedDps - report.combinedDps
-    if (diff) tip += `<p class="need forecast">Lv.${lv + 1} の${next.attackInterval === null ? tree.job.name : '通常込み'}DPS　<b>${next.combinedDps.toFixed(1)}</b>
+    if (diff) tip += `<p class="need forecast">Lv.${lv + 1} の${tree.job.name}DPS　<b>${next.combinedDps.toFixed(1)}</b>
       <span class="${diff > 0 ? 'gain' : 'loss'}">(${diff > 0 ? '+' : ''}${diff.toFixed(1)})</span></p>`
     const instant = next.instants?.find(row => row.node === n)
     if (instant && !report.instants?.some(row => row.node === n)) {
@@ -511,7 +535,7 @@ function detail(report) {
     hitNote = [hitNote, tree.stealth ? '隠密時の追撃あり' : '隠密時の追撃なし'].filter(Boolean).join('・')
   }
   if (tree.job.id === 'dragSaber' && n.lowHpPower && preview === n.max) {
-    hitNote = tree.lowHp ? 'HP50%未満の追撃込み' : 'HP50%以上・追撃なし'
+    hitNote = tree.lowHp ? `${lowHpLabel}の追撃込み` : 'HP50%以上・追撃なし'
   }
   const sharedNote = n.sharedGun && preview < n.max ? '使用すると他の魔導銃スキルも再使用待ちになります。' : ''
   const stanceNote = n.stance && tree.job.exclusiveAtMax
@@ -538,9 +562,9 @@ function detail(report) {
     ${timeFact('詠唱', d.cast, d.baseCast)}
     ${d.strength ? `<div><dt>解除への強度</dt><dd>${d.strength}</dd></div>` : ''}</dl>`
   return `<div class="detail-head">
-    <button class="back" data-action="back">${icon('left')} ${tree.job.name}</button>
+    <button class="back" data-action="back" aria-label="${tree.job.name}の職業情報に戻る">${icon('left')}<span>${tree.job.name}</span></button>
     <button class="mobile-sp" data-action="dps" aria-label="参考DPSの内訳を表示">
-      <span>${tree.spent} SP</span><span><span class="job-prefix">${report.attackInterval === null ? tree.job.name : '通常込み'}</span>DPS ${report.combinedDps.toFixed(1)} ${icon('info')}</span>
+      <span>${tree.spent} SP</span><span>${tree.job.name}DPS ${report.combinedDps.toFixed(1)} ${icon('info')}</span>
     </button>
     <span class="badge ${state}">${state === 'locked' ? icon('lock') : ''}${stateNames[state]}</span>
     <button class="sheet-x" data-action="close" aria-label="閉じる">${icon('close')}</button>
@@ -548,13 +572,14 @@ function detail(report) {
   <div class="detail-scroll">
     <div class="skill-heading">
       ${art(n)}<div><h2>${currentName}</h2>
-      <span>${n.max > 1 ? `Lv. <b>${lv}</b> / ${n.max}` : n.inherited ? '自動継承パッシブ' : 'パッシブ'}${tree.shareable(n) ? '<small class="transfer-mark">選択継承 Lv.1</small>' : ''}</span></div>
+      <span>${n.max > 1 ? `Lv. <b>${lv}</b> / ${n.max}` : n.inherited ? '自動継承パッシブ' : 'パッシブ'}${tree.shareable(n) ? `<small class="transfer-mark">${icon('inherit')}選択継承 Lv.1</small>` : ''}</span></div>
+      <div class="level-controls" role="group">${levelButtons()}</div>
     </div>
     ${tabs}
     <section class="preview">
       ${heading(d.name, `<small>${d.type}</small>`)}
       <p class="effect">${d.effect}${stanceNote}${sharedNote}</p>
-      ${n.dpsBonus && preview === (n.dpsLevel || n.max) ? `<button class="dps-bonus" data-action="dps">${n.dpsRequiresLowHp ? 'HP50%未満で' : ''}DPS補正 +${n.dpsBonus * 100}% ${icon('info')}</button>` : ''}
+      ${n.dpsBonus && preview === (n.dpsLevel || n.max) ? `<button class="dps-bonus" data-action="dps">${n.dpsRequiresLowHp ? lowHpLabel + 'で' : ''}DPS補正 +${n.dpsBonus * 100}% ${icon('info')}</button>` : ''}
       ${hitNote ? `<button class="dps-bonus" data-action="dps">${hitNote} ${icon('info')}</button>` : ''}
       ${damagePreview(d)}
       ${facts}
@@ -602,6 +627,15 @@ content.onclick = e => {
   if (!btn) return
   const { id, action, preview: level } = btn.dataset
   if (id) return select(id)
+  if (action === 'raise' || action === 'lower') {
+    const scroll = $('.detail-scroll').scrollTop
+    change(selected, action === 'raise' ? 1 : -1)
+    if (!btn.isConnected) {
+      $('.detail-scroll').scrollTop = scroll
+      content.querySelector(`[data-action="${action}"]`).focus({preventScroll:true})
+    }
+    return
+  }
   if (level) {
     preview = Number(level)
     const scroll = $('.detail-scroll').scrollTop
@@ -832,7 +866,7 @@ function showSplitDps({skills, skillTotal, modifiers}) {
     </section>
     <div class="dps-notes">
       ${saber ? `<p>表は1回の発動で当たる全ヒット分の威力です。物理と魔法にそれぞれ強化中の倍率を掛け、再使用時間で割ります。</p>
-      <p>HP50%未満では、活死剣舞が4撃、死地参刃舞が6撃、無我・狂剣舞踏が8撃になります。ドラゴンブラッドは物理分、Lv.5のドラゴンスピリットは魔法分に適用します。自傷や固定値は含めません。</p>` : `<p>攻撃3種はすべて詠唱なしです。敵1体への物理と魔法の威力を足し、各スキルの再使用時間で割って合計します。</p>
+      <p>${lowHpLabel}では、活死剣舞が4撃、死地参刃舞が6撃、無我・狂剣舞踏が8撃になります。ドラゴンブラッドは物理分、Lv.5のドラゴンスピリットは魔法分に適用します。自傷や固定値は含めません。</p>` : `<p>攻撃3種はすべて詠唱なしです。敵1体への物理と魔法の威力を足し、各スキルの再使用時間で割って合計します。</p>
       <p>エンゼルブラストは威力130の3ヒット、正義の暴打は物理のみで計算します。</p>
       <p>回復や支援に使う時間、能力の固定値は計算に含めていません。</p>`}
     </div>`, saber ? 'dps-dialog cleric-dps dragon-dps' : 'dps-dialog cleric-dps')
@@ -950,10 +984,10 @@ function showDps() {
     </section>
     ${heading(tree.job.hpCondition ? '物理攻撃のDPS補正' : 'Lv.5のDPS補正')}
     <div class="buff-list">${options.map(n => `<div class="${buffs.includes(n) ? 'enabled' : ''}">
-      ${art(n)}<span>${n.dpsLevel ? n.name + ' Lv.' + n.dpsLevel : n.finalName}${n.dpsRequiresLowHp ? '<span class="condition">（HP50%未満）</span>' : ''}</span><b>+${n.dpsBonus * 100}%</b><small>${buffs.includes(n) ? '適用中' : '未適用'}</small>
+      ${art(n)}<span>${n.dpsLevel ? n.name + ' Lv.' + n.dpsLevel : n.finalName}${n.dpsRequiresLowHp ? `<span class="condition"> ${lowHpLabel}</span>` : ''}</span><b>+${n.dpsBonus * 100}%</b><small>${buffs.includes(n) ? '適用中' : '未適用'}</small>
     </div>`).join('')}</div>
     <div class="dps-notes"><p>${tree.job.name}の各攻撃スキルの威力を再使用秒数で割り、適用中の倍率を掛け合わせます。攻撃力+40などの固定値は除き、表示時に小数第1位へ丸めています。</p>
-    ${tree.job.hpCondition ? `<p>${hpNote()} 血獄撃はHP50%未満のとき追撃を含めます。渾身薙ぎは敵1体分、魂震練気斬は物理と魔法の両方を数え、物理分にだけ補正を掛けます。</p>
+    ${tree.job.hpCondition ? `<p>${hpNote()} 血獄撃は${lowHpLabel}のときに追撃を含めます。渾身薙ぎは敵1体分、魂震練気斬は物理と魔法の両方を数え、物理分にだけ補正を掛けます。</p>
       <p>熾烈なる報復の物理クリティカル倍率+1は「1 ÷ 2 × 0.5」で換算します。発動回数が敵に左右される反撃は含めません。威力はGameWithの2024年9月時点の参考値です。</p>` :
       '<p>砂嵐の陣はクリティカル倍率+0.5を「0.5 ÷ 2 × 0.5」で換算します。</p>'}</div>`, 'dps-dialog')
 }
@@ -984,10 +1018,10 @@ function showSaves() {
         ...Object.entries(value.damageStats || {}).map(([key, v]) => SkillTree.damageLabels[key] + v + (key.endsWith('Crit') ? '%' : '')),
         value.attackSpeed != null && '攻撃速度' + value.attackSpeed,
         value.castSpeed && '詠唱速度' + value.castSpeed, value.cooldownSpeed && 'クールダウン速度' + value.cooldownSpeed,
-        value.lowHp && 'HP50%未満', value.maxHits && '最大ヒット', value.waitForCast && '詠唱の合間', value.includeCasts && '詠唱ありも使用',
+        value.lowHp && lowHpLabel, value.maxHits && '最大ヒット', value.waitForCast && '詠唱の合間', value.includeCasts && '詠唱ありも使用',
         value.stealth && '隠密時', value.critSpeed && '速さ' + value.critSpeed, value.stance && tree.byId.get(value.stance).name].filter(Boolean)
       return `<section><div><b>構成 ${i+1}</b>${valid ? `<em>${spent} SP</em>
-        <small>${report.attackInterval === null ? tree.job.name : '通常込み'}DPS ${report.combinedDps.toFixed(1)}${conditions.length ? '（' + conditions.join('・') + '）' : ''}</small>
+        <small>${tree.job.name}DPS ${report.combinedDps.toFixed(1)}${conditions.length ? '（' + conditions.join('・') + '）' : ''}</small>
         ${names ? `<small>継承　${names}</small>` : ''}` : '<small>未保存</small>'}</div>
         <button class="outlined" data-load="${i}" ${valid?'':'disabled'}>読込</button>
         <button class="outlined" data-write="${i}" ${canSave?'':'disabled'}>${value?'上書き':'保存'}</button></section>`
@@ -1027,14 +1061,14 @@ $('#help').onclick = () => showDialog('使い方', `
   ${heading('スキルを選ぶ')}
   <p>上部のアイコンで${jobs.map(job => job.name).join('、')}を切り替えられます。振り分けと「元に戻す」の履歴は職業ごとに残ります。中央の職業マスが起点です。朱色の輪が付いたマスの横の「▲」でスキルを解放し、もう一度押すとレベルが上がります。PCでは操作したスキルの詳細が右欄に表示されます。アイコンを選ぶと、鍵が付いていても詳細を確認できます。</p>
   ${heading('継承スキル')}
-  <p>左上に金色の丸が付いたマスを解放し、使いたい職業に切り替えて「継承スキル」を開きます。基本職が複数ある場合は系統を選びます。竜職は転職クエスト達成済みとして全系統で使えます。</p>
+  <p>ツリーやスキル一覧で、アイコンの左上に金色の鎖マークが付いたスキルを選択継承できます。元の職業でスキルを解放し、使いたい職業に切り替えて「継承スキル」を開きます。基本職が複数ある場合は系統を選びます。竜職は転職クエスト達成済みとして全系統で使えます。</p>
   <p><a href="https://genso-kouryaku.com/selectskill/" target="_blank" rel="noopener noreferrer">選択継承</a>は合計3つまで、すべてLv.1で使用します。元のマスを解除すると、他の職業でも効果がなくなります。[継承]の能力マスは同系統の全職業に自動で反映され、枠を使いません。</p>
   ${heading('レベルとポイント')}
-  <p>解放・レベルアップには各1 SPを使います。スキルはLv.5まで、能力上昇と自動継承のマスは1段階です。レベルのタブは効果の確認用です。使用SPの合計に制限はありません。</p>
+  <p>解放・レベルアップには各1 SPを使います。スキルはLv.5まで、能力上昇と自動継承のマスは1段階です。詳細画面でもスキル名の右の上下ボタンでレベルを変更できます。レベルのタブは効果の確認用です。使用SPの合計に制限はありません。</p>
   <p>途中に「攻撃力+40」などの能力マスがある場合は、その先のスキルの「▲」で一緒に解放できます。アイコンの上に必要なSPを表示します。「元に戻す」でまとめて取り消せます。</p>
   <p>「▼」で1段階下げます。Lv.1から下げると解放を取り消します。先にも取得したマスがある場合は、確認してからその枝をまとめて解除できます。「元に戻す」で復元できます。</p>
   ${heading('能力上昇')}
-  <p>取得済みのパッシブと、自分にかけた強化魔法の効果を合計します。「強化込み」から防御効率やクリティカル倍率を含む全能力の内訳を確認できます。ファイターの「HP 50%未満」をオンにすると、血獄撃・戦士の誇り・不屈の挑発・アダマントガードの条件付き効果も反映します。</p>
+  <p>取得済みのパッシブと、自分にかけた強化魔法の効果を合計します。「強化込み」から防御効率やクリティカル倍率を含む全能力の内訳を確認できます。ファイターの「${lowHpLabel}」をオンにすると、血獄撃・戦士の誇り・不屈の挑発・アダマントガードの条件付き効果も反映します。</p>
   <p>モンクのLv.1〜4のかまえは最後に操作した1つを反映します。複数取ると「かまえ切替」から選べます。Lv.5になったかまえは併用できます。</p>
   <p>ドラグランサーのレイジとスタンス、ドラグバスターの3種の属性盾は、各グループから1つだけ反映します。「強化切替」「属性盾切替」で使用中のスキルを変更できます。</p>
   ${heading('与ダメージ')}
@@ -1053,7 +1087,7 @@ $('#help').onclick = () => showDialog('使い方', `
   <p>モンクの「最大ヒット」で聖魔群狼拳の手数を、「隠密時」で猛虎砲と魔狼千牙拳の追撃の有無を切り替えられます。</p>
   <p>スキルDPSは選択中の職業の攻撃スキルと、セットした継承スキルから計算します。左上の数値を押すと、スキルごとのDPSと適用中の補正を確認できます。</p>
   <p>クレリックは詠唱なしの攻撃3種を再使用ごとに使う想定です。回復魔法の「回復」欄にはスキル固有の数値と回数を表示します。実際に回復するHPはキャラクターの能力などで変わります。</p>
-  <p>ドラグランサーは連発できる突きのうちDPSの高い1つと、詠唱なしの攻撃を合算します。ドラグセイバーは「HP 50%未満」でLv.5の連撃3種の追撃を試せます。</p>
+  <p>ドラグランサーは連発できる突きのうちDPSの高い1つと、詠唱なしの攻撃を合算します。ドラグセイバーは「${lowHpLabel}」でLv.5の連撃3種の追撃を試せます。</p>
   <p>ドラグバスターの魔導銃はLv.1〜4で再使用待ちを共有するため、1種だけ採用します。Lv.5は個別に加算し、エレメントブラスターの詠唱中は他の詠唱攻撃を重ねません。</p>
   <p>ウォーロックは「生命枯渇」を連発し、「サンダーブレイク」か「双雷爆」を加算します。詠唱と再使用待ちが両方あるドレイン系は内訳で単体DPSを確認できます。「隠密時」はスキルを使う時点の状態を指定します。闇の福音の追加効果、死神の衣の魔法威力上昇、吸収魔法の追加回復に反映されます。</p>
   <p>ガーディアンはギガントクラッシュと弩級肉弾撃に防御力、それ以外の攻撃に攻撃力の上昇率を掛けます。反撃1回あたりの追加威力は内訳で確認できます。</p>

@@ -117,7 +117,10 @@ main[data-current-job=monk] #points {grid-column:1/-1}
 .available {--tone:var(--red)}
 .learned {--tone:var(--ink)}
 .locked {--tone:var(--muted)}
-.legend span::before {content:"";width:10px;height:10px;display:block;border-radius:50%;border:1.8px solid var(--tone)}
+.legend span::before,.legend .inherit-key .icon-inherit {
+  box-sizing:border-box;width:13px;height:13px;box-shadow:none
+}
+.legend span:where(:not(.inherit-key))::before {content:"";display:block;border-radius:50%;border:1.8px solid var(--tone)}
 .legend .learned::before {background:var(--ink)}
 .legend .locked::before {background:var(--tint);border:1px solid var(--tan)}
 
@@ -194,17 +197,18 @@ main[data-current-job=monk] #points {grid-column:1/-1}
   gap:2px;background:var(--paper)
 }
 .stepper.stat {--offset:calc(29px * var(--u) + 3px);--clearance:calc(27px * var(--u))}
-.stepper button {
-  width:var(--size);height:calc(var(--size)*.89);touch-action:none;
+.stepper button {touch-action:none}
+.level-controls button {
+  width:var(--size);height:calc(var(--size)*.89);
   border:1px solid var(--muted);border-radius:3px 3px 6px 6px;
   background:var(--light);color:var(--ink)
 }
-.stepper button[data-action=raise] {background:var(--orange);border-color:var(--orange);border-radius:6px 6px 3px 3px;color:white}
-.stepper button .icon {width:70%;height:79%;stroke-width:3}
-.stepper button:disabled {color:#ae9a82;border-color:var(--stroke);background:var(--tint);opacity:1}
-.stepper button:enabled:hover,.stepper button:focus-visible {color:white;border-color:var(--ink);background:var(--ink)}
-.stepper button:enabled:active {transform:scale(.92)}
-.stepper button:focus-visible {z-index:1}
+.level-controls button[data-action=raise] {background:var(--orange);border-color:var(--orange);border-radius:6px 6px 3px 3px;color:white}
+.level-controls button .icon {width:70%;height:79%;stroke-width:3}
+.level-controls button:disabled {color:#ae9a82;border-color:var(--stroke);background:var(--tint);opacity:1}
+.level-controls button:enabled:hover,.level-controls button:focus-visible {color:white;border-color:var(--ink);background:var(--ink)}
+.level-controls button:enabled:active {transform:scale(.92)}
+.level-controls button:focus-visible {z-index:1}
 .stepper:hover {z-index:6}
 .stepper.to-left {--shift:calc(-100% - var(--offset))}
 @media (max-width:600px) {
@@ -286,6 +290,11 @@ h3 small {font-size:12px;font-weight:400;letter-spacing:.03em;color:var(--muted)
 .badge {font-size:12px;display:inline-flex;gap:4px;align-items:center;color:var(--tone);letter-spacing:.07em}
 .detail-scroll {flex:1;overflow-y:auto;margin:0 -6px;padding:0 6px 10px}
 .skill-heading {display:flex;align-items:center;gap:16px;margin:clamp(16px,3.8cqh,34px) 0}
+.skill-heading .level-controls {
+  --size:48px;display:flex;flex-direction:column;gap:3px;flex:none;margin-left:auto
+}
+.skill-heading .level-controls button {height:44px}
+.skill-heading .level-controls .icon {width:24px;height:24px}
 .skill-heading .art {width:clamp(54px,9.8cqh,79px);aspect-ratio:1;border:1px solid var(--tan);border-radius:50%;margin:3px}
 .skill-heading h2 {font:700 clamp(18px,5.7cqw,24px)/1.4 "Hiragino Sans","Yu Gothic",sans-serif;letter-spacing:.025em;color:var(--ink);overflow-wrap:anywhere}
 .skill-heading div span {display:block;font-size:13px;color:var(--muted);letter-spacing:.055em;margin-top:4px}
@@ -467,7 +476,7 @@ dialog header .icon,.sheet-x .icon {width:23px;height:23px}
   nav #help .icon {width:21px;height:21px}
   .legend {gap:9px;font-size:10px;letter-spacing:.01em}
   .legend span {gap:4px}
-  .legend span::before {width:6px;height:6px}
+  .legend span::before,.legend .inherit-key .icon-inherit {width:9px;height:9px}
   #viewport {bottom:calc(98px + max(0px, env(safe-area-inset-bottom) - 9px))}
   .node .lock {right:-12%;top:-8%;min-width:15px;font-size:9.5px}
   .node.stat .lock {min-width:13px;font-size:8.5px;right:-16%}
@@ -503,7 +512,8 @@ dialog header .icon,.sheet-x .icon {width:23px;height:23px}
   .buff-list .condition {display:block}
   .detail-head .back {font-size:13px}
   .detail-head .badge {font-size:11px;margin-right:3px}
-  .mobile-sp .job-prefix {display:none}
+  .detail-head .back {min-width:36px}
+  main:not([data-current-job=thief]) .detail-head .back span {display:none}
 }
 @media (max-width:820px) and (max-height:700px) {
   #viewport {inset:52px 0 calc(91px + max(0px,env(safe-area-inset-bottom) - 9px))}
@@ -760,7 +770,10 @@ main:is([data-current-job=magicKnight],[data-current-job^=drag]) .hero h2 {font-
 main:is([data-current-job=magicKnight],[data-current-job=guardian],[data-current-job=warlock],[data-current-job^=drag]) .hero-titles span {font-size:clamp(11px,3.35cqw,16px);letter-spacing:.02em;line-height:1.18}
 main[data-current-job=magicKnight] .illustration .icon:first-of-type {left:9%;top:17%}
 main:is([data-current-job=magicKnight],[data-current-job=guardian],[data-current-job=warlock],[data-current-job^=drag]) .extra-stats {font-size:clamp(10px,3cqw,12px);column-gap:10px}
-main:is([data-current-job=magicKnight],[data-current-job=guardian],[data-current-job=warlock],[data-current-job^=drag]) .mobile-sp .job-prefix {display:none}
+@media (max-width:440px) {
+  main:is([data-current-job=magicKnight],[data-current-job=guardian],[data-current-job=warlock],[data-current-job^=drag]) .detail-head .back span {display:none}
+  .detail-head .back {min-width:36px}
+}
 .magic-knight-dps th .art~small {white-space:nowrap}
 .magic-knight-dps .condition-setting {margin:0;letter-spacing:0}
 .magic-knight-dps .cast-sum span {font-size:12px}
@@ -825,12 +838,20 @@ main[data-current-job^=drag] .node.long-name:not(.stat) .caption {
 main[data-current-job^=drag] #repeatSkill {font-size:clamp(10px,.8vw,13px)}
 
 /* 選択継承 */
-.node.shareable .circle::after,.transfer-mark::before {
-  content:"";display:inline-block;width:9px;aspect-ratio:1;border-radius:50%;
-  background:#df9b28;border:1px solid #926227;box-shadow:0 0 0 2px var(--paper)
+.circle .icon-inherit,.skill-art .icon-inherit,.transfer-mark .icon-inherit,.inherit-key .icon-inherit {
+  width:13px;height:13px;border-radius:50%;color:#57330b;background:#ffca58;stroke-width:2.8;
+  border:1px solid #a26613;box-shadow:0 0 0 1px var(--paper);pointer-events:none
 }
-.node.shareable .circle::after {position:absolute;top:1%;left:0;width:17%;box-sizing:border-box}
-.transfer-mark {display:inline-flex;align-items:center;gap:5px;font-size:11px;letter-spacing:0;margin-left:12px}
+.circle .icon-inherit,.skill-art .icon-inherit {
+  position:absolute;left:10%;top:12%;transform:translate(-50%,-50%)
+}
+.circle .icon-inherit {width:clamp(13px,18px * var(--u),24px);height:auto}
+.node[data-cost]:not([data-cost=""]) .icon-inherit {left:3%;top:23%}
+.skill-art {position:relative;flex:none}
+.transfer-mark {display:inline-flex;align-items:center;gap:5px;font-size:11px;letter-spacing:0;margin-left:10px;white-space:nowrap}
+@media (max-width:410px) and (min-height:541px) {
+  .legend {display:grid;grid-template-columns:auto auto;gap:1px 15px;line-height:1.3}
+}
 .panel-actions {display:grid;grid-template-columns:1fr 1.3fr;gap:10px;flex-shrink:0}
 .panel-actions button {padding:0 3px;font-size:clamp(12px,3.65cqw,15px);gap:6px;letter-spacing:.02em}
 .inherit-open,.inherit-small {color:var(--red)}

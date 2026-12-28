@@ -68,7 +68,7 @@ function showInheritance({filter = '', key = '', scroll = 0, expanded = []} = {}
   const locked = filtered.filter(n => !inheritance.unlocked(n))
   const atLimit = equipped.length === Inheritance.limit
   const note = equipped.filter(n => n.stance).length > 1 ? '属性盾は最後にセットした1つの効果だけが有効です。' : atLimit ? '入れ替えるには、セット中の枠を押して外してください。' :
-    '継承元で金色の丸が付いたマスを解放すると、Lv.1で使えます。'
+    '継承元で金色の鎖マークが付いたスキルを解放すると、Lv.1で使えます。'
   const total = report.combinedDps.toFixed(1)
   showDialog('継承スキル', `<section class="inherit-head">
     <div class="inherit-top"><strong>${jobMark(job.id)}${job.name}</strong>

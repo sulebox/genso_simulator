@@ -83,9 +83,9 @@ const bishop = (() => {
     { id:'vitalGuard', parent:'mp', x:929, y:458, icon:10, type:'強化魔法', strength:1,
       name:'バイタルガード', finalName:'バイタルブースト', mp:[42,51,60,69,77], cast:[2,4,6,8,10],
       effect:i => '10分間、自分と仲間の最大HPと防御力が各' + vital[i] + '%上がります。',
-      finalEffect:'10分間、自分と仲間の最大HPが30%上がります。HPが50%未満になると最大HPの10%分を回復します。この回復は10秒に1回までです。',
+      finalEffect:'10分間、自分と仲間の最大HPが30%上がります。HPが50%未満（火事場）になると最大HPの10%分を回復します。この回復は10秒に1回までです。',
       statBonus:i => ({duration:'10分',percent:{最大HP:vital[i],...i < 4 && {防御力:vital[i]}},
-        note:i === 4 ? 'HP50%未満で最大HPの10%分を回復（10秒に1回まで）。' : ''}) },
+        note:i === 4 ? 'HP50%未満（火事場）で最大HPの10%分を回復（10秒に1回まで）。' : ''}) },
 
     // 下の沈黙治療と知力の継承
     { id:'cureSilence', parent:'root', x:500, y:602, icon:11, type:'沈黙治癒', finalType:'強化魔法',

@@ -22,10 +22,10 @@ function createMap(viewport, select, change) {
       const btn = document.createElement('button')
       btn.type = 'button'
       btn.className = 'node ' + (n.stat ? 'stat ' : '') + (n.inherited ? 'inherited' : '')
-      if (tree.shareable(n)) btn.classList.add('shareable')
+      const shareable = tree.shareable(n)
       btn.dataset.node = n.id
       btn.innerHTML = `<span class="circle">
-        ${art(n)}<span class="lock">${icon('lock')}</span>
+        ${art(n)}${shareable ? icon('inherit') : ''}<span class="lock">${icon('lock')}</span>
         ${n.max > 1 ? '<span class="levels">' + '<i></i>'.repeat(n.max) + '</span>' : ''}
         </span><span class="caption"></span>`
       btn.addEventListener('click', () => select(n.id))
@@ -37,18 +37,17 @@ function createMap(viewport, select, change) {
       if (!n.parent) continue
       // アイコンは閲覧専用。操作ボタンは兄弟要素にして位置とフォーカスを保つ。
       const stepper = document.createElement('div')
-      stepper.className = 'stepper' + (n.stat ? ' stat' : '')
+      stepper.className = 'stepper level-controls' + (n.stat ? ' stat' : '')
       stepper.dataset.for = n.id
       stepper.setAttribute('role', 'group')
-      stepper.innerHTML = `<button type="button" data-action="raise">${icon('up')}</button>
-        <button type="button" data-action="lower">${icon('down')}</button>`
+      stepper.innerHTML = levelButtons()
       const [up, down] = stepper.children
       up.onclick = () => change(n, 1)
       down.onclick = () => change(n, -1)
       stepper.addEventListener('focusin', e => {
         if (e.target.matches(':focus-visible')) reveal(n, true)
       })
-      controls.set(n.id, {stepper, up, down})
+      controls.set(n.id, stepper)
       nodes.append(stepper)
       const line = document.createElementNS('http://www.w3.org/2000/svg', 'g')
       links.append(line)
@@ -71,7 +70,7 @@ function createMap(viewport, select, change) {
       btn.style.left = n.x / 10 + '%'
       btn.style.top = n.y / 8 + '%'
       if (!node.parent) continue
-      const { stepper } = controls.get(id)
+      const stepper = controls.get(id)
       stepper.classList.toggle('to-left', !!left?.includes(id))
       stepper.style.left = btn.style.left
       stepper.style.top = btn.style.top
@@ -103,21 +102,12 @@ function createMap(viewport, select, change) {
       btn.classList.toggle('long-name', label.length >= 9)
       btn.querySelectorAll('.levels i').forEach((el, i) => el.classList.toggle('filled', i < lv))
       if (!isRoot) {
-        const { stepper, up, down } = controls.get(id)
+        const stepper = controls.get(id)
         stepper.hidden = status === 'locked'
         stepper.dataset.state = status
-        stepper.setAttribute('aria-label', label + (n.stat ? '' : ' Lv.' + lv))
         const plan = tree.raisePlan(n)
-        up.disabled = !plan
+        updateLevelButtons(stepper, n, plan)
         btn.dataset.cost = plan?.via.length ? plan.cost + ' SP' : ''
-        down.disabled = lv === 0
-        const raise = !lv ? '解放' : lv === n.max ? '最大レベル' : 'Lv.' + (lv + 1) + 'に上げる'
-        const lower = lv > 1 ? 'Lv.' + (lv - 1) + 'に下げる'
-          : lv && !tree.canLower(n) ? '先のマスも含めて解除' : '解放を解除'
-        up.title = label + ' ｜ ' + (plan?.via.length ? unlockHint(plan) : raise)
-        down.title = label + ' ｜ ' + lower
-        up.setAttribute('aria-label', up.title)
-        down.setAttribute('aria-label', down.title)
         const line = edges.get(n.id)
         line.dataset.state = status
         line.classList.toggle('on-path', path.has(n))
