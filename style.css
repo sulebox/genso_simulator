@@ -158,8 +158,14 @@ main[data-current-job=monk] #points {grid-column:1/-1}
   display:flex;align-items:center;justify-content:center;gap:calc(3.3px * var(--u));left:50%;transform:translateX(-50%);
   border-radius:7px;background:var(--paper)
 }
+/* 途中のレベルは数字で示し、未取得と最大レベルでは従来の点を残す。 */
+.levels b:empty,.levels b:not(:empty) ~ i {display:none}
+.levels b {
+  font:700 clamp(11px,15px * var(--u),18px)/1 var(--number);letter-spacing:0;
+  color:var(--ink);background:var(--paper);padding:0 3px;border-radius:4px
+}
 .levels i {width:calc(var(--u) * 5.8px);height:calc(var(--u) * 5.8px);border:1px solid #ac9479;border-radius:50%}
-.levels .filled {border-color:var(--ink);background:var(--ink)}
+.node.full .levels i {border-color:var(--ink);background:var(--ink)}
 .node[data-state=available] {--diameter:calc(68px * var(--u));color:var(--red)}
 .node.stat[data-state=available] {--diameter:calc(49px * var(--u))}
 .node[data-state=available] .circle {background:#fff4e5;border:2px solid var(--orange)}

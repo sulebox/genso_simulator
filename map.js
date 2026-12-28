@@ -26,7 +26,7 @@ function createMap(viewport, select, change) {
       btn.dataset.node = n.id
       btn.innerHTML = `<span class="circle">
         ${art(n)}${shareable ? icon('inherit') : ''}<span class="lock">${icon('lock')}</span>
-        ${n.max > 1 ? '<span class="levels">' + '<i></i>'.repeat(n.max) + '</span>' : ''}
+        ${n.max > 1 ? `<span class="levels" aria-hidden="true"><b></b>${'<i></i>'.repeat(n.max)}</span>` : ''}
         </span><span class="caption"></span>`
       btn.addEventListener('click', () => select(n.id))
       btn.addEventListener('focus', () => {
@@ -100,7 +100,9 @@ function createMap(viewport, select, change) {
       btn.classList.toggle('full', !isRoot && lv === n.max)
       btn.querySelector('.caption').textContent = label
       btn.classList.toggle('long-name', label.length >= 9)
-      btn.querySelectorAll('.levels i').forEach((el, i) => el.classList.toggle('filled', i < lv))
+      if (n.max > 1) {
+        btn.querySelector('.levels b').textContent = lv > 0 && lv < n.max ? 'Lv.' + lv : ''
+      }
       if (!isRoot) {
         const stepper = controls.get(id)
         stepper.hidden = status === 'locked'
