@@ -9,6 +9,7 @@ class SkillTree {
     this.costumes = []
     this.actionTime = SkillTree.gear.defaultTime
     this.swapTime = SkillTree.gear.defaultTime
+    this.costumeInterval = SkillTree.gear.defaultInterval
     inheritance?.trees.set(job.id, this)
     this.job = job
     this.nodes = job.nodes
@@ -147,6 +148,7 @@ class SkillTree {
   // 職業に対応する試算条件だけを保存し、旧版の保存データもそのまま読み込む。
   withCondition(levels, changed) {
     const build = { levels }
+    if (this.costumeInterval !== SkillTree.gear.defaultInterval) build.costumeInterval = this.costumeInterval
     if (this.costumes.length) build.costumes = [...this.costumes]
     if (this.actionTime !== SkillTree.gear.defaultTime) build.actionTime = this.actionTime
     if (this.swapTime !== SkillTree.gear.defaultTime) build.swapTime = this.swapTime
@@ -317,6 +319,7 @@ class SkillTree {
     this.costumes = [...(build.costumes || [])]
     this.actionTime = build.actionTime ?? SkillTree.gear.defaultTime
     this.swapTime = build.swapTime ?? SkillTree.gear.defaultTime
+    this.costumeInterval = build.costumeInterval ?? SkillTree.gear.defaultInterval
     this.damageStats = { ...build.damageStats }
     this.critSpeed = this.job.speedCondition ? build.critSpeed || 0 : 0
     this.stance = this.activeStance(build.levels, build.stance)
@@ -330,7 +333,7 @@ class SkillTree {
     const previous = this.history.pop()
     if (previous) Object.assign(this, {
       castSpeed:100, cooldownSpeed:100, attackSpeed:null, damageStats:{}, costumes:[],
-      actionTime:SkillTree.gear.defaultTime, swapTime:SkillTree.gear.defaultTime
+      actionTime:SkillTree.gear.defaultTime, swapTime:SkillTree.gear.defaultTime, costumeInterval:SkillTree.gear.defaultInterval
     }, previous)
   }
 
@@ -373,7 +376,8 @@ class SkillTree {
   dps(levels = this.levels, lowHp = this.lowHp, maxHits = this.maxHits, waitForCast = this.waitForCast, stealth = this.stealth, critSpeed = this.critSpeed) {
     return this.dpsForBuild({levels, base:this.base, links:this.links, lowHp, maxHits, waitForCast, stealth,
       critSpeed, stance:this.stance, includeCasts:this.includeCasts, castSpeed:this.castSpeed, cooldownSpeed:this.cooldownSpeed,
-      attackSpeed:this.attackSpeed, costumes:this.costumes, actionTime:this.actionTime, swapTime:this.swapTime})
+      attackSpeed:this.attackSpeed, costumes:this.costumes, actionTime:this.actionTime, swapTime:this.swapTime,
+      costumeInterval:this.costumeInterval})
   }
 
   // 詳細ステータスの最終値から1回の発動分を試算。参考DPSの補正は重ねない。

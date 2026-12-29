@@ -31,11 +31,14 @@ class RightHand {
 
   // 操作の実測値がないので、持ち替えの手間と無詠唱技の占有時間は変更可能にする。
   static defaultTime = 1
+  static defaultInterval = 10
+  static intervals = Array.from({length:61}, (_, i) => i) // 0 は共通の回数制限なし
   static actionTimes = Array.from({length:16}, (_, i) => (5 + i) / 10)
   static swapTimes = [0, 0.5, 1, 1.5, 2, 3]
 
-  static valid({costumes = [], actionTime = this.defaultTime, swapTime = this.defaultTime}) {
-    return this.actionTimes.includes(actionTime) && this.swapTimes.includes(swapTime) &&
+  static valid({costumes = [], actionTime = this.defaultTime, swapTime = this.defaultTime,
+    costumeInterval = this.defaultInterval}) {
+    return this.intervals.includes(costumeInterval) && this.actionTimes.includes(actionTime) && this.swapTimes.includes(swapTime) &&
       Array.isArray(costumes) && costumes.length <= this.skills.length &&
       new Set(costumes).size === costumes.length && costumes.every(id => this.skills.some(n => n.id === id))
   }
@@ -44,6 +47,8 @@ class RightHand {
   // 連発魔法がある場合は、同じ時間で撃てた分を差し引いた純増だけを集計する。
   static rotation(Tree, report, build) {
     const { costumes = [], actionTime = this.defaultTime, swapTime = this.defaultTime } = build
+    const interval = build.costumeInterval ?? this.defaultInterval
+    const rateLimit = interval ? 1 / interval : Infinity
     const reserved = report.skills.reduce((sum, r) => {
       if (!r.contribution || r.repeatable) return sum
       return sum + Math.max(r.cast, actionTime) / (r.useInterval ?? r.interval)
@@ -54,20 +59,59 @@ class RightHand {
       const d = Tree.details(node, 1, false, false, false, build)
       const duration = Math.max(d.cast, actionTime) + swapTime
       const value = Tree.perSecond(d, report.factor, report.magicFactor)
-      const efficiency = value * d.interval / duration
-      return {node, duration, interval:d.interval, value, efficiency}
+      const net = value * d.interval - repeatDps * duration
+      return {node, duration, interval:d.interval, value, net}
     })
-    // 1秒あたりの威力が高い順に配分。各装備の再使用と、全装備で共有する時間の両方を守る。
-    rows.sort((a, b) => b.efficiency - a.efficiency)
-    let remaining = available, gain = 0
-    for (const r of rows) {
-      const share = r.efficiency > repeatDps ? Math.min(remaining, r.duration / r.interval) : 0
-      r.rate = share / r.duration
-      r.contribution = share * (r.efficiency - repeatDps)
+    const rates = this.allocate(rows, available, rateLimit)
+    let used = 0, rate = 0, gain = 0
+    rows.forEach((r, i) => {
+      r.rate = rates[i]
+      r.contribution = r.rate * r.net
+      used += r.rate * r.duration
+      rate += r.rate
       gain += r.contribution
-      remaining -= share
+    })
+    return { rows, available, used, rate, rateLimit, gain }
+  }
+
+  // 使用時間と使用回数を全装備で共有。各装備は詠唱＋再使用の間隔を守る。
+  // まず時間だけを制約に、1秒あたりの純増が大きい順に配分する。
+  static allocate(rows, available, rateLimit) {
+    function plan(penalty) {
+      const order = rows.map((r,i) => ({i, score:(r.net - penalty) / r.duration}))
+        .sort((a,b) => b.score - a.score)
+      const rates = Array(rows.length).fill(0)
+      let time = available, rate = 0
+      for (const {i,score} of order) {
+        if (time <= 0 || score <= 0) break
+        const {duration,interval} = rows[i]
+        rates[i] = Math.min(time / duration, 1 / interval)
+        time -= rates[i] * duration
+        rate += rates[i]
+      }
+      return {rates,rate}
     }
-    return { rows, available, used:available - remaining, repeatDps, gain }
+
+    let over = plan(0)
+    if (over.rate <= rateLimit) return over.rates
+
+    // 回数が足りないときは、1回ごとの仮のコストを上げて高威力の技を優先。
+    // 上限をまたぐ2通りの配分を混ぜて、時間内で使える回数をちょうど満たす。
+    let low = 0, high = Math.max(...rows.map(r => r.net))
+    let under = plan(high)
+    for (let step = 0; step < 48; step++) {
+      const mid = (low + high) / 2
+      const next = plan(mid)
+      if (next.rate > rateLimit) {
+        low = mid
+        over = next
+      } else {
+        high = mid
+        under = next
+      }
+    }
+    const weight = (rateLimit - under.rate) / (over.rate - under.rate)
+    return under.rates.map((v,i) => v + weight * (over.rates[i] - v))
   }
 }
 

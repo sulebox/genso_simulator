@@ -33,20 +33,25 @@ function costumeCard(n) {
 }
 
 function showCostumes() {
-  const setting = (key, label, options) => `<label>${label}
-    <select name="${key}">${options.map(v => `<option value="${v}" ${tree[key] === v ? 'selected' : ''}>${v}秒</option>`).join('')}</select></label>`
+  const setting = (key, label, options, format = v => v + '秒') => `<label>${label}
+    <select name="${key}">${options.map(v => `<option value="${v}" ${tree[key] === v ? 'selected' : ''}>${format(v)}</option>`).join('')}</select></label>`
   showDialog('オシャレスキル', `
     <div class="costume-head">
       <div class="costume-intro"><strong>右手 SR</strong> 持ち替え用に複数選択できます</div>
       <div class="costume-result" aria-live="polite"></div>
+      <div class="costume-interval">
+        ${setting('costumeInterval','使用間隔',RightHand.intervals, v => v ? v + '秒' : '制限なし')}
+        <output aria-live="polite"></output>
+      </div>
       <div class="costume-budget"><span></span><button aria-controls="costumeSettings" aria-expanded="false">計算設定 ${icon('down')}</button></div>
       <div class="costume-track"><i></i></div>
     </div>
     <div class="costume-scroll">
       <div id="costumeSettings" hidden>
         <div>${setting('actionTime','最短の操作時間',RightHand.actionTimes)}${setting('swapTime','持ち替え時間',RightHand.swapTimes)}</div>
-        <p>初期値はどちらも仮の1秒です。持ち替えない場合は0秒にできます。職業・継承の再使用待ちがある攻撃を優先し、残りの時間に効率の高い技から割り当てます。連発技があれば、同じ時間に撃てた威力を引きます。</p>
-        <p>1回の所要時間は詠唱と最短の操作時間の長い方です。オシャレには毎回、持ち替え時間を足します。各装備の詠唱＋再使用より短い間隔では使いません。</p>
+        <p>使用間隔は全装備で共通です。10秒なら合計で毎分6回まで。「制限なし」でも各装備の再使用時間とスキル回しの空き時間を考慮します。</p>
+        <p>職業・継承の攻撃を優先し、時間と回数の範囲でDPSが最も増える組み合わせを選びます。連発技があれば、同じ時間に撃てた威力を引きます。</p>
+        <p>最短操作と持ち替えは仮に各1秒です。持ち替えない場合は0秒にできます。1回の所要時間は詠唱と最短の操作時間の長い方です。オシャレには毎回、持ち替え時間を足します。各装備の詠唱＋再使用より短い間隔では使いません。</p>
         <p>敵1体への威力を基にした長期平均です。隙間の長さや発動順は再現しません。通常攻撃は継続し、継続ダメージや追加効果はDPSに含めません。神閃夜光蟲は最大5撃で計算します。</p>
       </div>
       <div class="costume-filters" role="group" aria-label="攻撃の種類">
@@ -67,10 +72,13 @@ function showCostumes() {
   function update() {
     const build = tree.snapshot()
     const {costume, bestCast, baseDps, combinedDps} = tree.dps()
-    const {available, used, repeatDps} = costume
+    const {available, used, rate, rateLimit} = costume
     $('.costume-result').innerHTML = `<span>オシャレ前<b>${baseDps.toFixed(1)}</b></span>${icon('right')}
       <span>${tree.job.name}DPS<b>${combinedDps.toFixed(1)}</b></span>
       <span>増加DPS<b>${difference(combinedDps,baseDps)}</b></span>`
+    const perMinute = r => Number((r * 60).toFixed(2))
+    const limit = Number.isFinite(rateLimit) ? ' / ' + perMinute(rateLimit) : ''
+    $('.costume-interval output').innerHTML = `毎分 <b>${perMinute(rate)}</b>${limit} 回`
     const label = bestCast ? '連発と入れ替え' : '待ち時間を使用'
     $('.costume-budget span').textContent = label + '　' + (used * 60).toFixed(1) + ' / ' + (available * 60).toFixed(1) + '秒/分'
     $('.costume-track i').style.width = (available ? used / available * 100 : 0) + '%'
@@ -90,9 +98,11 @@ function showCostumes() {
       const delta = selected ? difference(row.contribution, 0) : difference(trial.gain, costume.gain)
       card.querySelector('button').setAttribute('aria-pressed', selected)
       card.querySelector('.costume-delta').innerHTML = `<small>${selected ? '寄与DPS' : '追加で'}</small><b>${delta}</b>`
-      const rate = row.rate ? `約${(row.rate*60).toFixed(2)}回/分` :
-        row.efficiency <= repeatDps ? '連発の方が同等以上のため見送り' : '空き時間がないため見送り'
-      card.querySelector('.costume-rate').textContent = (selected ? '使用目安' : '追加した場合') + '　' + rate +
+      const atLimit = trial.rate >= trial.rateLimit - 1e-10
+      const usage = row.rate > 1e-10 ? `約${perMinute(row.rate)}回/分` :
+        row.net <= 0 ? '連発の方が同等以上のため見送り' :
+        atLimit ? '使用間隔の上限に達したため見送り' : '空き時間がないため見送り'
+      card.querySelector('.costume-rate').textContent = (selected ? '使用目安' : '追加した場合') + '　' + usage +
         (bestCast ? '（' + bestCast.name + 'と比較）' : '')
     })
     $('.costume-empty').hidden = cards.some(c => !c.hidden)
@@ -109,7 +119,9 @@ function showCostumes() {
     settingsButton.setAttribute('aria-expanded', !settings.hidden)
     scroller.scrollTop = 0
   }
-  settings.onchange = e => apply({[e.target.name]:Number(e.target.value)})
+  const changeTime = e => apply({[e.target.name]:Number(e.target.value)})
+  $('.costume-interval select').onchange = changeTime
+  settings.onchange = changeTime
   for (const button of filters) button.onclick = () => {
     filter = button.dataset.kind
     update()

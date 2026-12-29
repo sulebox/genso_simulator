@@ -15,7 +15,7 @@ test('右手SRの11装備は独立した技。多段、範囲、無詠唱は1体
   const tree = new SkillTree(thief)
   assert.equal(new Set(ids).size,11)
   assert.equal(new Set(RightHand.skills.map(n => n.item)).size,11)
-  assert(tree.apply({levels:{},costumes:ids}))
+  assert(tree.apply({levels:{},costumes:ids,costumeInterval:0}))
   const report = tree.dps()
   assert.equal(report.costume.rows.length,11)
   assert.equal(tree.spent,0)
@@ -136,10 +136,88 @@ test('シーフ31 SPで5本が収まり、11本では使い切れない。持ち
   assert.equal(r.combinedDps.toFixed(1),'445.8')
   assert(r.costume.used < r.costume.available)
   const all = {...t.snapshot(),costumes:ids}
-  const busy = t.dpsForBuild(all).costume
+  const capped = t.dpsForBuild(all).costume
+  near(capped.rate*60,6)
+  assert(capped.used < capped.available)
+  const busy = t.dpsForBuild({...all,costumeInterval:0}).costume
   near(busy.available,busy.used)
   assert(busy.rows.some(row => row.rate === 0))
-  assert(t.apply({...all,swapTime:0}))
+  assert(t.apply({...all,swapTime:0,costumeInterval:0}))
   assert.equal(t.snapshot().swapTime,0)
   assert(t.dps().costume.gain > busy.gain)
+})
+
+test('使用間隔は全装備で共通。初期値は10秒で毎分6回、15秒なら4回、制限なしなら従来の値', () => {
+  const t = new SkillTree(thief)
+  const build = {levels:{},costumes:ids}
+  assert(t.apply(build))
+  assert.equal(t.costumeInterval,10)
+  const initial = t.dps().costume
+  near(initial.rate*60,6)
+  near(initial.rows.reduce((sum,r) => sum + r.rate,0), initial.rate)
+  near(initial.gain,initial.rows.reduce((sum,r) => sum + r.contribution,0))
+  const limited = t.dpsForBuild({...build,costumeInterval:15}).costume
+  near(limited.rate*60,4)
+  assert(limited.gain < initial.gain)
+  const unrestricted = t.dpsForBuild({...build,costumeInterval:0}).costume
+  assert(unrestricted.gain > initial.gain)
+  assert(unrestricted.rate > 6/60)
+  for (const r of initial.rows) assert(r.rate >= 0 && r.rate <= 1/r.interval + 1e-10)
+})
+
+test('回数の上限では高威力の攻撃が優先。弱い技の追加や選択順でDPSは下がらない', () => {
+  const t = new SkillTree(thief)
+  const run = costumes => t.dpsForBuild({levels:{},costumes, cooldownSpeed:200, costumeInterval:60}).costume
+  const main = run(['rebellion'])
+  near(main.rate,1/60)
+  near(main.gain,1050/60)
+  near(run(['rebellion','shadowless']).gain,main.gain)
+  near(run(['shadowless','rebellion']).gain,main.gain)
+  const stronger = run(['rebellion','shadowless','dark'])
+  near(stronger.gain,1400/60)
+  assert(stronger.rows.find(r=>r.node.id === 'dark').rate > 0)
+})
+
+test('時間と回数が両方足りない場合は、詠唱の短い技と大技を組み合わせる', () => {
+  // 毎秒0.1回、空きは毎秒0.3秒。短い技を0.06回、長い技を0.04回使うと両方を満たす。
+  const rates = RightHand.allocate([
+    {duration:2,net:750,interval:10}, {duration:4.5,net:1400,interval:10}
+  ],0.3,0.1)
+  near(rates[0],0.06)
+  near(rates[1],0.04)
+  near(rates[0]*2+rates[1]*4.5,0.3)
+})
+
+test('魔法連発中にも共通の使用間隔を適用し、消費した時間分の連発だけを差し引く', () => {
+  const t = new SkillTree(wizard)
+  const r = t.dpsForBuild({levels:{fire:1},costumes:['dark','water'],costumeInterval:60})
+  near(r.costume.rate,1/60)
+  near(r.combinedDps,113/2+(1400-4.5*113/2)/60)
+  const fast = t.dpsForBuild({levels:{fire:1},costumes:ids,castSpeed:500,swapTime:3})
+  near(fast.costume.rate,0)
+})
+
+test('保存構成ごとの間隔をプレビューと読込に使用し、未設定の旧データと取り消しにも対応', () => {
+  const t = new SkillTree(thief)
+  const old = {levels:{feint:1},costumes:ids}
+  assert(t.apply({...old,costumeInterval:15}))
+  const saved = JSON.parse(JSON.stringify(t.snapshot()))
+  assert.equal(saved.costumeInterval,15)
+  assert.equal(t.raisePlan(t.byId.get('feint')).costumeInterval,15)
+  assert(t.apply({...old,costumeInterval:0}))
+  assert.equal(t.snapshot().costumeInterval,0)
+  near(t.dpsForBuild(saved,true).costume.rate*60,4)
+  near(t.dpsForBuild(old,true).costume.rate*60,6)
+  assert(t.dps().costume.rate > 6/60)
+  t.undo()
+  assert.deepEqual(t.snapshot(),saved)
+  assert(t.apply(old))
+  assert.equal(t.costumeInterval,10)
+  assert(!Object.hasOwn(t.snapshot(),'costumeInterval'))
+  assert(t.apply(saved))
+  t.undo()
+  assert.equal(t.costumeInterval,10)
+  for (const costumeInterval of [null,'10',false,-1,1.5,61,NaN,Infinity]) {
+    assert(!t.apply({...old,costumeInterval}))
+  }
 })
