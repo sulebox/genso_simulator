@@ -93,6 +93,11 @@ function damageList() {
     const item = skill(node, level)
     if (item) rows.push(item)
   }
+  for (const n of RightHand.skills) {
+    if (!tree.costumes.includes(n.id)) continue
+    const note = n.delayed ? '・継続込み' : n.maxHits ? '・最大5撃' : ''
+    rows.push(row(n.name, 'オシャレ・' + n.type + note, tree.damage(tree.details(n, 1))))
+  }
   return `<table class="damage-table"><thead><tr><th>1回の合計</th><th>通常時</th><th>クリ時期待値</th></tr></thead>
     <tbody>${rows.join('')}</tbody></table>
     ${rows.length === 1 ? '<p class="damage-note">攻撃スキルを解放すると、ここに追加されます。</p>' : ''}`
