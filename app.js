@@ -472,7 +472,7 @@ function overview() {
       <div class="panel-actions">
         <button class="outlined book" data-action="list">${icon('list')} スキル一覧</button>
         <button class="outlined book inherit-open" data-action="inherit" aria-haspopup="dialog" title="継承スキル">${inheritLabel(true)}</button>
-        <button class="outlined book costume-open" data-action="costume" aria-haspopup="dialog" title="オシャレスキル（右手SR）">${icon('jewel')} オシャレ <b>${tree.costumes.length || ''}</b></button>
+        <button class="outlined book costume-open" data-action="costume" aria-haspopup="dialog" title="オシャレスキル（SR・LR）">${icon('jewel')} オシャレ <b>${tree.costumes.length || ''}</b></button>
       </div>
     </div>`
 }
@@ -1001,8 +1001,8 @@ $('#points').onclick = showDps
 
 // 読み込み操作を行うまでは必ず0 SPから開始する。職業別に3件までローカル保存。
 function showSaves() {
-  const canSave = tree.hasBuild || tree.costumeInterval !== RightHand.defaultInterval ||
-    tree.actionTime !== RightHand.defaultTime || tree.swapTime !== RightHand.defaultTime || tree.customSpeeds || tree.attackSpeed !== null || Object.keys(tree.damageStats).length > 0
+  const canSave = tree.hasBuild || tree.costumeInterval !== CostumeSkills.defaultInterval ||
+    tree.actionTime !== CostumeSkills.defaultTime || tree.swapTime !== CostumeSkills.defaultTime || tree.customSpeeds || tree.attackSpeed !== null || Object.keys(tree.damageStats).length > 0
   const key = 'genso.skills.v1.' + tree.job.id
   let slots
   try {
@@ -1024,7 +1024,7 @@ function showSaves() {
       const conditions = valid && [
         ...Object.entries(value.damageStats || {}).map(([key, v]) => SkillTree.damageLabels[key] + v + (key.endsWith('Crit') ? '%' : '')),
         (value.costumes?.length || value.costumeInterval != null) &&
-          'オシャレ間隔' + (value.costumeInterval === 0 ? '制限なし' : (value.costumeInterval ?? RightHand.defaultInterval) + '秒'),
+          'オシャレ間隔' + (value.costumeInterval === 0 ? '制限なし' : (value.costumeInterval ?? CostumeSkills.defaultInterval) + '秒'),
         value.actionTime && '最短操作' + value.actionTime + '秒', value.swapTime != null && '持ち替え' + value.swapTime + '秒',
         value.attackSpeed != null && '攻撃速度' + value.attackSpeed,
         value.castSpeed && '詠唱速度' + value.castSpeed, value.cooldownSpeed && 'クールダウン速度' + value.cooldownSpeed,
@@ -1075,7 +1075,8 @@ $('#help').onclick = () => showDialog('使い方', `
   <p>ツリーやスキル一覧で、アイコンの左上に金色の鎖マークが付いたスキルを選択継承できます。元の職業でスキルを解放し、使いたい職業に切り替えて「継承スキル」を開きます。基本職が複数ある場合は系統を選びます。竜職は転職クエスト達成済みとして全系統で使えます。</p>
   <p><a href="https://genso-kouryaku.com/selectskill/" target="_blank" rel="noopener noreferrer">選択継承</a>は合計3つまで、すべてLv.1で使用します。元のマスを解除すると、他の職業でも効果がなくなります。[継承]の能力マスは同系統の全職業に自動で反映され、枠を使いません。</p>
   ${heading('オシャレスキル')}
-  <p>右手SR装備を複数選べます。選択は職業ごとに保存され、SPや継承枠を使いません。再使用待ちに入る技を優先し、連発中なら置き換えた分を引いてDPSの増加を見積もります。全装備で共通の使用間隔（初期値10秒で毎分6回まで）を変更できます。操作と持ち替えの秒数は「計算設定」で調整できます。</p>
+  <p>SR・LRの装備を複数選んで職業ごとに保存できます。SPや継承枠は使いません。補助スキルは効果の確認と保存のみです。</p>
+  <p>無詠唱の攻撃は再使用ごとに別枠で加算します。詠唱ありの攻撃は共通の使用間隔（初期値10秒で毎分6回まで）と空き時間の範囲で使い、連発技と置き換えた分を引きます。操作と持ち替えの秒数は「計算設定」で調整できます。</p>
   ${heading('レベルとポイント')}
   <p>解放・レベルアップには各1 SPを使います。スキルはLv.5まで、能力上昇と自動継承のマスは1段階です。詳細画面でもスキル名の右の上下ボタンでレベルを変更できます。レベルのタブは効果の確認用です。使用SPの合計に制限はありません。</p>
   <p>途中に「攻撃力+40」などの能力マスがある場合は、その先のスキルの「▲」で一緒に解放できます。アイコンの上に必要なSPを表示します。「元に戻す」でまとめて取り消せます。</p>

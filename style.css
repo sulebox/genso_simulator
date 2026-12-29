@@ -1151,8 +1151,7 @@ main[data-current-job^=drag] #repeatSkill {font-size:clamp(10px,.8vw,13px)}
   .shot-picker small {font-size:11px}
 }
 
-/* 右手SRオシャレスキル */
-.costume-intro strong {font-size:11px;border:1px solid var(--tan);padding:0 5px;border-radius:3px}
+/* オシャレスキル */
 .costume-open b {font:600 1em var(--number)}
 .costume-open {color:var(--red)}
 #mobileCostume {min-height:40px;color:var(--paper);font-size:12px;gap:4px;white-space:nowrap;padding-right:10px}
@@ -1190,9 +1189,7 @@ main[data-current-job^=drag] #repeatSkill {font-size:clamp(10px,.8vw,13px)}
 .costume-dialog {width:min(520px,calc(100% - 20px));height:min(92dvh,820px);max-height:95dvh}
 .costume-dialog #dialogBody {display:flex;flex-direction:column;overflow:hidden;padding:12px 17px;line-height:1.5;min-height:0}
 .costume-head {flex:none;padding:0 2px 6px}
-.costume-intro {display:flex;align-items:center;gap:8px;font-size:12px;color:var(--muted)}
-.costume-intro strong {color:var(--ink);background:var(--tint);letter-spacing:.035em}
-.costume-result {display:grid;grid-template-columns:1fr 14px 1.25fr 1fr;align-items:center;text-align:center;background:var(--tint);border-radius:5px;padding:9px 0;margin-top:9px}
+.costume-result {display:grid;grid-template-columns:1fr 14px 1.25fr 1fr;align-items:center;text-align:center;background:var(--tint);border-radius:5px;padding:9px 0}
 .costume-result span {font-size:12px;color:var(--muted)}
 .costume-result span:last-child {border-left:1px solid var(--stroke)}
 .costume-result b {display:block;font:600 23px/1.15 var(--number);color:var(--ink);font-variant-numeric:tabular-nums}
@@ -1213,11 +1210,19 @@ main[data-current-job^=drag] #repeatSkill {font-size:clamp(10px,.8vw,13px)}
 #costumeSettings label {display:grid;flex:1;gap:4px}
 .costume-interval select,#costumeSettings select {color:var(--ink);border:1px solid var(--tan);border-radius:4px;background:var(--paper);font:inherit;font-size:16px;padding:5px}
 #costumeSettings p {margin-top:9px;line-height:1.65}
-.costume-filters {display:flex;align-items:center;gap:4px;padding:7px 0 10px;position:sticky;top:0;background:var(--paper);z-index:1}
+.costume-instant {display:flex;align-items:center;gap:6px;font-size:13px;margin-top:3px}
+.costume-instant output,.costume-facts strong {color:var(--red);font-weight:600}
+.costume-clear {margin-left:auto;min-height:34px;color:var(--red);font-size:12px}
+.costume-tools {position:sticky;top:0;background:var(--paper);z-index:1;padding:3px 0 9px}
+.costume-search {display:flex;gap:5px;margin-bottom:6px}
+.costume-search input,.costume-search select {min-width:0;height:35px;border:1px solid var(--tan);border-radius:4px;background:var(--light);color:var(--ink);padding:4px 8px;font:inherit;font-size:16px}
+.costume-search input {flex:1}
+.costume-search input::placeholder {font-size:13px;color:var(--muted)}
+.costume-filters {display:flex;align-items:center;gap:4px}
 .costume-filters button {background:var(--light);min-height:34px;border:1px solid var(--stroke);font-size:12px;flex:1;border-radius:4px;white-space:nowrap}
 .costume-filters button[data-kind="選択中"] {flex:1.4}
 .costume-filters [aria-pressed=true] {background:var(--ink);border-color:var(--ink);color:var(--light)}
-.costume-filters .costume-clear {color:var(--red);border:0;background:none;flex:0 0 auto;padding:0 3px 0 7px}
+.costume-name em {font:600 11px var(--number);color:var(--red);margin-right:5px}
 .costume-list {display:grid;gap:9px}
 .costume-card {background:var(--light);border-radius:6px;border:1px solid var(--stroke)}
 .costume-card:has([aria-pressed=true]) {border-color:var(--red);box-shadow:inset 0 0 0 .5px var(--red)}
@@ -1251,7 +1256,8 @@ main[data-current-job^=drag] #repeatSkill {font-size:clamp(10px,.8vw,13px)}
   .costume-facts {font-size:clamp(11px,3vw,12px);column-gap:7px}
 }
 @media(max-width:360px) {
-  .costume-interval {font-size:12px}
+  .costume-interval {font-size:11px;gap:2px;flex-wrap:wrap}
+  .costume-interval label {gap:3px}
   .costume-interval select {max-width:98px;padding-inline:2px}
 }
 @media(max-height:530px) {

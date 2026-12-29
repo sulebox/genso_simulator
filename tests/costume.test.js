@@ -2,19 +2,20 @@ const { test } = require('node:test')
 const assert = require('node:assert/strict')
 const SkillTree = require('../tree')
 const Inheritance = require('../inheritance')
-const RightHand = require('../costume')
+const CostumeSkills = require('../costume')
 const thief = require('../jobs/thief')
 const wizard = require('../jobs/wizard')
 const monk = require('../jobs/monk')
 
-const ids = RightHand.skills.map(n => n.id)
+const original = CostumeSkills.skills.filter(n => n.slot === '右手' && n.rarity === 'SR' && n.power)
+const ids = original.map(n => n.id)
 const near = (a,b) => assert.ok(Math.abs(a-b) < 1e-8, a + ' ≠ ' + b)
-const detail = (tree, id) => tree.details(RightHand.skills.find(n => n.id === id), 1)
+const detail = (tree, id) => tree.details(CostumeSkills.skills.find(n => n.id === id), 1)
 
 test('右手SRの11装備は独立した技。多段、範囲、無詠唱は1体あたりの合計で比較する', () => {
   const tree = new SkillTree(thief)
   assert.equal(new Set(ids).size,11)
-  assert.equal(new Set(RightHand.skills.map(n => n.item)).size,11)
+  assert.equal(new Set(original.map(n => n.item)).size,11)
   assert(tree.apply({levels:{},costumes:ids,costumeInterval:0}))
   const report = tree.dps()
   assert.equal(report.costume.rows.length,11)
@@ -62,11 +63,13 @@ test('残り時間を使い切ったら追加効果は頭打ち。選択順に�
   const run = (costumes, cooldownSpeed = 490) => t.dpsForBuild({levels:{feint:1}, actionTime:2,cooldownSpeed,costumes})
   const limited = run(ids)
   near(limited.costume.used,0.02)
-  near(limited.costume.gain,1050/(2+1)*0.02)
-  near(limited.combinedDps,run(['rebellion']).combinedDps)
+  near(limited.costume.gain,1050/(2+1)*0.02 + 750*4.9/60)
+  near(limited.combinedDps,run(['rebellion','shadowless']).combinedDps)
   near(limited.combinedDps,run([...ids].reverse()).combinedDps)
-  near(run(ids,510).costume.gain,0)
-  near(run(ids,510).combinedDps,run([],510).combinedDps)
+  const full = run(ids,510)
+  near(full.costume.available,0)
+  near(full.costume.gain,750*5.1/60)
+  near(full.combinedDps,run(['shadowless'],510).combinedDps)
   for (const r of limited.costume.rows) assert(r.rate <= 1/r.interval + 1e-10)
 })
 
@@ -147,14 +150,14 @@ test('シーフ31 SPで5本が収まり、11本では使い切れない。持ち
   assert(t.dps().costume.gain > busy.gain)
 })
 
-test('使用間隔は全装備で共通。初期値は10秒で毎分6回、15秒なら4回、制限なしなら従来の値', () => {
+test('詠唱ありの使用間隔は共通。初期値は10秒で毎分6回、15秒なら4回、制限なしなら従来の値', () => {
   const t = new SkillTree(thief)
   const build = {levels:{},costumes:ids}
   assert(t.apply(build))
   assert.equal(t.costumeInterval,10)
   const initial = t.dps().costume
   near(initial.rate*60,6)
-  near(initial.rows.reduce((sum,r) => sum + r.rate,0), initial.rate)
+  near(initial.rows.filter(r => !r.instant).reduce((sum,r) => sum + r.rate,0), initial.rate)
   near(initial.gain,initial.rows.reduce((sum,r) => sum + r.contribution,0))
   const limited = t.dpsForBuild({...build,costumeInterval:15}).costume
   near(limited.rate*60,4)
@@ -171,16 +174,16 @@ test('回数の上限では高威力の攻撃が優先。弱い技の追加や�
   const main = run(['rebellion'])
   near(main.rate,1/60)
   near(main.gain,1050/60)
-  near(run(['rebellion','shadowless']).gain,main.gain)
-  near(run(['shadowless','rebellion']).gain,main.gain)
-  const stronger = run(['rebellion','shadowless','dark'])
+  near(run(['rebellion','shining']).gain,main.gain)
+  near(run(['shining','rebellion']).gain,main.gain)
+  const stronger = run(['rebellion','shining','dark'])
   near(stronger.gain,1400/60)
   assert(stronger.rows.find(r=>r.node.id === 'dark').rate > 0)
 })
 
 test('時間と回数が両方足りない場合は、詠唱の短い技と大技を組み合わせる', () => {
   // 毎秒0.1回、空きは毎秒0.3秒。短い技を0.06回、長い技を0.04回使うと両方を満たす。
-  const rates = RightHand.allocate([
+  const rates = CostumeSkills.allocate([
     {duration:2,net:750,interval:10}, {duration:4.5,net:1400,interval:10}
   ],0.3,0.1)
   near(rates[0],0.06)
@@ -195,6 +198,7 @@ test('魔法連発中にも共通の使用間隔を適用し、消費した時�
   near(r.combinedDps,113/2+(1400-4.5*113/2)/60)
   const fast = t.dpsForBuild({levels:{fire:1},costumes:ids,castSpeed:500,swapTime:3})
   near(fast.costume.rate,0)
+  near(fast.combinedDps,fast.bestCast.value + 750/60)
 })
 
 test('保存構成ごとの間隔をプレビューと読込に使用し、未設定の旧データと取り消しにも対応', () => {
@@ -220,4 +224,91 @@ test('保存構成ごとの間隔をプレビューと読込に使用し、未�
   for (const costumeInterval of [null,'10',false,-1,1.5,61,NaN,Infinity]) {
     assert(!t.apply({...old,costumeInterval}))
   }
+})
+
+test('無影剣は詠唱枠が満杯でも常に別枠。ほかの攻撃の発動頻度・純増を変えない', () => {
+  const t = new SkillTree(thief)
+  const casts = CostumeSkills.skills.filter(n => n.cast && n.power).map(n => n.id)
+  for (const costumeInterval of [0,10,60]) {
+    const build = {levels:{},costumeInterval,swapTime:3,actionTime:2,costumes:casts}
+    const before = t.dpsForBuild(build).costume
+    const after = t.dpsForBuild({...build,costumes:['shadowless',...casts]}).costume
+    if (costumeInterval) near(before.rate*costumeInterval,1)
+    near(after.instantGain,12.5)
+    near(after.gain,before.gain+12.5)
+    near(after.used,before.used)
+    near(after.rate,before.rate)
+    assert.deepEqual(after.rows.filter(r => !r.instant),before.rows)
+    const row = after.rows.find(r => r.instant)
+    near(row.rate,1/60)
+    near(row.duration,0)
+    near(row.contribution,12.5)
+  }
+})
+
+test('無詠唱の補正は物理・魔法と再使用速度を反映し、複数でも一つずつ加算', () => {
+  const t = new SkillTree(thief)
+  const build = {levels:{feint:1,insight:5},castSpeed:114,cooldownSpeed:108,costumes:['shadowless']}
+  const report = t.dpsForBuild(build)
+  near(report.costume.instantGain,750*1.08*1.08/60)
+  // 今後の無詠唱攻撃の追加も、技名や登録順に依存しない。
+  class Sample extends CostumeSkills {
+    static skills = [...super.skills,{id:'example',max:1,power:500,magical:true,cast:0,cooldown:30}]
+  }
+  const gear = Sample.rotation(SkillTree,{...report,magicFactor:1.2},{...build,costumes:['shadowless','example']})
+  near(gear.gain,report.costume.instantGain+500*1.2*1.08/30)
+  near(gear.used,0)
+  near(gear.rate,0)
+})
+
+test('LR20種とSR30種。攻撃32種と補助18種の一括選択、保存と読込', () => {
+  const all = CostumeSkills.skills
+  const costumes = all.map(n => n.id)
+  assert.equal(new Set(costumes).size,50)
+  assert.equal(new Set(all.map(n => n.item)).size,50)
+  assert.equal(all.filter(n => n.rarity === 'LR').length,20)
+  assert.equal(all.filter(n => n.rarity === 'SR').length,30)
+  assert.equal(all.filter(n => n.power).length,32)
+  assert.equal(all.filter(n => n.slot === 'セット').length,10)
+  const t = new SkillTree(thief)
+  assert(t.apply({levels:{},costumes}))
+  const restored = new SkillTree(thief)
+  assert(restored.apply(JSON.parse(JSON.stringify(t.snapshot()))))
+  assert.deepEqual(restored.costumes,costumes)
+  const r = restored.dps().costume
+  near(r.gain,r.rows.reduce((sum,n) => sum+n.contribution,0))
+  for (const {node,rate,interval} of r.rows) {
+    assert(node.name && node.item && node.mp > 0 && node.cooldown > 0 && node.cast >= 0)
+    assert(rate >= 0 && rate <= 1/interval+1e-10)
+    if (!node.power) assert(node.effect && rate === 0)
+  }
+})
+
+test('補助技は無詠唱の魔力ブーストも含め、攻撃や時間配分に影響しない', () => {
+  const t = new SkillTree(wizard)
+  const support = CostumeSkills.skills.filter(n => !n.power).map(n => n.id)
+  const build = {levels:{fire:1},costumes:['sun','blaze','shadowless']}
+  const withSupport = t.dpsForBuild({...build,costumes:[...support,...build.costumes]})
+  const plain = t.dpsForBuild(build)
+  near(withSupport.combinedDps,plain.combinedDps)
+  near(withSupport.costume.used,plain.costume.used)
+  near(withSupport.costume.rate,plain.costume.rate)
+  near(withSupport.costume.instantGain,plain.costume.instantGain)
+  assert.equal(t.damage(detail(t,'boost')),null)
+  near(t.dpsForBuild({...build,costumes:support}).costume.gain,0)
+})
+
+test('LR・セット装備の多段、範囲と継続魔法を区別。終末の炎は物理2撃＋魔法12回', () => {
+  const t = new SkillTree(thief)
+  assert(t.importStats({attack:10000,magicAttack:26425,intellect:10225,physicalCrit:150,magicCrit:114}))
+  const dmg = id => t.damage(detail(t,id))
+  near(dmg('gungnir').normal,10*500*3)
+  near(dmg('flame').normal,10*750*2+31*150*12)
+  near(dmg('flame').critical,10*750*2*1.9+31*150*12*1.72)
+  near(dmg('horn').normal,31*(2075+80*12))
+  near(dmg('blizzard').normal,10*315*3)
+  near(dmg('nine').normal,31*666*3)
+  near(dmg('iron').normal,10*198*5)
+  const r = t.dpsForBuild({levels:{},costumes:['flame','horn','blaze','hammer']})
+  near(r.costume.gain,1500/62+2075/125+1500/123.5+1200/103)
 })

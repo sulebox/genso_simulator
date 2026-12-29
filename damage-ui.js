@@ -93,8 +93,8 @@ function damageList() {
     const item = skill(node, level)
     if (item) rows.push(item)
   }
-  for (const n of RightHand.skills) {
-    if (!tree.costumes.includes(n.id)) continue
+  for (const n of CostumeSkills.skills) {
+    if (!n.power || !tree.costumes.includes(n.id)) continue
     const note = n.delayed ? '・継続込み' : n.maxHits ? '・最大5撃' : ''
     rows.push(row(n.name, 'オシャレ・' + n.type + note, tree.damage(tree.details(n, 1))))
   }

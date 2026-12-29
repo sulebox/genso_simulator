@@ -1,6 +1,6 @@
 // UIから独立した、職業ごとの振り分けルール。起点は0 SPで常に有効。
 class SkillTree {
-  static gear = typeof module !== 'undefined' ? require('./costume.js') : RightHand
+  static gear = typeof module !== 'undefined' ? require('./costume.js') : CostumeSkills
 
   constructor(job, inheritance = null) {
     this.inheritance = inheritance
