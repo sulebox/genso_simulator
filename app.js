@@ -123,6 +123,7 @@ compact.addEventListener('change', () => mobileSheet(!!selected))
 $('#shade').onclick = () => select(null)
 $('#mobileOverview').onclick = () => select(tree.job.root.id)
 $('#mobileInherit').onclick = openInheritance
+$('#mobileCostume').onclick = showCostumes
 $('#lowHp').onchange = e => {
   if (tree.setLowHp(e.target.checked)) render()
 }
@@ -210,13 +211,13 @@ function updateAttackResult(container, report) {
     `<span>${tree.attackSpeed > 300 ? '推定' : '約'}${seconds(attackInterval)}秒ごと</span><b>+${normalDps.toFixed(1)} DPS</b>`
 }
 
-function attackSummary({attackInterval, skillTotal, normalDps, combinedDps, normalFactor}) {
+function attackSummary({attackInterval, skillTotal, normalDps, baseDps, normalFactor, costume}) {
   if (attackInterval === null) return ''
   const value = n => n.toFixed(1)
-  const sign = value(Number(value(skillTotal)) + Number(value(normalDps))) === value(combinedDps) ? '＝' : '≒'
+  const sign = value(Number(value(skillTotal)) + Number(value(normalDps))) === value(baseDps) ? '＝' : '≒'
   return `<section class="attack-summary" aria-label="通常攻撃を含むDPSの内訳">
     <div><span>スキル<b>${value(skillTotal)}</b></span>＋<span>通常攻撃<b>${value(normalDps)}</b></span>${sign}
-      <span>${tree.job.name}DPS<b>${value(combinedDps)}</b></span></div>
+      <span>${costume.rows.length ? 'オシャレ前' : tree.job.name + 'DPS'}<b>${value(baseDps)}</b></span></div>
     <small>威力100${normalFactor === 1 ? '' : ' × 物理補正' + Number(normalFactor.toFixed(4))} ÷ 約${seconds(attackInterval)}秒
       ${tree.attackSpeed > 300 ? '（攻速300超は推定）' : ''}</small>
   </section>`
@@ -340,6 +341,7 @@ function renderMetrics(report) {
   $('#stealthSetting').hidden = !tree.canStealth
   $('#stealth').checked = tree.stealth
   $('#mobileInherit').innerHTML = inheritLabel(true)
+  $('#mobileCostume').innerHTML = icon('jewel') + 'オシャレ' + (tree.costumes.length ? '<b>' + tree.costumes.length + '</b>' : '')
   $('#spent').textContent = spent
   $('#skillMetric').textContent = tree.job.name + 'DPS'
   $('#skillDps').textContent = report.combinedDps.toFixed(1)
@@ -469,7 +471,8 @@ function overview() {
       ${statSummary()}
       <div class="panel-actions">
         <button class="outlined book" data-action="list">${icon('list')} スキル一覧</button>
-        <button class="outlined book inherit-open" data-action="inherit" aria-haspopup="dialog">${inheritLabel()}</button>
+        <button class="outlined book inherit-open" data-action="inherit" aria-haspopup="dialog" title="継承スキル">${inheritLabel(true)}</button>
+        <button class="outlined book costume-open" data-action="costume" aria-haspopup="dialog" title="オシャレスキル（SR・LR）">${icon('jewel')} オシャレ <b>${tree.costumes.length || ''}</b></button>
       </div>
     </div>`
 }
@@ -651,6 +654,7 @@ content.onclick = e => {
   if (action === 'jobs') showJobs()
   if (action === 'list') showList()
   if (action === 'inherit') openInheritance()
+  if (action === 'costume') showCostumes()
   if (action === 'dps') showDps()
 }
 
@@ -659,7 +663,9 @@ function showDialog(title, body, className = '') {
   $('#modalTitle').textContent = title
   const report = modal.classList.contains('dps-dialog') ? tree.dps() : null
   updateTimingPanel(report)
-  $('#dialogBody').innerHTML = (report ? attackSummary(report) : '') + body
+  $('#dialogBody').innerHTML = (report ? costumeSummary(report) + attackSummary(report) : '') + body
+  const costumeButton = modal.querySelector('[data-costume-open]')
+  if (costumeButton) costumeButton.onclick = showCostumes
   $('#dialogBody').scrollTop = 0
   if (!modal.open) modal.showModal()
 }
@@ -723,7 +729,7 @@ function undo() {
 }
 $('#undo').onclick = undo
 $('#reset').onclick = () => confirmAction('振り分けをリセット',
-  `使用した ${tree.spent} SP をすべて戻します。${tree.equipped.length ? 'セットした継承スキルも外します。' : ''}保存済みの構成は残ります。`, () => {
+  `使用した ${tree.spent} SP をすべて戻します。${tree.equipped.length ? 'セットした継承スキルも外します。' : ''}${tree.costumes.length ? 'オシャレの選択も解除します。' : ''}保存済みの構成は残ります。`, () => {
     tree.reset()
     modal.close()
     select(null)
@@ -995,7 +1001,8 @@ $('#points').onclick = showDps
 
 // 読み込み操作を行うまでは必ず0 SPから開始する。職業別に3件までローカル保存。
 function showSaves() {
-  const canSave = tree.hasBuild || tree.customSpeeds || tree.attackSpeed !== null || Object.keys(tree.damageStats).length > 0
+  const canSave = tree.hasBuild || tree.costumeInterval !== CostumeSkills.defaultInterval ||
+    tree.actionTime !== CostumeSkills.defaultTime || tree.swapTime !== CostumeSkills.defaultTime || tree.customSpeeds || tree.attackSpeed !== null || Object.keys(tree.damageStats).length > 0
   const key = 'genso.skills.v1.' + tree.job.id
   let slots
   try {
@@ -1016,16 +1023,20 @@ function showSaves() {
       const names = valid && report.equipped.map(n => n.name).join('・')
       const conditions = valid && [
         ...Object.entries(value.damageStats || {}).map(([key, v]) => SkillTree.damageLabels[key] + v + (key.endsWith('Crit') ? '%' : '')),
+        (value.costumes?.length || value.costumeInterval != null) &&
+          'オシャレ間隔' + (value.costumeInterval === 0 ? '制限なし' : (value.costumeInterval ?? CostumeSkills.defaultInterval) + '秒'),
+        value.actionTime && '最短操作' + value.actionTime + '秒', value.swapTime != null && '持ち替え' + value.swapTime + '秒',
         value.attackSpeed != null && '攻撃速度' + value.attackSpeed,
         value.castSpeed && '詠唱速度' + value.castSpeed, value.cooldownSpeed && 'クールダウン速度' + value.cooldownSpeed,
         value.lowHp && lowHpLabel, value.maxHits && '最大ヒット', value.waitForCast && '詠唱の合間', value.includeCasts && '詠唱ありも使用',
         value.stealth && '隠密時', value.critSpeed && '速さ' + value.critSpeed, value.stance && tree.byId.get(value.stance).name].filter(Boolean)
       return `<section><div><b>構成 ${i+1}</b>${valid ? `<em>${spent} SP</em>
         <small>${tree.job.name}DPS ${report.combinedDps.toFixed(1)}${conditions.length ? '（' + conditions.join('・') + '）' : ''}</small>
+        ${report.costume.rows.length ? `<small>オシャレ　${report.costume.rows.map(r => r.node.item).join('・')}</small>` : ''}
         ${names ? `<small>継承　${names}</small>` : ''}` : '<small>未保存</small>'}</div>
         <button class="outlined" data-load="${i}" ${valid?'':'disabled'}>読込</button>
         <button class="outlined" data-write="${i}" ${canSave?'':'disabled'}>${value?'上書き':'保存'}</button></section>`
-    }).join('')}</div>${canSave ? '' : '<p>スキルや継承、速度、与ダメージの項目を設定すると保存できます。</p>'}`)
+    }).join('')}</div>${canSave ? '' : '<p>スキルや継承、オシャレ、速度、与ダメージの項目を設定すると保存できます。</p>'}`)
   modal.querySelectorAll('[data-write]').forEach(b => b.onclick = () => {
     const i = Number(b.dataset.write)
     const save = () => {
@@ -1063,6 +1074,9 @@ $('#help').onclick = () => showDialog('使い方', `
   ${heading('継承スキル')}
   <p>ツリーやスキル一覧で、アイコンの左上に金色の鎖マークが付いたスキルを選択継承できます。元の職業でスキルを解放し、使いたい職業に切り替えて「継承スキル」を開きます。基本職が複数ある場合は系統を選びます。竜職は転職クエスト達成済みとして全系統で使えます。</p>
   <p><a href="https://genso-kouryaku.com/selectskill/" target="_blank" rel="noopener noreferrer">選択継承</a>は合計3つまで、すべてLv.1で使用します。元のマスを解除すると、他の職業でも効果がなくなります。[継承]の能力マスは同系統の全職業に自動で反映され、枠を使いません。</p>
+  ${heading('オシャレスキル')}
+  <p>SR・LRの装備を複数選んで職業ごとに保存できます。SPや継承枠は使いません。補助スキルは効果の確認と保存のみです。</p>
+  <p>無詠唱の攻撃は再使用ごとに別枠で加算します。詠唱ありの攻撃は共通の使用間隔（初期値10秒で毎分6回まで）と空き時間の範囲で使い、連発技と置き換えた分を引きます。操作と持ち替えの秒数は「計算設定」で調整できます。</p>
   ${heading('レベルとポイント')}
   <p>解放・レベルアップには各1 SPを使います。スキルはLv.5まで、能力上昇と自動継承のマスは1段階です。詳細画面でもスキル名の右の上下ボタンでレベルを変更できます。レベルのタブは効果の確認用です。使用SPの合計に制限はありません。</p>
   <p>途中に「攻撃力+40」などの能力マスがある場合は、その先のスキルの「▲」で一緒に解放できます。アイコンの上に必要なSPを表示します。「元に戻す」でまとめて取り消せます。</p>
@@ -1085,7 +1099,7 @@ $('#help').onclick = () => showDialog('使い方', `
   ${heading('参考DPS')}
   <p>アサシンは「隠密時」で黒龍の追撃を試せます。精神集中は物理分を強化し、Lv.5の魔導眼は魔法分を強化します。「皆殺しの誓い」は左上のDPS内訳で発動時の速さを入力すると補正を反映します。</p>
   <p>モンクの「最大ヒット」で聖魔群狼拳の手数を、「隠密時」で猛虎砲と魔狼千牙拳の追撃の有無を切り替えられます。</p>
-  <p>スキルDPSは選択中の職業の攻撃スキルと、セットした継承スキルから計算します。左上の数値を押すと、スキルごとのDPSと適用中の補正を確認できます。</p>
+  <p>スキルDPSは選択中の職業の攻撃スキルと、セットした継承スキルから計算します。オシャレを選ぶとその純増分も加算します。左上の数値を押すと、スキルごとのDPSと適用中の補正を確認できます。</p>
   <p>クレリックは詠唱なしの攻撃3種を再使用ごとに使う想定です。回復魔法の「回復」欄にはスキル固有の数値と回数を表示します。実際に回復するHPはキャラクターの能力などで変わります。</p>
   <p>ドラグランサーは連発できる突きのうちDPSの高い1つと、詠唱なしの攻撃を合算します。ドラグセイバーは「${lowHpLabel}」でLv.5の連撃3種の追撃を試せます。</p>
   <p>ドラグバスターの魔導銃はLv.1〜4で再使用待ちを共有するため、1種だけ採用します。Lv.5は個別に加算し、エレメントブラスターの詠唱中は他の詠唱攻撃を重ねません。</p>

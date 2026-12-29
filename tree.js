@@ -1,9 +1,15 @@
 // UIから独立した、職業ごとの振り分けルール。起点は0 SPで常に有効。
 class SkillTree {
+  static gear = typeof module !== 'undefined' ? require('./costume.js') : CostumeSkills
+
   constructor(job, inheritance = null) {
     this.inheritance = inheritance
     this.base = inheritance?.paths(job.id)[0]
     this.links = []
+    this.costumes = []
+    this.actionTime = SkillTree.gear.defaultTime
+    this.swapTime = SkillTree.gear.defaultTime
+    this.costumeInterval = SkillTree.gear.defaultInterval
     inheritance?.trees.set(job.id, this)
     this.job = job
     this.nodes = job.nodes
@@ -32,7 +38,7 @@ class SkillTree {
     // 継承した属性盾は、最後にセットしたものを優先。外すと直前の盾に戻る。
     return this.equipped.filter(n => n.stance).at(-1)
   }
-  get hasBuild() { return this.spent > 0 || this.equipped.length > 0 }
+  get hasBuild() { return this.spent > 0 || this.equipped.length > 0 || this.costumes.length > 0 }
   get canStealth() { return !!this.job.stealthCondition || this.equipped.some(n => n.ambush) }
   shareable(node) { return !!this.inheritance?.skills.has(this.job.id + ':' + node.id) }
 
@@ -142,6 +148,10 @@ class SkillTree {
   // 職業に対応する試算条件だけを保存し、旧版の保存データもそのまま読み込む。
   withCondition(levels, changed) {
     const build = { levels }
+    if (this.costumeInterval !== SkillTree.gear.defaultInterval) build.costumeInterval = this.costumeInterval
+    if (this.costumes.length) build.costumes = [...this.costumes]
+    if (this.actionTime !== SkillTree.gear.defaultTime) build.actionTime = this.actionTime
+    if (this.swapTime !== SkillTree.gear.defaultTime) build.swapTime = this.swapTime
     // 等倍のときは旧形式のまま。保存スロットごとに個別の速度を保持する。
     if (this.castSpeed !== 100) build.castSpeed = this.castSpeed
     if (this.cooldownSpeed !== 100) build.cooldownSpeed = this.cooldownSpeed
@@ -264,6 +274,7 @@ class SkillTree {
     // 旧形式に含まれるSP上限は無視し、解放経路と個別レベルだけを検証する。
     const levels = build?.levels
     if (!levels || typeof levels !== 'object' || Array.isArray(levels)) return false
+    if (!SkillTree.gear.valid(build)) return false
     if (this.inheritance && !this.inheritance.valid(this, build)) return false
     if (build.castSpeed !== undefined && (!Number.isSafeInteger(build.castSpeed) || build.castSpeed <= 50)) return false
     if (build.cooldownSpeed !== undefined && (!Number.isSafeInteger(build.cooldownSpeed) || build.cooldownSpeed <= 0)) return false
@@ -305,6 +316,10 @@ class SkillTree {
     this.castSpeed = build.castSpeed ?? 100
     this.cooldownSpeed = build.cooldownSpeed ?? 100
     this.attackSpeed = build.attackSpeed ?? null
+    this.costumes = [...(build.costumes || [])]
+    this.actionTime = build.actionTime ?? SkillTree.gear.defaultTime
+    this.swapTime = build.swapTime ?? SkillTree.gear.defaultTime
+    this.costumeInterval = build.costumeInterval ?? SkillTree.gear.defaultInterval
     this.damageStats = { ...build.damageStats }
     this.critSpeed = this.job.speedCondition ? build.critSpeed || 0 : 0
     this.stance = this.activeStance(build.levels, build.stance)
@@ -316,12 +331,16 @@ class SkillTree {
 
   undo() {
     const previous = this.history.pop()
-    if (previous) Object.assign(this, {castSpeed:100, cooldownSpeed:100, attackSpeed:null, damageStats:{}}, previous)
+    if (previous) Object.assign(this, {
+      castSpeed:100, cooldownSpeed:100, attackSpeed:null, damageStats:{}, costumes:[],
+      actionTime:SkillTree.gear.defaultTime, swapTime:SkillTree.gear.defaultTime, costumeInterval:SkillTree.gear.defaultInterval
+    }, previous)
   }
 
   reset() {
     if (this.hasBuild) {
       const empty = this.withCondition({})
+      delete empty.costumes
       if (this.inheritance) empty.links = []
       this.apply(empty)
     }
@@ -357,7 +376,8 @@ class SkillTree {
   dps(levels = this.levels, lowHp = this.lowHp, maxHits = this.maxHits, waitForCast = this.waitForCast, stealth = this.stealth, critSpeed = this.critSpeed) {
     return this.dpsForBuild({levels, base:this.base, links:this.links, lowHp, maxHits, waitForCast, stealth,
       critSpeed, stance:this.stance, includeCasts:this.includeCasts, castSpeed:this.castSpeed, cooldownSpeed:this.cooldownSpeed,
-      attackSpeed:this.attackSpeed})
+      attackSpeed:this.attackSpeed, costumes:this.costumes, actionTime:this.actionTime, swapTime:this.swapTime,
+      costumeInterval:this.costumeInterval})
   }
 
   // 詳細ステータスの最終値から1回の発動分を試算。参考DPSの補正は重ねない。
@@ -408,7 +428,9 @@ class SkillTree {
     const attackInterval = build.attackSpeed == null ? null : SkillTree.attackInterval(build.attackSpeed)
     const normalFactor = report.factor * (1 + (this.job.normalAttackBonus?.(build.levels) ?? 0) / 100)
     const normalDps = attackInterval === null ? 0 : 100 * normalFactor / attackInterval
-    return { ...report, attackInterval, normalFactor, normalDps, combinedDps:report.skillTotal + normalDps }
+    const costume = SkillTree.gear.rotation(SkillTree, report, build)
+    const baseDps = report.skillTotal + normalDps
+    return { ...report, attackInterval, normalFactor, normalDps, costume, baseDps, combinedDps:baseDps + costume.gain }
   }
 
   // 保存スロットの試算にも、その構成で選んだ条件だけを使う。
