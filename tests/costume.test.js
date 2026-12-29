@@ -3,6 +3,7 @@ const assert = require('node:assert/strict')
 const SkillTree = require('../tree')
 const Inheritance = require('../inheritance')
 const CostumeSkills = require('../costume')
+const costumeMatcher = require('../costume-ui')
 const thief = require('../jobs/thief')
 const wizard = require('../jobs/wizard')
 const monk = require('../jobs/monk')
@@ -311,4 +312,39 @@ test('LR・セット装備の多段、範囲と継続魔法を区別。終末の
   near(dmg('iron').normal,10*198*5)
   const r = t.dpsForBuild({levels:{},costumes:['flame','horn','blaze','hammer']})
   near(r.costume.gain,1500/62+2075/125+1500/123.5+1200/103)
+})
+
+function matchingIds(filters, {selected = [], search, group} = {}) {
+  const matches = costumeMatcher(new Set(filters), search, group)
+  return CostumeSkills.skills.filter(n => matches(n, selected.includes(n.id))).map(n => n.id)
+}
+
+test('種類を複数選ぶといずれかに一致する技を表示し、複合攻撃も1件だけ表示する', () => {
+  const attacks = matchingIds(['魔法','物理'])
+  assert.equal(attacks.length,32)
+  assert.equal(attacks.filter(id => id === 'cursed').length,1)
+  assert(matchingIds(['物理']).includes('cursed'))
+  assert(matchingIds(['魔法']).includes('cursed'))
+  assert(!matchingIds(['補助']).includes('cursed'))
+  assert.deepEqual(matchingIds(['物理','魔法','補助']),matchingIds([]))
+})
+
+test('SR・LRは同時選択でき、種類とは掛け合わせる', () => {
+  assert.equal(matchingIds(['SR']).length,30)
+  assert.equal(matchingIds(['LR']).length,20)
+  assert.deepEqual(matchingIds(['SR','LR']),matchingIds([]))
+  assert.equal(matchingIds(['物理','SR']).length,12)
+  assert.equal(matchingIds(['LR','魔法']).length,8)
+  assert.equal(matchingIds(['魔法','物理','SR']).length,17)
+  assert.deepEqual(matchingIds(['LR','補助','SR']),matchingIds(['補助']))
+})
+
+test('選択中、装備区分、名前検索を併用しても装備の選択は変わらない', () => {
+  const selected = ['shadowless','iron','gungnir','donpen']
+  assert.deepEqual(matchingIds(['選択中','物理','LR'],{selected}),['gungnir'])
+  assert.deepEqual(matchingIds(['選択中','物理','SR'],{selected,group:'セット'}),['iron'])
+  assert.deepEqual(matchingIds(['選択中','SR'],{selected,group:'無詠唱',search:'無影'}),['shadowless'])
+  assert.deepEqual(matchingIds(['選択中','補助'],{selected,group:'頭・肩',search:'ｍｅｔａ'}),['donpen'])
+  assert.deepEqual(matchingIds(['選択中','魔法'],{selected}),[])
+  assert.deepEqual(selected,['shadowless','iron','gungnir','donpen'])
 })

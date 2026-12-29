@@ -37,6 +37,27 @@ function costumeCard(n) {
   </article>`
 }
 
+// 同じ分類の中ではいずれか、種類・レアリティ・選択状態の間ではすべての条件を満たすものを表示する。
+function costumeMatcher(active, search = '', group = '') {
+  const normalize = s => s.normalize('NFKC').toLowerCase().replace(/\s/g,'')
+  const query = normalize(search)
+  const types = ['物理','魔法','補助'].filter(type => active.has(type))
+  const rarities = ['SR','LR'].filter(rarity => active.has(rarity))
+  return (n, selected) => {
+    if (active.has('選択中') && !selected) return false
+    if (rarities.length && !rarities.includes(n.rarity)) return false
+    if (types.length && !types.some(type => n.type === type ||
+      (n.type === '複合' && (type === '物理' || type === '魔法')))) return false
+    if (query && !normalize(n.item + n.name).includes(query)) return false
+    switch (group) {
+      case '無詠唱': return n.cast === 0
+      case '頭・肩': return n.slot === '頭' || n.slot === '肩'
+      case 'セット': return n.slot === 'セット'
+      default: return true
+    }
+  }
+}
+
 function showCostumes() {
   const setting = (key, label, options, format = v => v + '秒') => `<label>${label}
     <select name="${key}">${options.map(v => `<option value="${v}" ${tree[key] === v ? 'selected' : ''}>${format(v)}</option>`).join('')}</select></label>`
@@ -66,12 +87,12 @@ function showCostumes() {
         <div class="costume-search">
           <input type="search" placeholder="装備名・スキル名" aria-label="装備名・スキル名で検索">
           <select aria-label="オシャレの絞り込み">
-            <option value="">全装備</option><option>SR</option><option>LR</option>
+            <option value="">全装備</option>
             <option>セット</option><option>頭・肩</option><option>無詠唱</option>
           </select>
         </div>
-        <div class="costume-filters" role="group" aria-label="スキルの種類">
-          ${['すべて','物理','魔法','補助','選択中'].map(v => `<button data-kind="${v}">${v}</button>`).join('')}
+        <div class="costume-filters" role="group" aria-label="絞り込み（複数選択可）">
+          ${['すべて','物理','魔法','補助','SR','LR','選択中'].map(v => `<button data-kind="${v}">${v}</button>`).join('')}
         </div>
       </div>
       <div class="costume-list">${CostumeSkills.skills.map(costumeCard).join('')}</div>
@@ -85,21 +106,7 @@ function showCostumes() {
   const filters = [...modal.querySelectorAll('[data-kind]')]
   const search = $('.costume-search input')
   const group = $('.costume-search select')
-  const normalize = s => s.normalize('NFKC').toLowerCase().replace(/\s/g,'')
-  let filter = 'すべて'
-
-  function matches(n, selected, query) {
-    if (filter === '選択中' && !selected) return false
-    if (filter === '補助' && n.power) return false
-    if (['物理','魔法'].includes(filter) && n.type !== filter && n.type !== '複合') return false
-    if (query && !normalize(n.item + n.name).includes(query)) return false
-    switch (group.value) {
-      case '無詠唱': return n.cast === 0
-      case '頭・肩': return n.slot === '頭' || n.slot === '肩'
-      case 'セット': return n.slot === 'セット'
-      default: return !group.value || group.value === n.rarity
-    }
-  }
+  const active = new Set()
 
   function update() {
     const build = tree.snapshot()
@@ -115,16 +122,18 @@ function showCostumes() {
     $('.costume-budget span').textContent = label + '　' + (used * 60).toFixed(1) + ' / ' + (available * 60).toFixed(1) + '秒/分'
     $('.costume-track i').style.width = (available ? used / available * 100 : 0) + '%'
     $('.costume-instant output').textContent = difference(costume.instantGain,0) + ' DPS'
-    const query = normalize(search.value)
+    const matches = costumeMatcher(active, search.value, group.value)
+    const showAll = !active.size && !search.value.trim() && !group.value
     clear.disabled = !tree.costumes.length
     for (const button of filters) {
-      button.setAttribute('aria-pressed', button.dataset.kind === filter)
-      if (button.dataset.kind === '選択中') button.textContent = '選択中 ' + tree.costumes.length
+      const kind = button.dataset.kind
+      button.setAttribute('aria-pressed', kind === 'すべて' ? showAll : active.has(kind))
+      if (kind === '選択中') button.textContent = '選択中 ' + tree.costumes.length
     }
     cards.forEach((card, i) => {
       const n = CostumeSkills.skills[i]
       const selected = tree.costumes.includes(n.id)
-      card.hidden = !matches(n, selected, query)
+      card.hidden = !matches(n, selected)
       if (card.hidden) return
       card.querySelector('button').setAttribute('aria-pressed', selected)
       if (!n.power) return
@@ -167,8 +176,15 @@ function showCostumes() {
   }
   search.oninput = group.onchange = refreshList
   for (const button of filters) button.onclick = () => {
-    filter = button.dataset.kind
-    if (filter === '選択中' || filter === 'すべて') group.value = search.value = ''
+    const kind = button.dataset.kind
+    if (kind === 'すべて') {
+      active.clear()
+      group.value = search.value = ''
+    } else if (active.has(kind)) {
+      active.delete(kind)
+    } else {
+      active.add(kind)
+    }
     refreshList()
   }
   clear.onclick = () => apply({costumes:[]})
@@ -187,3 +203,5 @@ function showCostumes() {
   }, { once:true })
   update()
 }
+
+if (typeof module !== 'undefined') module.exports = costumeMatcher

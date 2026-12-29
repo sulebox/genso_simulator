@@ -1218,9 +1218,10 @@ main[data-current-job^=drag] #repeatSkill {font-size:clamp(10px,.8vw,13px)}
 .costume-search input,.costume-search select {min-width:0;height:35px;border:1px solid var(--tan);border-radius:4px;background:var(--light);color:var(--ink);padding:4px 8px;font:inherit;font-size:16px}
 .costume-search input {flex:1}
 .costume-search input::placeholder {font-size:13px;color:var(--muted)}
-.costume-filters {display:flex;align-items:center;gap:4px}
-.costume-filters button {background:var(--light);min-height:34px;border:1px solid var(--stroke);font-size:12px;flex:1;border-radius:4px;white-space:nowrap}
-.costume-filters button[data-kind="選択中"] {flex:1.4}
+.costume-filters {display:flex;flex-wrap:wrap;gap:4px}
+.costume-filters button {background:var(--light);min-width:2.45em;min-height:34px;border:1px solid var(--stroke);font-size:12px;flex:1 0 auto;border-radius:4px;white-space:nowrap}
+.costume-filters [data-kind="SR"],.costume-filters [data-kind="選択中"] {margin-left:3px}
+.costume-filters [data-kind="SR"],.costume-filters [data-kind="LR"] {font-family:var(--number);font-weight:600}
 .costume-filters [aria-pressed=true] {background:var(--ink);border-color:var(--ink);color:var(--light)}
 .costume-name em {font:600 11px var(--number);color:var(--red);margin-right:5px}
 .costume-list {display:grid;gap:9px}
@@ -1258,6 +1259,8 @@ main[data-current-job^=drag] #repeatSkill {font-size:clamp(10px,.8vw,13px)}
 @media(max-width:360px) {
   .costume-interval {font-size:11px;gap:2px;flex-wrap:wrap}
   .costume-interval label {gap:3px}
+  .costume-filters {gap:3px}
+  .costume-filters button {font-size:11px;letter-spacing:0}
   .costume-interval select {max-width:98px;padding-inline:2px}
 }
 @media(max-height:530px) {
