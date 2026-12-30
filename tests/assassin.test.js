@@ -82,15 +82,49 @@ test('黒龍2種は再使用とヒット数をLv別に反映。隠密の物理�
     assert.equal(w.power, wave*(lv===5?2:3))
     assert.equal(w.interval,[20,20,16,16,16][i])
     const af = detail('flash',lv,true), aw = detail('wave',lv,true)
-    assert.equal(af.power,flash*3)
+    assert.equal(af.power,f.power+200)
+    assert.equal(af.hits,f.hits+1)
     assert.equal(af.magicPower,lv===5?0:f.power)
-    assert.equal(aw.power,w.power+wave)
+    assert.equal(aw.power,w.power+200)
     assert.equal(aw.magicPower,w.power)
     assert.equal(aw.hits,w.hits+1)
     assert.equal(detail('dart',lv).magicPower,[50,53,110,120,240][i])
-    assert.equal(detail('shadow',lv,true).power,[120,189,198,216,240][i])
     assert.equal(detail('venom',lv).delayed,[91,182,328,480,0][i])
   }
+})
+
+test('影斬りは修正後の本体に隠密追撃150×2、大影切断は250×2＋150×2。毒は別集計', () => {
+  for (let lv = 1; lv <= 5; lv++) {
+    const normal = detail('shadow',lv), hidden = detail('shadow',lv,true)
+    const cooldown = [25,25,20,16,20][lv-1]
+    assert.equal(normal.power,[120,189,198,216,240][lv-1])
+    assert.equal(normal.hits,1)
+    assert(!normal.followUp.active)
+    assert.equal(hidden.power,[420,489,498,516,1040][lv-1])
+    assert.equal(hidden.magicPower,0)
+    assert.equal(hidden.hits,lv === 5 ? 5 : 3)
+    assert.equal(hidden.followUp.power,lv === 5 ? 800 : 300)
+    assert.match(hidden.effect,lv === 5 ? /250×2＋150×2/ : /150×2/)
+    assert.equal(hidden.cooldown,cooldown)
+    near(SkillTree.perSecond(hidden,1.1,1.5),hidden.power * 1.1 / cooldown)
+    const p = hidden.poison
+    assert.deepEqual([p.perHit,p.hits,p.seconds,p.magicPower],lv < 4 ? [50,6,10,300] : [100,4,3,400])
+    assert.deepEqual(normal.poison,p)
+  }
+})
+
+test('大影切断は隠密オンで基礎DPSが12から52へ。クールダウン補正を1回だけ反映', () => {
+  const t = new SkillTree(assassin)
+  up(t,'flash')
+  up(t,'shadow',5)
+  const shadow = () => t.dps().skills.find(r=>r.node.id === 'shadow')
+  near(shadow().value,12)
+  t.setStealth(true)
+  near(shadow().value,52)
+  t.setSpeeds(150,108)
+  near(shadow().value,52*1.08)
+  t.setStealth(false)
+  near(shadow().value,12*1.08)
 })
 
 test('精神集中の攻撃力補正は物理だけ。Lv.5の魔導眼は魔法威力だけ', () => {
@@ -98,7 +132,7 @@ test('精神集中の攻撃力補正は物理だけ。Lv.5の魔導眼は魔法�
   up(t,'flash',4)
   up(t,'wave',5)
   t.setStealth(true)
-  const magic = 692/12 + 960/16, physical = 346/12 + 480/16
+  const magic = 692/12 + 960/16, physical = 200/12 + 200/16
   for (const rate of [5,7,7,10]) {
     up(t,'focus')
     near(t.dps().skillTotal, magic + physical*(1+rate/100))
@@ -108,7 +142,7 @@ test('精神集中の攻撃力補正は物理だけ。Lv.5の魔導眼は魔法�
   near(t.dps().skillTotal, magic*1.13 + physical)
   assert.deepEqual(t.bonuses().percent,{魔法威力:13})
   up(t,'flash')
-  near(t.dps().skillTotal, 612/9 + (960*1.13+480)/16)
+  near(t.dps().skillTotal, 608/9 + (960*1.13+200)/16)
   t.setStealth(false)
   near(t.dps().skillTotal, 408/9 + 960*1.13/16)
 })
@@ -137,7 +171,7 @@ test('皆殺しの誓いは速さを入力したときだけ物理と魔法に�
   const copy = new SkillTree(assassin)
   assert(copy.apply(saved))
   assert.deepEqual(copy.snapshot(),saved)
-  near(copy.dps().skillTotal,(base+200/15*1.05)*1.375)
+  near(copy.dps().skillTotal,(base+(200/15+300/25)*1.05)*1.375)
   for (const invalid of [-1,0.1,NaN,Infinity,'1000']) assert(!copy.setCritSpeed(invalid))
   assert.equal(copy.critSpeed,3000)
   assert(copy.apply({levels:{}}))
@@ -146,7 +180,7 @@ test('皆殺しの誓いは速さを入力したときだけ物理と魔法に�
   assert(!new SkillTree(require('../jobs/monk.js')).setCritSpeed(3000))
 })
 
-test('全20マス最大で64 SP。毒・割合・耐性変化・数値不明の追撃はDPSに加算しない', () => {
+test('全20マス最大で64 SP。隠密追撃を加算し、毒・割合・耐性変化はDPSに加算しない', () => {
   const t = new SkillTree(assassin)
   for (const n of t.nodes) up(t,n.id,n.max)
   assert.equal(t.spent,64)
@@ -156,9 +190,9 @@ test('全20マス最大で64 SP。毒・割合・耐性変化・数値不明の�
   assert.deepEqual(t.dps().skills.map(r=>r.name),['黒龍牙撃','黒龍影伏波','大影切断','猛毒の吹き矢'])
   assert.equal(t.dps().skillTotal.toFixed(1),'136.0')
   t.setStealth(true)
-  assert.equal(t.dps().skillTotal.toFixed(1),'188.6')
+  assert.equal(t.dps().skillTotal.toFixed(1),'210.7')
   t.setCritSpeed(3000)
-  assert.equal(t.dps().skillTotal.toFixed(1),'259.4')
+  assert.equal(t.dps().skillTotal.toFixed(1),'289.7')
   t.reset()
   assert.equal(t.spent,0)
   t.undo()

@@ -86,6 +86,26 @@ test('攻撃4種の全20段階と血獄撃の追撃', () => {
   const extra = SkillTree.details(node('strike'), 5, true)
   assert.equal(extra.hits, 2)
   assert.equal(extra.power, 600)
+  assert.equal(extra.followUp.power, 400)
+  assert.equal(extra.followUp.hits, 1)
+  assert.equal(extra.magicPower, 0)
+  assert.equal(SkillTree.perSecond(extra), 600/7)
+})
+
+test('火事場の物理追撃は血獄撃だけ。HP条件の切替で威力400を1回だけ加算', () => {
+  const t = new SkillTree(fighter)
+  t.setDamageStat('attack', 10000)
+  up(t, 'slash')
+  up(t, 'strike', 5)
+  const detail = () => t.details(node('strike'),5)
+  const base = t.dps().skillTotal
+  assert.equal(t.damage(detail()).normal,2000)
+  t.setLowHp(true)
+  assert.equal(t.damage(detail().followUp).normal,4000)
+  assert.equal(t.damage(detail()).normal,6000)
+  assert(Math.abs(t.dps().skillTotal - base - 400/7) < 1e-9)
+  t.setLowHp(false)
+  assert.equal(t.dps().skillTotal,base)
 })
 
 test('カウンターのLv.4限定効果と物理部分だけのDPS補正', () => {

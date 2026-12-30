@@ -151,7 +151,7 @@ function showLinkedDps(report) {
         const origin = n.source ? '継承・' + n.sourceName + ' ' : ''
         const use = r === bestCast ? ' 連発' : r === sharedCast ? ' 共有' : r === fallback ? ' 詠唱' : ''
         return `<tr class="${n.source ? 'from-job' : ''}"><th>${art(n)}${r.name}
-          <small>${origin}Lv.${r.level}${use}</small></th><td>${r.power}</td>
+          <small>${origin}Lv.${r.level}${use}</small>${followUpNote(r)}</th><td>${r.power}</td>
           <td>${seconds(r.useInterval ?? r.interval)}秒</td><td>${(included ? r.contribution : r.value).toFixed(1)}</td></tr>`
       }).join('')}</tbody></table>`
   }

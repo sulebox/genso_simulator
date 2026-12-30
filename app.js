@@ -534,8 +534,12 @@ function detail(report) {
   if (n.extra?.[preview - 1]) {
     hitNote = tree.maxHits ? '最大ヒットを反映中' : n.stealthHits ? '最少ヒットで計算中' : '追加ヒットを除いて計算中'
   }
-  if (n.ambush || (n.stealthHits && preview === n.max)) {
+  if (n.stealthHits && preview === n.max) {
     hitNote = [hitNote, tree.stealth ? '隠密時の追撃あり' : '隠密時の追撃なし'].filter(Boolean).join('・')
+  }
+  if (d.followUp) {
+    const condition = n.ambush ? '隠密' : '火事場'
+    hitNote = d.followUp.active ? `${condition}の追撃 ＋${d.followUp.power}（合計威力${d.power}）` : `${condition}の追撃なし`
   }
   if (tree.job.id === 'dragSaber' && n.lowHpPower && preview === n.max) {
     hitNote = tree.lowHp ? `${lowHpLabel}の追撃込み` : 'HP50%以上・追撃なし'
@@ -546,6 +550,7 @@ function detail(report) {
     : n.stance ? (preview === n.max ? '他のかまえと併用できます。' : 'Lv.1〜4のかまえで有効になるのは1つです。') : ''
   const facts = isPassive ? `<div class="activation">${icon('star')} 常時発動</div>` :
     `<dl class="facts">${d.power ? `<div><dt>${icon('sword')} 威力${d.hits>1 ? `（${d.hits}撃合計）` : ''}</dt><dd>${d.power}</dd></div>
+       ${d.followUp?.active ? `<div><dt>本体 ＋ 追撃</dt><dd>${d.power - d.followUp.power} ＋ ${d.followUp.power}</dd></div>` : ''}
        ${(tree.job.optionalCasts || n.lowHpPower) && d.hits > 1 ? `<div><dt>1撃の威力 × 回数</dt><dd>${d.power / d.hits} × ${d.hits}</dd></div>` : ''}
        ${d.magicPower && d.power > d.magicPower ? `<div><dt>物理 / 魔法</dt><dd>${d.power - d.magicPower} / ${n.magicHits > 1 ? `${d.magicPower / n.magicHits} × ${n.magicHits}` : d.magicPower}</dd></div>` : ''}
        ${d.defensePower ? `<div><dt>攻撃力 / 防御力参照</dt><dd>${d.power-d.defensePower} / ${d.defensePower}</dd></div>` : ''}
@@ -559,6 +564,8 @@ function detail(report) {
     ${d.recovery ? `<div><dt>${icon('heart')} 回復</dt><dd>${d.recovery}${d.recoveryTicks > 1 ? ' × ' + d.recoveryTicks + '回' : ''}</dd></div>` : ''}
     ${d.extraRecovery ? `<div><dt>隠密時の追加HP回復</dt><dd>与ダメージの${d.extraRecovery}%</dd></div>` : ''}
     ${d.delayed ? `<div><dt>効果終了までの合計威力</dt><dd>${d.delayed}</dd></div>` : ''}
+    ${d.poison ? `<div><dt>毒の威力<small>土属性魔法・${d.poison.seconds}秒ごと</small></dt>
+      <dd>${d.poison.perHit} × ${d.poison.hits} ＝ ${d.poison.power}</dd></div>` : ''}
     ${d.hpCost ? `<div><dt>${icon('heart')} 消費HP<small>エレナイR参考値</small></dt><dd>${d.hpCost}</dd></div>` :
       `<div><dt>${icon('drop')} 消費MP</dt><dd>${d.mp}</dd></div>`}
     ${timeFact('再使用', d.cooldown, d.baseCooldown, icon('clock') + ' ')}
@@ -896,10 +903,15 @@ function showMonkDps({skills, skillTotal}) {
     </div>`, 'dps-dialog monk-dps')
 }
 
+function followUpNote(row) {
+  if (!row.followUp?.active) return ''
+  return `<small class="follow-up">本体${row.power - row.followUp.power} ＋ <span>追撃${row.followUp.power}</span></small>`
+}
+
 function showAssassinDps({skills, skillTotal, modifiers}) {
   const {physical, magic, critical} = modifiers
   const rows = skills.map(r => `<tr>
-    <th scope="row">${art(r.node)}${r.name} <small>Lv.${r.level}</small></th>
+    <th scope="row">${art(r.node)}${r.name} <small>Lv.${r.level}</small>${followUpNote(r)}</th>
     <td>${r.power - r.magicPower || '—'}</td><td>${r.magicPower || '—'}</td>
     <td>${seconds(r.interval)}秒</td><td>${r.value.toFixed(1)}</td></tr>`).join('')
   const bonus = [
@@ -921,8 +933,8 @@ function showAssassinDps({skills, skillTotal, modifiers}) {
       <p>速さ1,000につきクリティカル最大倍率が0.5上がる想定です。Lv.5で入力値に応じた補正を物理・魔法の両方に掛けます。空欄で適用すると補正を外せます。</p>
       ${heading('計算の前提')}
       <p>表の威力は1回の発動で当たる全ヒットの合計です。精神集中は物理分、魔導眼は魔法分を強化し、再使用秒数で割ります。</p>
-      <p>「隠密時」は黒龍閃と黒龍滅波の各レベルで毎回同威力の物理1撃を追加します。黒龍影伏波は修正表の威力欄の480を使用しています（説明文は548）。</p>
-      <p>${delayed ? `毒手は全段で威力${delayed}です。` : ''}継続・割合ダメージ、影斬りの隠密追撃、死神の眼の補正、敵の耐性変化は集計に含めていません。</p>
+      <p>「隠密時」は毎回、隠密状態で使う想定です。エレナイの検証値を参考に、黒龍閃・黒龍滅波は各レベルで200、影斬りは150×2、大影切断は250×2＋150×2の物理追撃を加算します。</p>
+      <p>${delayed ? `毒手は全段で威力${delayed}です。` : ''}影斬りの毒などの継続ダメージ、割合ダメージ、死神の眼の補正、敵の耐性変化は集計に含めていません。</p>
     </div>`, 'dps-dialog assassin-dps')
   bindSpeedForm()
 }
@@ -984,7 +996,7 @@ function showDps() {
   showDialog(tree.job.name + 'DPSの内訳', `<section>
     ${heading('解放した攻撃スキル', `<strong>${skillTotal.toFixed(1)}</strong>`)}
     ${skills.length ? `<table class="${tree.customSpeeds ? 'timed-skills' : ''}"><thead><tr><th>スキル</th><th>基礎</th>${tree.customSpeeds ? '<th>再使用</th>' : ''}<th>補正後</th></tr></thead>
-      <tbody>${skills.map(r => `<tr><th scope="row">${art(r.node)}${r.name} <small>Lv.${r.level}</small></th>
+      <tbody>${skills.map(r => `<tr><th scope="row">${art(r.node)}${r.name} <small>Lv.${r.level}</small>${followUpNote(r)}</th>
         <td>${r.base.toFixed(1)}</td>${tree.customSpeeds ? `<td>${seconds(r.interval)}秒</td>` : ''}<td>${r.value.toFixed(1)}</td></tr>`).join('')}</tbody></table>` :
       '<p>攻撃スキルを解放すると、ここにDPSが表示されます。</p>'}
     </section>
@@ -993,7 +1005,7 @@ function showDps() {
       ${art(n)}<span>${n.dpsLevel ? n.name + ' Lv.' + n.dpsLevel : n.finalName}${n.dpsRequiresLowHp ? `<span class="condition"> ${lowHpLabel}</span>` : ''}</span><b>+${n.dpsBonus * 100}%</b><small>${buffs.includes(n) ? '適用中' : '未適用'}</small>
     </div>`).join('')}</div>
     <div class="dps-notes"><p>${tree.job.name}の各攻撃スキルの威力を再使用秒数で割り、適用中の倍率を掛け合わせます。攻撃力+40などの固定値は除き、表示時に小数第1位へ丸めています。</p>
-    ${tree.job.hpCondition ? `<p>${hpNote()} 血獄撃は${lowHpLabel}のときに追撃を含めます。渾身薙ぎは敵1体分、魂震練気斬は物理と魔法の両方を数え、物理分にだけ補正を掛けます。</p>
+    ${tree.job.hpCondition ? `<p>${hpNote()} 血獄撃は${lowHpLabel}のとき、本体200に物理追撃400を加えて威力600で計算します。渾身薙ぎは敵1体分、魂震練気斬は物理と魔法の両方を数え、物理分にだけ補正を掛けます。</p>
       <p>熾烈なる報復の物理クリティカル倍率+1は「1 ÷ 2 × 0.5」で換算します。発動回数が敵に左右される反撃は含めません。威力はGameWithの2024年9月時点の参考値です。</p>` :
       '<p>砂嵐の陣はクリティカル倍率+0.5を「0.5 ÷ 2 × 0.5」で換算します。</p>'}</div>`, 'dps-dialog')
 }
@@ -1097,7 +1109,7 @@ $('#help').onclick = () => showDialog('使い方', `
   <p>通常攻撃は威力100に物理攻撃とクリティカルの補正を掛け、攻撃間隔で割って計算します。詠唱中も通常攻撃が続く想定です。攻撃速度を変えても詠唱や再使用の秒数は変わりません。</p>
   <p>花火亭さんの検証を基に、攻速0・100・200・300の間隔をそれぞれ5秒・4秒・2.25秒・1.35秒とし、間の秒数は直線で補います。300を超える部分は<a href="https://genso-kishi.hatenablog.com/entry/%3Fp=2860" target="_blank" rel="noopener noreferrer">まそーさんの近似式</a>を300で1.35秒になるよう調整した推定値です。</p>
   ${heading('参考DPS')}
-  <p>アサシンは「隠密時」で黒龍の追撃を試せます。精神集中は物理分を強化し、Lv.5の魔導眼は魔法分を強化します。「皆殺しの誓い」は左上のDPS内訳で発動時の速さを入力すると補正を反映します。</p>
+  <p>アサシンは「隠密時」で黒龍と影斬りの追撃を試せます。精神集中は物理分を強化し、Lv.5の魔導眼は魔法分を強化します。「皆殺しの誓い」は左上のDPS内訳で発動時の速さを入力すると補正を反映します。</p>
   <p>モンクの「最大ヒット」で聖魔群狼拳の手数を、「隠密時」で猛虎砲と魔狼千牙拳の追撃の有無を切り替えられます。</p>
   <p>スキルDPSは選択中の職業の攻撃スキルと、セットした継承スキルから計算します。オシャレを選ぶとその純増分も加算します。左上の数値を押すと、スキルごとのDPSと適用中の補正を確認できます。</p>
   <p>クレリックは詠唱なしの攻撃3種を再使用ごとに使う想定です。回復魔法の「回復」欄にはスキル固有の数値と回数を表示します。実際に回復するHPはキャラクターの能力などで変わります。</p>
@@ -1121,7 +1133,8 @@ $('#help').onclick = () => showDialog('使い方', `
   <p>ウォーロックの分岐は<a href="https://www.marcsimz.com/gensokishi-warlock/" target="_blank" rel="noopener noreferrer">ゲーム画面</a>を参考にし、継承知力はGameWithの+150に合わせました。攻撃6種のLv.2以降は12月13日の威力修正表を参照しています。</p>
   <p>ガーディアンの分岐は<a href="https://www.marcsimz.com/gensokishi-guardian/" target="_blank" rel="noopener noreferrer">ゲーム画面</a>を参考にしています。パイルバンカーの先の継承HPはクエスト報酬の+300、一心盾の先は旧画面の+40として計算しています。攻撃4種のLv.2以降は12月13日の威力修正表に合わせました。</p>
   <p>マジックナイトの分岐は<a href="https://www.marcsimz.com/gensokishi-magicknight/" target="_blank" rel="noopener noreferrer">ゲーム画面</a>を参考にし、継承HPはGameWithの+300を採用しました。攻撃6種のLv.2以降には12月13日の威力修正表を使っています。</p>
-  <p>アサシンは<a href="https://note.com/sulebox/n/nec5023d64563" target="_blank" rel="noopener noreferrer">SULEBOXの構成例</a>に基づき、黒龍の追撃とクリティカル補正を試算します。Lv.2以降の威力は12月13日の修正表の数値欄を使っています。</p>
+  <p>アサシンのクリティカル補正は<a href="https://note.com/sulebox/n/nec5023d64563" target="_blank" rel="noopener noreferrer">SULEBOXの構成例</a>を参考にしています。Lv.2以降の本体威力は12月13日の修正表の数値欄を使っています。</p>
+  <p>隠密追撃と影斬りの毒はエレナイ潜在禁書庫の<a href="https://sites.google.com/view/senzai-etigoya/ホーム/職業スキル/アサシン" target="_blank" rel="noopener noreferrer">アサシン</a>の参考値です。血獄撃の火事場追撃は同サイトの<a href="https://sites.google.com/view/senzai-etigoya/ホーム/職業スキル/ファイター" target="_blank" rel="noopener noreferrer">ファイター</a>でも確認しています。</p>
   <p>モンクの攻撃3種はLv.2以降に威力修正表の値を使用しています。聖魔群狼拳のLv.1は1撃100と仮定しています。</p>
   <p>クレリックの攻撃3種はLv.2以降に威力修正表の値を使用しています。「[継承]HP+300」の位置は資料から推定しています。</p>
   <p>シーフは検証用スプレッドシートの威力・再使用時間を使用しています。ファイター、ウィザード、ビショップはGameWithの2024年9月時点の値を使用しています。ヘルフレイムの1撃時の威力は<a href="https://universeandspirit.com/2022/12/07/aria-speed-gensokishi/" target="_blank" rel="noopener noreferrer">詠唱速度の解説</a>も参照しています。</p>

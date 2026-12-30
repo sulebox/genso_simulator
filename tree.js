@@ -456,7 +456,7 @@ class SkillTree {
       if (!level || !n.power) continue
       const d = SkillTree.details(n, level, lowHp, maxHits, stealth, {castSpeed, cooldownSpeed})
       const base = d.baseInterval ? d.power / d.baseInterval : 0
-      skills.push({ node:n, name:d.name, level, power:d.power, hits:d.hits, magicPower:d.magicPower,
+      skills.push({ node:n, name:d.name, level, power:d.power, hits:d.hits, magicPower:d.magicPower, followUp:d.followUp,
         baseCast:d.baseCast, cast:d.cast, cooldown:d.cooldown, interval:d.interval,
         repeatable:d.repeatable, instant:d.instant, defenseBased:d.defenseBased, base,
         sharedGun:!!n.sharedGun && level < n.max,
@@ -556,14 +556,24 @@ class SkillTree {
     const at = v => Array.isArray(v) ? v[index] : v
     const effect = final && node.finalEffect ? node.finalEffect : node.effect
     const type = final && node.finalType ? node.finalType : node.type
-    const followUp = final && lowHp && node.lowHpPower
+    const lowHpPower = final && lowHp && node.lowHpPower
     const extra = maxHits && at(node.extra)
-    const basePower = followUp || extra?.power || at(node.power)
-    const baseHits = followUp ? node.lowHpHits || 2 : extra?.hits || at(node.hits) || 1
-    const bonusHits = stealth && node.ambush ? 1 :
-      final && stealth && node.stealthHits ? node.stealthHits[maxHits ? 1 : 0] : 0
-    const hits = baseHits + bonusHits
-    const power = bonusHits ? basePower / baseHits * hits : basePower
+    const basePower = lowHpPower || extra?.power || at(node.power)
+    const baseHits = lowHpPower ? node.lowHpHits : extra?.hits || at(node.hits) || 1
+    const bonusHits = final && stealth && node.stealthHits ? node.stealthHits[maxHits ? 1 : 0] : 0
+    // モンクの追加段は本体と同威力。隠密や火事場の固定追撃は独立した物理攻撃。
+    const ambush = (final && node.finalAmbush) || node.ambush
+    const groups = ambush || (final && node.lowHpExtra)
+    const followUp = groups ? {
+      active:ambush ? stealth : lowHp,
+      hits:groups.reduce((sum, g) => sum + g.hits, 0),
+      power:groups.reduce((sum, g) => sum + g.perHit * g.hits, 0)
+    } : null
+    const hits = baseHits + bonusHits + (followUp?.active ? followUp.hits : 0)
+    const mainPower = bonusHits ? basePower / baseHits * (baseHits + bonusHits) : basePower
+    const power = followUp?.active ? mainPower + followUp.power : mainPower
+    // 影斬りの毒は確率発動のため、直接攻撃とは別に全回発生時の参考値を出す。
+    const poison = at(node.poison)
     const baseCast = type === 'パッシブ' ? 0 : at(node.cast) || 0
     const baseCooldown = at(node.cooldown) || 0
     const cast = SkillTree.castSeconds(baseCast, castSpeed)
@@ -573,7 +583,8 @@ class SkillTree {
     const interval = cast + cooldown
     return {
       name: final && node.finalName ? node.finalName : node.name,
-      type, level, power, magicPower:node.magical ? power : at(node.magicPower) || 0,
+      type, level, power, magicPower:node.magical ? mainPower : at(node.magicPower) || 0, followUp,
+      poison:poison && { ...poison, power:poison.perHit * poison.hits, magicPower:poison.perHit * poison.hits },
       hits, mp: at(node.mp), hpCost:at(node.hpCost), defensePower:at(node.defensePower) || 0, defenseBased:final && !!node.finalDefense,
       threat:at(node.threat), counterPower:at(node.counterPower),
       recovery: at(node.recovery), recoveryTicks: at(node.recoveryTicks) || 1,
@@ -582,6 +593,8 @@ class SkillTree {
       instant:power > 0 && cast === 0 && cooldown > 0,
       dps: power && interval ? (power / interval).toFixed(1) : null,
       effect: (typeof effect === 'function' ? effect(index) : effect) +
+        (ambush ? '隠密時は闇属性の物理追撃（推定威力' +
+          ambush.map(g => g.perHit + '×' + g.hits).join('＋') + '）が入ります。' : '') +
         (node.stealthDrain ? '隠密時は与えたダメージの' + node.stealthDrain + '%分のHPを追加で回復します。' : ''),
       extraRecovery:stealth && node.stealthDrain ? node.stealthDrain : 0
     }

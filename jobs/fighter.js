@@ -51,7 +51,7 @@ const fighter = (() => {
     // スラッシュから右へ
     stat('attackMiddle', 'slash', 645, 550, '攻撃力'),
     { id:'strike', parent:'attackMiddle', x:756, y:464, icon:4, ...attack, name:'破気撃', finalName:'血獄撃',
-      power:[130,160,160,190,200], lowHpPower:600, cooldown:[7,7,5.5,5.5,7], mp:[9,11,11,13,15],
+      power:[130,160,160,190,200], lowHpExtra:[{perHit:400,hits:1}], cooldown:[7,7,5.5,5.5,7], mp:[9,11,11,13,15],
       effect:'気を集中して魔属性の一撃を放ちます。',
       finalEffect:'威力200の魔属性攻撃。HPが50%未満（火事場）なら威力400の追撃が発生し、合計威力が600になります。' },
     stat('attackRight', 'strike', 903, 355, '攻撃力'),

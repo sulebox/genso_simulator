@@ -59,13 +59,22 @@ function damagePreview(detail) {
   const result = tree.damage(detail)
   if (!result) return ''
   if (result.unsupported) return '<p class="damage-note">自分の防御力を参照するため、与ダメージは未計算です。</p>'
-  const { hits, missing, normal, critical } = result
-  const row = (label, divisor) => `<tr><th scope="row">${label}</th><td>${damageText(normal / divisor)}</td>
-    <td>${damageText(critical == null ? null : critical / divisor)}</td></tr>`
+  const { hits, missing } = result
+  const row = (label, {normal, critical}, divisor = 1) => `<tr><th scope="row">${label}</th>
+    <td>${damageText(normal / divisor)}</td><td>${damageText(critical == null ? null : critical / divisor)}</td></tr>`
+  const follow = detail.followUp
+  let parts = ''
+  if (!missing && follow?.active) {
+    const main = {power:detail.power - follow.power, magicPower:detail.magicPower, hits:hits - follow.hits}
+    parts = row(`本体（${main.hits}撃）`, tree.damage(main)) + row(`追撃（${follow.hits}撃）`, tree.damage(follow))
+  } else if (!missing && hits > 1) parts = row('1撃平均', result, hits)
   const values = missing ? `<p class="damage-note">${missing.join('・')}を入力すると計算できます。</p>` :
     `<table class="damage-table"><thead><tr><th>ダメージ</th><th>通常時</th><th>クリ時期待値</th></tr></thead>
-      <tbody>${hits > 1 ? row('1撃平均', hits) : ''}${row(hits > 1 ? hits + '撃合計' : '1撃', 1)}</tbody></table>`
-  return `<section class="damage-preview">${heading('与ダメージ', damageButton('ステータス設定'))}${values}</section>`
+      <tbody>${parts}${row(hits > 1 ? hits + '撃合計' : '1撃', result)}</tbody></table>`
+  const poison = detail.poison && tree.damage(detail.poison)
+  const note = poison ? `<p class="damage-note">毒は確率発動のため合計とDPSから除外しています。${poison.missing ?
+    '' : `<br>毒${poison.hits}回分　通常 ${damageText(poison.normal)} ／ クリ時期待値 ${damageText(poison.critical)}`}</p>` : ''
+  return `<section class="damage-preview">${heading('与ダメージ', damageButton('ステータス設定'))}${values}${note}</section>`
 }
 
 // 継続攻撃やDPSに不採用の技も、1回あたりのダメージを比較できるようにする。
@@ -83,7 +92,9 @@ function damageList() {
     if (!result) return ''
     const origin = current ? 'プレビュー　' : node.source ? '継承　' : ''
     const hits = result.hits > 1 ? '・' + result.hits + '撃' : ''
-    return row(d.name, origin + 'Lv.' + level + hits, result, current)
+    const extra = d.followUp?.active ? '（追撃込み）' : ''
+    const poison = d.poison ? row(d.name + 'の毒', 'Lv.' + level + '・発動時のみ・' + d.poison.hits + '回', tree.damage(d.poison), current) : ''
+    return row(d.name + extra, origin + 'Lv.' + level + hits, result, current) + poison
   }
   const rows = [row('通常攻撃', '威力100', tree.normalAttack())]
   if (selected) rows.unshift(skill(selected, preview, true))
@@ -109,7 +120,7 @@ function damageGuide() {
     <p>物理 ＝ 攻撃力 × 威力 ÷ 1,000<br>
     魔法 ＝［（知力 ＋ 250）× 5 ＋（魔法攻撃力 ＋ 250）］×（威力 ÷ 100）÷ ${SkillTree.magicDivisor}</p>
     <p>${SkillTree.magicDivisor}は実測に合わせた補正値です。複合攻撃は物理と魔法にそれぞれの上乗せ分を加えて合算します。継続ダメージは魔法として全回分を数えます。</p>
-    <p>敵の防御力・耐性や残りHPによる追加分は含みません。左上の参考DPSは従来どおり威力を基準に計算し、その補正を与ダメージに重ねて掛けません。</p>`
+    <p>隠密や火事場の追撃は条件をオンにした場合に加算します。影斬りの毒は発動時の全回分を別に表示します。敵の防御力・耐性や敵の残りHPによる追加分は含みません。左上の参考DPSは威力を基準に計算し、その補正を与ダメージに重ねて掛けません。</p>`
 }
 
 function showDamage() {

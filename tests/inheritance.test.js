@@ -96,6 +96,20 @@ test('未解放・対象外・同職・他系統・重複・4枠目を拒否し�
   assert(!monk.toggleLink('thief:fist'))
 })
 
+test('継承した黒龍2種はLv.1の本体にそれぞれ物理200を追撃。継承先の隠密と再使用速度を使う', () => {
+  const {thief,assassin} = roster()
+  learn(assassin,'flash',5)
+  learn(assassin,'wave',5)
+  assert(thief.toggleLink('assassin:flash'))
+  assert(thief.toggleLink('assassin:wave'))
+  thief.setSpeeds(100,108)
+  near(thief.dps().skillTotal,(400/15+750/20)*1.08)
+  assert(thief.setStealth(true))
+  near(thief.dps().skillTotal,(600/15+950/20)*1.08)
+  assert.deepEqual(thief.dps().skills.map(r=>[r.level,r.power,r.magicPower,r.hits]),[[1,600,400,3],[1,950,750,4]])
+  assert(!assassin.stealth)
+})
+
 test('基本職の切替は共通の竜職を残し、他系統の技だけを外す', () => {
   const { thief,monk,cleric,dragSaber } = roster()
   learn(thief,'vital',5)

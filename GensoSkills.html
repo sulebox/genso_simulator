@@ -126,7 +126,10 @@ main[data-current-job=monk] #points {grid-column:1/-1}
 .available {--tone:var(--red)}
 .learned {--tone:var(--ink)}
 .locked {--tone:var(--muted)}
-.legend span::before {content:"";width:10px;height:10px;display:block;border-radius:50%;border:1.8px solid var(--tone)}
+.legend span::before,.legend .inherit-key .icon-inherit {
+  box-sizing:border-box;width:13px;height:13px;box-shadow:none
+}
+.legend span:where(:not(.inherit-key))::before {content:"";display:block;border-radius:50%;border:1.8px solid var(--tone)}
 .legend .learned::before {background:var(--ink)}
 .legend .locked::before {background:var(--tint);border:1px solid var(--tan)}
 
@@ -203,17 +206,18 @@ main[data-current-job=monk] #points {grid-column:1/-1}
   gap:2px;background:var(--paper)
 }
 .stepper.stat {--offset:calc(29px * var(--u) + 3px);--clearance:calc(27px * var(--u))}
-.stepper button {
-  width:var(--size);height:calc(var(--size)*.89);touch-action:none;
+.stepper button {touch-action:none}
+.level-controls button {
+  width:var(--size);height:calc(var(--size)*.89);
   border:1px solid var(--muted);border-radius:3px 3px 6px 6px;
   background:var(--light);color:var(--ink)
 }
-.stepper button[data-action=raise] {background:var(--orange);border-color:var(--orange);border-radius:6px 6px 3px 3px;color:white}
-.stepper button .icon {width:70%;height:79%;stroke-width:3}
-.stepper button:disabled {color:#ae9a82;border-color:var(--stroke);background:var(--tint);opacity:1}
-.stepper button:enabled:hover,.stepper button:focus-visible {color:white;border-color:var(--ink);background:var(--ink)}
-.stepper button:enabled:active {transform:scale(.92)}
-.stepper button:focus-visible {z-index:1}
+.level-controls button[data-action=raise] {background:var(--orange);border-color:var(--orange);border-radius:6px 6px 3px 3px;color:white}
+.level-controls button .icon {width:70%;height:79%;stroke-width:3}
+.level-controls button:disabled {color:#ae9a82;border-color:var(--stroke);background:var(--tint);opacity:1}
+.level-controls button:enabled:hover,.level-controls button:focus-visible {color:white;border-color:var(--ink);background:var(--ink)}
+.level-controls button:enabled:active {transform:scale(.92)}
+.level-controls button:focus-visible {z-index:1}
 .stepper:hover {z-index:6}
 .stepper.to-left {--shift:calc(-100% - var(--offset))}
 @media (max-width:600px) {
@@ -244,12 +248,11 @@ main[data-current-job=bishop] .illustration .icon:nth-of-type(1) {left:77%;top:1
 .job-select {margin-left:auto;border:1px solid var(--tan);padding:5px 10px;border-radius:4px;font-size:12px;letter-spacing:.05em}
 .job-select:hover {border-color:var(--red);color:var(--red)}
 .job-select .icon {width:14px;height:14px}
-.overview-body {display:flex;flex-direction:column;flex:1;min-height:0;padding:0 var(--pad);gap:clamp(14px,3cqh,32px)}
+.overview-body {overflow-y:auto;scrollbar-width:thin;display:flex;flex-direction:column;flex:1;min-height:0;padding:0 var(--pad);gap:clamp(14px,3cqh,32px)}
 h3 {display:flex;align-items:center;gap:9px;font-size:16px;letter-spacing:.04em;font-weight:600;white-space:nowrap}
 h3>.icon {color:var(--tan);width:17px;height:17px;transform:rotate(-9deg)}
 h3 i {flex:1;height:1px;background:var(--stroke);margin-left:5px}
 h3 small {font-size:12px;font-weight:400;letter-spacing:.03em;color:var(--muted)}
-.next {flex:1;display:flex;flex-direction:column;min-height:0}
 .rows,.detail-scroll,#dialogBody {scrollbar-width:thin;scrollbar-color:var(--stroke) transparent;overscroll-behavior:contain}
 .rows {display:flex;flex-direction:column;overflow-y:auto;padding:3px;margin:clamp(6px,1.5cqh,18px) -3px -3px}
 .skill-row {
@@ -263,8 +266,6 @@ h3 small {font-size:12px;font-weight:400;letter-spacing:.03em;color:var(--muted)
 .skill-row small {margin-left:auto;color:var(--tone);font-weight:400;white-space:nowrap;letter-spacing:.01em}
 .skill-row small+.icon {margin-left:0}
 .skill-row .branch {display:block;color:var(--muted);font-size:11px;line-height:1.3}
-.dense .skill-row {padding-block:5px;min-height:clamp(44px,7.25cqh,62px)}
-.dense .art {width:clamp(28px,4.5cqh,39px)}
 .stats {display:flex;justify-content:space-between;margin-top:clamp(7px,1.9cqh,20px);text-align:center}
 .stats div {width:33.33%;line-height:1.4;white-space:nowrap}
 .stats div+div {border-left:1px solid var(--stroke)}
@@ -298,6 +299,11 @@ h3 small {font-size:12px;font-weight:400;letter-spacing:.03em;color:var(--muted)
 .badge {font-size:12px;display:inline-flex;gap:4px;align-items:center;color:var(--tone);letter-spacing:.07em}
 .detail-scroll {flex:1;overflow-y:auto;margin:0 -6px;padding:0 6px 10px}
 .skill-heading {display:flex;align-items:center;gap:16px;margin:clamp(16px,3.8cqh,34px) 0}
+.skill-heading .level-controls {
+  --size:48px;display:flex;flex-direction:column;gap:3px;flex:none;margin-left:auto
+}
+.skill-heading .level-controls button {height:44px}
+.skill-heading .level-controls .icon {width:24px;height:24px}
 .skill-heading .art {width:clamp(54px,9.8cqh,79px);aspect-ratio:1;border:1px solid var(--tan);border-radius:50%;margin:3px}
 .skill-heading h2 {font:700 clamp(18px,5.7cqw,24px)/1.4 "Hiragino Sans","Yu Gothic",sans-serif;letter-spacing:.025em;color:var(--ink);overflow-wrap:anywhere}
 .skill-heading div span {display:block;font-size:13px;color:var(--muted);letter-spacing:.055em;margin-top:4px}
@@ -379,9 +385,6 @@ dialog header .icon,.sheet-x .icon {width:23px;height:23px}
 #notice.show {opacity:1;transform:translate(-50%,0)}
 /* 画面幅が狭い場合 */
 @container (max-height:735px) {
-  .overview-body {gap:14px}
-  .illustration {height:min(29.5cqh,55cqw)}
-  .next .skill-row {padding-block:6px}
   .stats {margin-top:7px}
   .skill-heading {margin:15px 0;gap:12px}
   .detail-head {min-height:48px}
@@ -393,16 +396,7 @@ dialog header .icon,.sheet-x .icon {width:23px;height:23px}
   .detail-summary {padding:10px 0 0}
   .need {margin-bottom:7px}
 }
-@container (max-height:680px) {
-  .overview-body {gap:10px}
-  .next .dense {margin-top:5px}
-  .next .dense .skill-row {padding-block:3px;min-height:40px}
-}
 @container (max-height:540px) {
-  .overview-body {overflow-y:auto}
-  .next {min-height:112px}
-  .overview-body .rows {max-height:145px}
-  .illustration {height:24cqh}
   .hero h2 {font-size:24px}
   .detail-head {min-height:42px}
   .detail-summary {padding:6px 0}
@@ -491,7 +485,7 @@ dialog header .icon,.sheet-x .icon {width:23px;height:23px}
   nav #help .icon {width:21px;height:21px}
   .legend {gap:9px;font-size:10px;letter-spacing:.01em}
   .legend span {gap:4px}
-  .legend span::before {width:6px;height:6px}
+  .legend span::before,.legend .inherit-key .icon-inherit {width:9px;height:9px}
   #viewport {bottom:calc(98px + max(0px, env(safe-area-inset-bottom) - 9px))}
   .node .lock {right:-12%;top:-8%;min-width:15px;font-size:9.5px}
   .node.stat .lock {min-width:13px;font-size:8.5px;right:-16%}
@@ -527,7 +521,8 @@ dialog header .icon,.sheet-x .icon {width:23px;height:23px}
   .buff-list .condition {display:block}
   .detail-head .back {font-size:13px}
   .detail-head .badge {font-size:11px;margin-right:3px}
-  .mobile-sp .job-prefix {display:none}
+  .detail-head .back {min-width:36px}
+  main:not([data-current-job=thief]) .detail-head .back span {display:none}
 }
 @media (max-width:820px) and (max-height:700px) {
   #viewport {inset:52px 0 calc(91px + max(0px,env(safe-area-inset-bottom) - 9px))}
@@ -735,6 +730,8 @@ main:not([data-current-job=thief]) .stats small {font-size:clamp(10px,3cqw,12px)
 }
 .assassin-dps td {width:14%}
 .assassin-dps .bonus-summary {color:var(--red);font-size:13px}
+.dps-dialog tbody th small.follow-up {display:block;margin:2px 0 0;color:var(--red);line-height:1.4}
+.follow-up span {white-space:nowrap}
 .speed-form {display:flex;align-items:center;gap:9px;margin:12px 0 4px;flex-wrap:wrap}
 .speed-form label {font-size:13px}
 .speed-form input {width:7.2em;min-height:35px;min-width:0;padding:5px 9px;border-radius:4px;border:1px solid var(--tan);background:var(--light);font:inherit;color:var(--ink)}
@@ -784,7 +781,10 @@ main:is([data-current-job=magicKnight],[data-current-job^=drag]) .hero h2 {font-
 main:is([data-current-job=magicKnight],[data-current-job=guardian],[data-current-job=warlock],[data-current-job^=drag]) .hero-titles span {font-size:clamp(11px,3.35cqw,16px);letter-spacing:.02em;line-height:1.18}
 main[data-current-job=magicKnight] .illustration .icon:first-of-type {left:9%;top:17%}
 main:is([data-current-job=magicKnight],[data-current-job=guardian],[data-current-job=warlock],[data-current-job^=drag]) .extra-stats {font-size:clamp(10px,3cqw,12px);column-gap:10px}
-main:is([data-current-job=magicKnight],[data-current-job=guardian],[data-current-job=warlock],[data-current-job^=drag]) .mobile-sp .job-prefix {display:none}
+@media (max-width:440px) {
+  main:is([data-current-job=magicKnight],[data-current-job=guardian],[data-current-job=warlock],[data-current-job^=drag]) .detail-head .back span {display:none}
+  .detail-head .back {min-width:36px}
+}
 .magic-knight-dps th .art~small {white-space:nowrap}
 .magic-knight-dps .condition-setting {margin:0;letter-spacing:0}
 .magic-knight-dps .cast-sum span {font-size:12px}
@@ -824,8 +824,6 @@ main:is([data-current-job=magicKnight],[data-current-job=guardian],[data-current
 }
 
 /* ガーディアン・ウォーロック */
-main:is([data-current-job=guardian],[data-current-job=warlock],[data-current-job^=drag]) .next .dense {margin-top:5px}
-main:is([data-current-job=guardian],[data-current-job=warlock],[data-current-job^=drag]) .next .dense .skill-row {padding-block:3px;min-height:clamp(40px,6.25cqh,60px)}
 main:is([data-current-job=guardian],[data-current-job=warlock]) .hero h2 {font-size:clamp(20px,min(4.3cqh,6.55cqw),33px)}
 main:is([data-current-job=guardian],[data-current-job=warlock]) .hero-titles span {font-size:clamp(13px,4cqw,17px)}
 main[data-current-job=warlock] .illustration .icon:first-of-type {left:15%;top:15%}
@@ -851,14 +849,26 @@ main[data-current-job^=drag] .node.long-name:not(.stat) .caption {
 main[data-current-job^=drag] #repeatSkill {font-size:clamp(10px,.8vw,13px)}
 
 /* 選択継承 */
-.node.shareable .circle::after,.transfer-mark::before {
-  content:"";display:inline-block;width:9px;aspect-ratio:1;border-radius:50%;
-  background:#df9b28;border:1px solid #926227;box-shadow:0 0 0 2px var(--paper)
+.circle .icon-inherit,.skill-art .icon-inherit,.transfer-mark .icon-inherit,.inherit-key .icon-inherit {
+  width:13px;height:13px;border-radius:50%;color:#57330b;background:#ffca58;stroke-width:2.8;
+  border:1px solid #a26613;box-shadow:0 0 0 1px var(--paper);pointer-events:none
 }
-.node.shareable .circle::after {position:absolute;top:1%;left:0;width:17%;box-sizing:border-box}
-.transfer-mark {display:inline-flex;align-items:center;gap:5px;font-size:11px;letter-spacing:0;margin-left:12px}
-.panel-actions {display:grid;grid-template-columns:1fr 1.3fr;gap:10px;flex-shrink:0}
-.panel-actions button {padding:0 3px;font-size:clamp(12px,3.65cqw,15px);gap:6px;letter-spacing:.02em}
+.circle .icon-inherit,.skill-art .icon-inherit {
+  position:absolute;left:10%;top:12%;transform:translate(-50%,-50%)
+}
+.circle .icon-inherit {width:clamp(13px,18px * var(--u),24px);height:auto}
+.node[data-cost]:not([data-cost=""]) .icon-inherit {left:3%;top:23%}
+.skill-art {position:relative;flex:none}
+.transfer-mark {display:inline-flex;align-items:center;gap:5px;font-size:11px;letter-spacing:0;margin-left:10px;white-space:nowrap}
+@media (max-width:410px) and (min-height:541px) {
+  .legend {display:grid;grid-template-columns:auto auto;gap:1px 15px;line-height:1.3}
+}
+.panel-actions {display:grid;grid-template-columns:1fr 1.04fr 1fr;gap:6px;flex-shrink:0}
+.panel-actions button {padding:0 2px;font-size:clamp(11px,3.4cqw,14px);gap:4px;letter-spacing:0;white-space:nowrap}
+.panel-actions b:empty {display:none}
+@container (max-width:365px) {
+  .panel-actions .icon {display:none}
+}
 .inherit-open,.inherit-small {color:var(--red)}
 .inherit-open b,.inherit-small b,#mobileInherit b {font:600 1em var(--number)}
 .inherit-small {font-size:12px;gap:4px;white-space:nowrap}
@@ -868,10 +878,9 @@ main[data-current-job^=drag] #repeatSkill {font-size:clamp(10px,.8vw,13px)}
   .inherit-small .icon {display:none}
   .detail-summary h3 {font-size:14px}
   .inherit-small,.detail-summary .stat-info {font-size:11px}
-  .panel-actions {gap:6px}
 }
 .mobile-bar {border-radius:6px;padding-right:0}
-#mobileOverview {flex:1;justify-content:space-between;padding-right:10px}
+#mobileOverview {flex:1;min-width:0;justify-content:space-between;padding-right:10px}
 #mobileInherit,#mobileOverview {min-height:40px;color:var(--paper);white-space:nowrap;font-size:12px;gap:5px}
 #mobileInherit {padding:0 12px 0 0}
 #mobileInherit::before {content:"";height:20px;width:1px;margin-right:5px;background:var(--tan)}
@@ -968,14 +977,14 @@ main[data-current-job^=drag] #repeatSkill {font-size:clamp(10px,.8vw,13px)}
 }
 .overview-body > .timing-fields {flex:none;padding:9px 0;border-block:1px solid var(--muted)}
 .timing-fields label {display:inline-flex;align-items:center;gap:clamp(4px,1.9cqw,10px);white-space:nowrap}
-.timing-fields input {
+.timing-fields input,.damage-fields input {
   width:clamp(45px,13.5cqw,59px);padding:4px 2px;min-height:29px;background:var(--light);
   border-radius:4px;border:1px solid var(--tan);color:var(--ink);text-align:center;
   font:600 15px/1.25 var(--number);font-variant-numeric:tabular-nums;
   appearance:textfield;-moz-appearance:textfield;
 }
-.timing-fields input::-webkit-inner-spin-button,.timing-fields input::-webkit-outer-spin-button {-webkit-appearance:none;margin:0}
-.timing-fields input:focus,.timing-fields input[aria-invalid=true] {border-color:var(--red);color:var(--red)}
+:is(.timing-fields,.damage-fields) input::-webkit-inner-spin-button,:is(.timing-fields,.damage-fields) input::-webkit-outer-spin-button {-webkit-appearance:none;margin:0}
+:is(.timing-fields,.damage-fields) input:is(:focus,[aria-invalid=true]) {border-color:var(--red);color:var(--red)}
 .timing-fields button {color:var(--muted);min-height:28px;min-width:21px;gap:3px}
 .timing-fields button:enabled:hover {color:var(--red)}
 .attack-timing {flex-basis:100%;display:flex;gap:6px;align-items:center;min-width:0;margin-top:2px}
@@ -1035,17 +1044,11 @@ main[data-current-job^=drag] #repeatSkill {font-size:clamp(10px,.8vw,13px)}
 }
 @container (max-height:745px) {
   .overview-body > .timing-fields {padding-block:6px}
-  .overview-body {gap:clamp(9px,1.8cqh,13px)}
 }
 @container (max-width:325px) {
   .timing-fields {column-gap:3px}
   .timing-fields label {gap:4px}
   .timing-fields button {min-width:16px}
-}
-@container (max-height:635px) {
-  .overview-body {overflow-y:auto;gap:8px}
-  .overview-body .next {min-height:91px}
-  .illustration {height:24cqh}
 }
 @media(max-width:500px) {
   #timingPanel {margin:0 18px;padding:11px 0 8px}
@@ -1066,6 +1069,214 @@ main[data-current-job^=drag] #repeatSkill {font-size:clamp(10px,.8vw,13px)}
   #timingPanel {padding-block:6px;max-height:30dvh;overflow:auto}
   .timing-guide {margin-top:3px}
   .dps-dialog header {padding-block:4px}
+}
+
+/* 与ダメージ。職業情報とスキル詳細のダイアログで同じ入力欄を使う。 */
+.damage-section {flex:none;margin-block:auto}
+.damage-fields {display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px 10px;margin:7px 0}
+.damage-fields label {grid-column:span 2;display:grid;grid-template-columns:minmax(0,1fr);text-align:center;gap:3px;color:var(--muted);font-size:12px;line-height:1.4}
+.damage-fields input {min-width:0;width:100%;font-size:16px;min-height:33px;padding:4px}
+.damage-fields input::placeholder {font:400 12px sans-serif;color:var(--muted)}
+.damage-fields .crit-field {grid-column:span 3;position:relative}
+.crit-field input {padding-inline:16px}
+.crit-field span {position:absolute;bottom:8px;right:7px;pointer-events:none}
+.crit-rates {grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;column-gap:inherit;text-align:center;font-size:12px;color:var(--muted)}
+.crit-rates:empty {display:none}
+.damage-fields .timing-error {grid-column:1/-1}
+.normal-damage {
+  display:flex;align-items:center;justify-content:space-between;gap:5px;flex-wrap:wrap;
+  line-height:1.35;font-size:12px;color:var(--muted);padding:7px 9px;border-radius:5px;background:var(--tint)
+}
+.normal-damage b {font:600 clamp(15px,4.4cqw,19px) var(--number);color:var(--ink);font-variant-numeric:tabular-nums}
+.normal-damage b:last-child,.damage-table td:last-child:not([colspan]) {color:var(--red)}
+.damage-preview {margin:10px 0 14px}
+.damage-note {font-size:12px;line-height:1.6;color:var(--muted);margin:6px 0}
+.damage-table {border-collapse:collapse;table-layout:fixed;width:100%;font-size:13px;line-height:1.4;margin-top:6px}
+.damage-table th,.damage-table td {text-align:right;overflow-wrap:anywhere;padding:5px 3px}
+.damage-table th {font-weight:400;color:var(--muted)}
+.damage-table tr th:first-child {text-align:left;width:37%}
+.damage-table thead {font-size:12px}
+.damage-table td {font:600 16px var(--number);font-variant-numeric:tabular-nums}
+.damage-table small {display:block;color:var(--muted);font:400 11px/1.45 sans-serif}
+.damage-preview tbody tr:last-child,.damage-table .current {background:var(--tint)}
+.damage-dialog {width:min(505px,calc(100% - 24px))}
+.damage-dialog .damage-table {margin-top:13px}
+.damage-dialog .damage-table tbody th {color:var(--ink);font-weight:500}
+.damage-dialog .damage-table tr {border-bottom:1px solid var(--stroke)}
+.damage-dialog .damage-table th,.damage-dialog .damage-table td {padding-block:8px}
+.damage-dialog .timing-guide {margin-top:16px}
+.damage-dialog .timing-guide p {margin-top:7px}
+@container (max-height:850px) {
+  .illustration {height:min(25cqh,55cqw)}
+  .overview-body {gap:10px}
+}
+@container (max-height:645px) {
+  .illustration {height:min(20cqh,55cqw)}
+  .overview-body {gap:8px}
+  .damage-fields {gap:5px 8px;margin:5px 0}
+  .damage-fields label {gap:2px}
+}
+@container (max-width:340px) {
+  .damage-fields {column-gap:6px}
+  .normal-damage {padding:7px 4px;font-size:11px}
+  .damage-table td {font-size:14px}
+}
+@media (max-width:420px) {
+  .damage-dialog #dialogBody {padding:12px}
+  .damage-dialog .damage-table td {font-size:14px}
+}
+
+/* 武具装備のスクショと読取値を並べて確認 */
+.stat-import {
+  width:100%;min-height:36px;margin-top:7px;border:1px solid var(--tan);border-radius:5px;
+  color:var(--ink);font-size:13px;background:var(--light);font-weight:500
+}
+.stat-import .icon {color:var(--red);width:18px;height:18px}
+.stat-import:hover {border-color:var(--red)}
+.shot-dialog {width:min(460px,calc(100% - 20px))}
+.shot-dialog #dialogBody {line-height:1.6;font-size:13px}
+.shot-picker {display:flex;align-items:center;gap:8px 12px;flex-wrap:wrap;margin:14px 0 0}
+.shot-picker button {padding-inline:12px}
+.shot-picker small,.shot-heading {color:var(--muted);font-size:12px}
+.shot-status:not(:empty) {margin-top:14px}
+.shot-row {display:grid;grid-template-columns:minmax(0,1fr) 25% 28%;gap:7px;align-items:center;
+  border-bottom:1px solid var(--stroke);padding:6px 0;line-height:1.4}
+.shot-heading {margin-top:12px}
+.shot-row>:not(:first-child) {text-align:center}
+.shot-row canvas {display:block;max-width:100%;height:auto;max-height:29px;border-radius:4px;justify-self:center}
+.shot-row small {color:var(--red)}
+.shot-number {position:relative}
+.shot-number input {
+  box-sizing:border-box;width:100%;min-height:36px;border-radius:4px;background:var(--light);border:1px solid var(--tan);
+  padding:3px 4px;text-align:center;font:600 16px/1.25 var(--number);appearance:textfield;-moz-appearance:textfield
+}
+.shot-number input::-webkit-inner-spin-button,.shot-number input::-webkit-outer-spin-button {-webkit-appearance:none;margin:0}
+.shot-number input::placeholder {font:400 12px sans-serif;color:var(--muted)}
+.shot-number b {position:absolute;right:5px;top:50%;transform:translateY(-50%);font:400 11px sans-serif;color:var(--muted);pointer-events:none}
+.shot-number input:placeholder-shown+b {display:none}
+.shot-dialog .dialog-actions {position:sticky;bottom:0;margin-top:8px;padding:8px 0;background:var(--paper)}
+.shot-dialog .dialog-actions button {padding-inline:5px}
+@media (max-width:420px) {
+  .shot-dialog #dialogBody {padding:12px 8px}
+  .shot-row {font-size:12px;gap:5px}
+  .shot-picker small {font-size:11px}
+}
+
+/* オシャレスキル */
+.costume-open b {font:600 1em var(--number)}
+.costume-open {color:var(--red)}
+#mobileCostume {min-height:40px;color:var(--paper);font-size:12px;gap:4px;white-space:nowrap;padding-right:10px}
+#mobileCostume::before {content:"";height:20px;width:1px;margin-right:5px;background:var(--tan)}
+#mobileCostume b {color:#ffdb87}
+@media (max-width:465px) {
+  #mobileOverview .mobile-list {display:none}
+  #mobileOverview {justify-content:flex-start}
+  #mobileOverview #mobileClass {flex:1;text-align:left}
+}
+@media (min-width:385px) and (max-width:465px) {
+  main:is([data-current-job=thief],[data-current-job=monk],[data-current-job=fighter]) #mobileOverview .mobile-list {display:inline;font-size:11px}
+  #mobileOverview span {gap:2px}
+}
+#mobileOverview #mobileClass {white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block;font-size:clamp(11px,3.6vw,16px);letter-spacing:0}
+#mobileClass img {vertical-align:middle;margin-right:6px}
+@media (max-width:440px) {
+  #mobileOverview {padding-right:4px}
+  #mobileClass img {width:26px;height:26px}
+  #mobileInherit {gap:3px;padding-right:8px}
+  #mobileCostume {padding-right:8px}
+  #mobileInherit::before,#mobileCostume::before {margin-right:3px}
+  main:is([data-current-job=magicKnight],[data-current-job=guardian],[data-current-job=warlock],[data-current-job^=drag]) #mobileClass img {display:none}
+}
+@media (max-width:375px) {
+  #mobileInherit .icon,#mobileCostume .icon,#mobileClass img {display:none}
+  #mobileOverview #mobileClass {font-size:11px}
+}
+@media (max-height:440px) and (orientation:landscape) {
+  #mobileOverview #mobileClass {font-size:11px}
+  #mobileClass img {display:none}
+}
+.costume-link {width:100%;min-height:40px;border:1px solid var(--tan);background:var(--light);border-radius:5px;font-size:12px;margin-bottom:10px;gap:5px}
+.costume-link strong,.costume-link .icon {color:var(--red)}
+.costume-dialog {width:min(520px,calc(100% - 20px));height:min(92dvh,820px);max-height:95dvh}
+.costume-dialog #dialogBody {display:flex;flex-direction:column;overflow:hidden;padding:12px 17px;line-height:1.5;min-height:0}
+.costume-head {flex:none;padding:0 2px 6px}
+.costume-result {display:grid;grid-template-columns:1fr 14px 1.25fr 1fr;align-items:center;text-align:center;background:var(--tint);border-radius:5px;padding:9px 0}
+.costume-result span {font-size:12px;color:var(--muted)}
+.costume-result span:last-child {border-left:1px solid var(--stroke)}
+.costume-result b {display:block;font:600 23px/1.15 var(--number);color:var(--ink);font-variant-numeric:tabular-nums}
+.costume-result span:last-child b {color:var(--red)}
+.costume-interval,.costume-interval label {display:flex;align-items:center;gap:6px}
+.costume-interval {justify-content:space-between;margin-top:9px;font-size:13px}
+.costume-interval output {font-variant-numeric:tabular-nums;color:var(--muted)}
+.costume-interval output b {font:600 17px var(--number);color:var(--red)}
+.costume-interval select {min-height:34px;max-width:106px}
+.costume-budget {display:flex;justify-content:space-between;align-items:center;font-size:12px}
+.costume-budget button {color:var(--red);gap:2px;min-height:35px}
+.costume-budget [aria-expanded=true] .icon,.costume-card details[open] .icon {transform:rotate(180deg)}
+.costume-track {background:var(--tint);height:4px;border-radius:4px;overflow:hidden}
+.costume-track i {display:block;height:100%;background:var(--orange)}
+.costume-scroll {overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;padding:0 2px 3px}
+#costumeSettings {background:var(--light);font-size:12px;padding:12px;border-radius:5px}
+#costumeSettings>div {display:flex;gap:16px}
+#costumeSettings label {display:grid;flex:1;gap:4px}
+.costume-interval select,#costumeSettings select {color:var(--ink);border:1px solid var(--tan);border-radius:4px;background:var(--paper);font:inherit;font-size:16px;padding:5px}
+#costumeSettings p {margin-top:9px;line-height:1.65}
+.costume-instant {display:flex;align-items:center;gap:6px;font-size:13px;margin-top:3px}
+.costume-instant output,.costume-facts strong {color:var(--red);font-weight:600}
+.costume-clear {margin-left:auto;min-height:34px;color:var(--red);font-size:12px}
+.costume-tools {position:sticky;top:0;background:var(--paper);z-index:1;padding:3px 0 9px}
+.costume-search {display:flex;gap:5px;margin-bottom:6px}
+.costume-search input,.costume-search select {min-width:0;height:35px;border:1px solid var(--tan);border-radius:4px;background:var(--light);color:var(--ink);padding:4px 8px;font:inherit;font-size:16px}
+.costume-search input {flex:1}
+.costume-search input::placeholder {font-size:13px;color:var(--muted)}
+.costume-filters {display:flex;flex-wrap:wrap;gap:4px}
+.costume-filters button {background:var(--light);min-width:2.45em;min-height:34px;border:1px solid var(--stroke);font-size:12px;flex:1 0 auto;border-radius:4px;white-space:nowrap}
+.costume-filters [data-kind="SR"],.costume-filters [data-kind="選択中"] {margin-left:3px}
+.costume-filters [data-kind="SR"],.costume-filters [data-kind="LR"] {font-family:var(--number);font-weight:600}
+.costume-filters [aria-pressed=true] {background:var(--ink);border-color:var(--ink);color:var(--light)}
+.costume-name em {font:600 11px var(--number);color:var(--red);margin-right:5px}
+.costume-list {display:grid;gap:9px}
+.costume-card {background:var(--light);border-radius:6px;border:1px solid var(--stroke)}
+.costume-card:has([aria-pressed=true]) {border-color:var(--red);box-shadow:inset 0 0 0 .5px var(--red)}
+.costume-card button {width:100%;display:grid;grid-template-columns:auto 1fr auto;gap:6px 10px;padding:10px 13px 7px;text-align:left;letter-spacing:0}
+.costume-card button:focus-visible {outline-offset:-2px}
+.costume-pick {display:grid;place-items:center;width:31px;height:31px;color:var(--red);border:1px solid var(--tan);border-radius:50%}
+.costume-pick svg {width:19px;height:19px;stroke-width:2.3}
+.costume-card [aria-pressed=true] .costume-pick {color:var(--light);background:var(--red);border-color:var(--red)}
+.costume-card [aria-pressed=true] .icon-plus,.costume-card [aria-pressed=false] .icon-check {display:none}
+.costume-name {font-size:15px}
+.costume-card small {display:block;font-size:11px;color:var(--muted)}
+.costume-delta {text-align:right}
+.costume-delta b {font:600 18px/1.3 var(--number);color:var(--red)}
+.costume-facts {grid-column:1/-1;display:flex;gap:5px 10px;flex-wrap:wrap;font-size:12px;font-variant-numeric:tabular-nums}
+.costume-facts span {white-space:nowrap}
+.costume-facts em {display:inline-block;background:var(--tint);font:inherit;font-size:11px;border-radius:3px;padding:1px 5px}
+.costume-card details {margin:0 13px;font-size:12px;line-height:1.6}
+.costume-card summary {cursor:pointer;color:var(--muted);border-top:1px solid var(--tint);display:flex;align-items:center;gap:4px;min-height:34px}
+.costume-card summary::-webkit-details-marker {display:none}
+.costume-card summary span {margin-right:auto}
+.costume-card p {margin-bottom:6px}
+.costume-card p:last-child {margin-bottom:11px;color:var(--red)}
+.costume-empty {font-size:13px;text-align:center;color:var(--muted);margin-top:22px}
+@media(max-width:480px) {
+  .costume-dialog #dialogBody {padding:10px 6px}
+  .costume-dialog header {margin:0 15px;padding:10px 0 6px}
+  .costume-dialog h2 {font-size:18px}
+  .costume-card button {gap:6px 8px;padding:9px 10px 6px}
+  .costume-card details {margin-inline:10px}
+  .costume-name {font-size:clamp(12px,3.65vw,15px)}
+  .costume-facts {font-size:clamp(11px,3vw,12px);column-gap:7px}
+}
+@media(max-width:360px) {
+  .costume-interval {font-size:11px;gap:2px;flex-wrap:wrap}
+  .costume-interval label {gap:3px}
+  .costume-filters {gap:3px}
+  .costume-filters button {font-size:11px;letter-spacing:0}
+  .costume-interval select {max-width:98px;padding-inline:2px}
+}
+@media(max-height:530px) {
+  .costume-dialog #dialogBody {display:block;overflow:auto}
+  .costume-scroll {overflow:visible}
 }
 
 </style>
@@ -1189,7 +1400,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.-->
           <span class="metric"><span><span id="skillMetric">シーフDPS</span><i data-icon="info"></i></span><b id="skillDps">0.0</b></span>
           <small id="repeatSkill" hidden></small>
         </button>
-        <label class="condition-setting" id="hpSetting" hidden><input id="lowHp" type="checkbox" role="switch">HP 50%未満</label>
+        <label class="condition-setting" id="hpSetting" hidden><input id="lowHp" type="checkbox" role="switch">HP50%未満（火事場）</label>
         <label class="condition-setting" id="hitSetting" hidden><input id="maxHits" type="checkbox" role="switch">最大ヒット</label>
         <label class="condition-setting" id="stealthSetting" hidden><input id="stealth" type="checkbox" role="switch">隠密時</label>
       </div>
@@ -1201,6 +1412,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.-->
       </div>
       <div class="legend" aria-label="スキルの状態">
         <span class="available">解放可能</span><span class="learned">解放済み</span><span class="locked">未解放</span>
+        <span class="inherit-key"><i data-icon="inherit"></i>継承可</span>
       </div>
     </section>
     <button id="shade" aria-label="ツリーに戻る" tabindex="-1" hidden></button>
@@ -1208,8 +1420,9 @@ OTHER DEALINGS IN THE FONT SOFTWARE.-->
       <div id="content"></div>
     </aside>
     <div class="mobile-bar">
-      <button id="mobileOverview"><span id="mobileClass"></span><span>職業・一覧 <i data-icon="up"></i></span></button>
+      <button id="mobileOverview" aria-label="職業・一覧"><span id="mobileClass"></span><span><span class="mobile-list">職業・一覧</span><i data-icon="up"></i></span></button>
       <button id="mobileInherit" aria-haspopup="dialog"></button>
+      <button id="mobileCostume" aria-haspopup="dialog"></button>
     </div>
   </main>
   <dialog id="modal" aria-labelledby="modalTitle">
@@ -1237,7 +1450,7 @@ const jobPaths = {
 }
 const dragonJobs = ['dragLancer','dragSaber','dragBuster']
 
-// 職業別スキル表の選択継承（ツリーの金丸）。能力マスの自動継承は別に扱う。
+// 職業別スキル表の選択継承（金色の鎖マーク）。能力マスの自動継承は別に扱う。
 const selectable = {
   thief:['shadow','seal','sleep','snare','vital','gale'],
   fighter:['stance','taunt','valor','cleave','shield'],
@@ -1332,12 +1545,232 @@ if (typeof module !== 'undefined') module.exports = Inheritance
 
 </script>
 <script>
+'use strict'
+
+// GENSOwiki「LRオシャレ装備/SRオシャレ装備専用スキル一覧」。装備の持ち替えを前提に1スキル1件。
+// 威力は敵1体への直接攻撃の合計。属性と、ダメージが参照するステータスは別。
+class CostumeSkills {
+  static skills = [
+    { id:'shining', item:'王道の細剣', name:'シャイニングソード', element:'光',
+      power:900, cast:1.8, cooldown:60, mp:40, effect:'60秒間、自分の命中を5%上げる。' },
+    { id:'thrust', item:'ソウルランス', name:'ライトニングスラスト', element:'風',
+      power:944, hits:2, cast:1.8, cooldown:60, mp:65 },
+    { id:'purge', item:'竜口銃', name:'パージカッター', element:'物理',
+      power:944, hits:2, cast:2, cooldown:60, mp:65 },
+    { id:'headshot', item:'ハイビームライフル', name:'ヘッドショット', element:'火',
+      power:990, cast:2, cooldown:60, mp:70 },
+    { id:'rebellion', item:'反逆の証', name:'破壊の剣撃', element:'物理',
+      power:1050, hits:2, cast:1.8, cooldown:60, mp:65 },
+    { id:'shadowless', item:'救国兵団の長剣', name:'無影剣', element:'物理',
+      power:750, hits:5, cast:0, cooldown:60, mp:50, effect:'命中時、低確率でバーストゲージが大きく増える。' },
+    { id:'cursed', item:'契約剣・黒之王', name:'カースドスラッシュ', element:'魔',
+      power:1000, magicPower:500, hits:2, cast:1.8, cooldown:60, mp:40, effect:'60秒間、自分の速さを5%上げる。' },
+    { id:'dark', item:'宵闇の杖', name:'暗黒の滴（しずく）', element:'闇',
+      power:1400, magical:true, delayed:90, delayedHits:6, tick:10, cast:3.5, cooldown:60, mp:75 },
+    { id:'water', item:'虜', name:'災厄の水流', element:'水',
+      power:1400, magical:true, delayed:90, delayedHits:6, tick:10, cast:3.5, cooldown:60, mp:75 },
+    { id:'freeze', item:'戦術兵器・絶', name:'フリーズランス', element:'水',
+      power:1400, magical:true, cast:4.5, cooldown:120, mp:80, effect:'最大4体を攻撃。60秒間、相手の速さを5%下げる。' },
+    { id:'firefly', item:'華蝶扇『緋風』', name:'神閃夜光蟲', element:'闇',
+      power:1500, hits:5, maxHits:true, magical:true, cast:4.5, cooldown:120, mp:80,
+      effect:'範囲内に最大5撃。20秒間、防御力を20%下げる。自動攻撃中はバーストゲージが増加。' },
+
+    // LR 右手
+    { id:'gungnir', rarity:'LR', item:'グングニル', name:'グングニール', element:'物理',
+      power:1500, hits:3, cast:2, cooldown:60, mp:60, effect:'相手の攻撃を120秒間10%下げる。' },
+    { id:'flame', rarity:'LR', item:'レーヴァテイン', name:'終末の炎', element:'火',
+      power:1500, hits:2, delayed:1800, delayedHits:12, tick:8, cast:2, cooldown:60, mp:65 },
+    { id:'hammer', rarity:'LR', item:'トールハンマー', name:'破砕の雷', element:'風',
+      power:1200, cast:3, cooldown:100, mp:70, effect:'最大6体。麻痺が10秒間続く。' },
+    { id:'nine', rarity:'LR', item:'ヴァルキリーブレイド', name:'ナインズハート', element:'光',
+      power:1998, hits:3, magical:true, cast:4, cooldown:60, mp:80, effect:'相手の精神・知力を120秒間10%下げる。' },
+    { id:'fairy', rarity:'LR', item:'妖精神のハルバード', name:'妖精の悪戯', element:'物理',
+      power:1500, hits:5, cast:2, cooldown:60, mp:55, effect:'自分の防御＋10%、回避値＋200%（120秒）。' },
+    { id:'horn', rarity:'LR', item:'未来書', name:'ギャラルホルン', element:'魔',
+      power:2075, magical:true, delayed:960, delayedHits:12, tick:8, cast:5, cooldown:120, mp:100,
+      effect:'最大8体。相手の攻撃・防御を96秒間10%下げる。' },
+    { id:'death', rarity:'LR', item:'黄泉神の大鎌', name:'死への誘い', element:'闇',
+      power:2000, magical:true, cast:2, cooldown:60, mp:60, effect:'与ダメージの3%分のHPを吸収。' },
+    { id:'trick', rarity:'LR', item:'狡知神の蛇杖', name:'トリックオアデリート', element:'魔',
+      power:2000, magical:true, cast:4, cooldown:60, mp:80,
+      effect:'確率で自己強化（腕力・知力・器用・精神・魔法攻撃＋10%、攻撃＋1000、120秒）や回復（300）が発動。' },
+    { id:'thunder', rarity:'LR', item:'雷霆', name:'雷霆', element:'風',
+      power:2025, magical:true, cast:5, cooldown:120, mp:90, effect:'最大8体。味方の麻痺耐性＋100（120秒）。' },
+    { id:'creation', rarity:'LR', item:'原初の大鎌', name:'天地創造', element:'土',
+      power:2000, magical:true, cast:5, cooldown:120, mp:95, effect:'最大10体。相手の器用・速さを120秒間10%下げる。' },
+    { id:'bident', rarity:'LR', item:'バイデント・凶', name:'黒竜冥界破', element:'闇',
+      power:1500, cast:2, cooldown:60, mp:60,
+      effect:'相手の攻撃・知力を10%吸収。自分の腕力・知力・魔法威力＋10%、攻撃＋1000（120秒）。' },
+    { id:'tidal', rarity:'LR', item:'海王神の三叉槍', name:'タイダルスプラッシュ', element:'水',
+      power:2100, magical:true, cast:5, cooldown:120, mp:100, effect:'最大8体。自分のHPも回復（100）。' },
+    { id:'sun', rarity:'LR', item:'雅楽賛歌', name:'サンバースト', element:'火',
+      power:2200, magical:true, cast:4, cooldown:60, mp:80 },
+    { id:'impact', rarity:'LR', item:'一槍千勝', name:'ラストインパクト', element:'物理',
+      power:1200, cast:2.5, cooldown:120, mp:70, effect:'最大6体。自分の速さ＋10%、クリティカル率＋100（120秒）。' },
+    { id:'moon', rarity:'LR', item:'月影絶手', name:'ムーンライトシュート', element:'魔',
+      power:1520, hits:4, cast:2, cooldown:60, mp:50, effect:'自分の器用＋10%、攻撃速度＋100（120秒）。' },
+
+    // SR セット
+    { id:'dragon', slot:'セット', item:'竜騎士', name:'ドラゴンスラッシュ', element:'風',
+      power:944, hits:2, cast:1.8, cooldown:60, mp:40 },
+    { id:'blaze', slot:'セット', item:'魔術師', name:'ブレイズストーム', element:'火',
+      power:1500, magical:true, cast:3.5, cooldown:120, mp:75, effect:'最大5体を攻撃。' },
+    { id:'iron', slot:'セット', item:'格闘家', name:'アイアンフィスト', element:'物理',
+      power:990, hits:5, cast:1.8, cooldown:60, mp:40 },
+    { id:'rip', slot:'セット', item:'バーサーカー', name:'切り裂き王', element:'土',
+      power:944, hits:2, cast:1.8, cooldown:120, mp:75, effect:'周囲の敵を攻撃。' },
+    { id:'soul', slot:'セット', item:'銃士', name:'ソウルシュート', element:'魔',
+      power:990, cast:2, cooldown:60, mp:40 },
+    { id:'blizzard', slot:'セット', item:'アーチャー', name:'ブリザードアロー', element:'水',
+      power:945, hits:3, cast:3, cooldown:120, mp:80, effect:'最大7体を攻撃。' },
+
+    // 回復・補助は効果を確認して保存できる。直接攻撃の時間配分には含めない。
+    { id:'gram', rarity:'LR', item:'グラム', name:'ドラゴンスレイヤー', cast:2, cooldown:120, mp:50,
+      effect:'自分の攻撃・防御＋20%、攻撃速度＋150、攻撃＋1000（120秒）。' },
+    { id:'fate', rarity:'LR', item:'ユグドラシル', name:'運命の歯車', cast:3, cooldown:120, mp:100,
+      effect:'自分と味方のHP・状態異常を全回復し、戦闘不能の味方を蘇生。' },
+    { id:'lady', rarity:'LR', item:'結の錫杖', name:'貴婦人の祝福', cast:2, cooldown:120, mp:180,
+      effect:'味方に一度だけ復活する効果を付与。8秒ごとにHP80・MP40を15回回復。' },
+    { id:'earth', rarity:'LR', item:'豊穣の息吹', name:'豊穣なる大地', cast:2, cooldown:120, mp:75,
+      effect:'HP回復（300）と、防御・精神＋10%、土・風耐性＋100（120秒）。' },
+    { id:'beauty', rarity:'LR', item:'優雅愛槍', name:'美の降臨', cast:2, cooldown:120, mp:65,
+      effect:'味方の毒・麻痺・沈黙・睡眠・移動不可・鈍足耐性＋150、ガード値＋50。物理・ガードのカウンターを付与（60秒）。' },
+    { id:'baton', item:'ダンシングバトン', name:'緋恋の舞', cast:3, cooldown:120, mp:120,
+      effect:'味方の攻撃速度＋100（60秒）。10秒ごとにMP45を6回回復。' },
+    { id:'glory', item:'騎士道の剣', name:'騎士の栄光', cast:2, cooldown:120, mp:60,
+      effect:'挑発（15）。味方の防御＋5%（60秒）、10秒ごとにHP110を6回回復。' },
+    { id:'signal', item:'魔道マスケット', name:'進撃の号砲', cast:3, cooldown:120, mp:60,
+      effect:'味方の腕力・知力・魔法威力＋5%、攻撃＋500（180秒）。10秒ごとにHP20を18回回復。' },
+    { id:'seal', item:'神罰の剣', name:'守護の聖印', cast:3, cooldown:120, mp:120,
+      effect:'味方の闇耐性＋50（180秒）。10秒ごとにMP15を18回回復。' },
+    { id:'wind', item:'マイナー軍のエネルギー銃', name:'風属性弾装填', cast:3, cooldown:180, mp:60,
+      effect:'自分の通常攻撃に風属性を付与（60秒）。' },
+    { id:'spring', item:'芽吹きの杖', name:'春の訪れ', cast:3, cooldown:120, mp:120,
+      effect:'味方の風耐性＋50（180秒）。10秒ごとにMP15を18回回復。' },
+    { id:'dance', slot:'頭', item:'商人の笠帽子', name:'闘舞の陣', cast:3, cooldown:120, mp:60,
+      effect:'味方の腕力・知力＋5%（120秒）。' },
+    { id:'boost', slot:'頭', item:'マイナー軍のマスク', name:'魔力ブースト', cast:0, cooldown:60, mp:50,
+      effect:'15秒以内に次のスキルを使うと、その魔法威力が30%上昇。1回で解除。' },
+    { id:'donpen', slot:'肩', item:'METAドンペン', name:'情熱応援', cast:3, cooldown:120, mp:60,
+      effect:'味方の速さ・器用＋10%（120秒）。' },
+    { id:'heal', slot:'セット', item:'僧侶', name:'ヒーリングシャイン', cast:2, cooldown:60, mp:60,
+      effect:'味方全員のHPを回復（25）。' },
+    { id:'blessing', slot:'セット', item:'ダンサー', name:'祝福の舞踊', cast:3, cooldown:120, mp:60,
+      effect:'味方の攻撃＋500。10秒ごとにHP36を18回回復。' },
+    { id:'holy', slot:'セット', item:'聖騎士', name:'ホーリーレイ', cast:3, cooldown:120, mp:30,
+      effect:'10秒ごとに18回、味方の闇耐性＋50と防御＋1500を付与。' },
+    { id:'darkKnight', slot:'セット', item:'闇騎士', name:'黒魔の支配', cast:3, cooldown:60, mp:40,
+      effect:'相手の光耐性を100、攻撃を5%下げる（60秒）。' }
+  ].map(n => ({max:1, rarity:'SR', slot:'右手', effect:'', ...n,
+    type:!n.power ? '補助' : n.magical ? '魔法' : n.magicPower ? '複合' : '物理'}))
+
+  // 詠唱ありの攻撃に使う時間の仮定。
+  static defaultTime = 1
+  static defaultInterval = 10
+  static intervals = Array.from({length:61}, (_, i) => i) // 0 は共通の回数制限なし
+  static actionTimes = Array.from({length:16}, (_, i) => (5 + i) / 10)
+  static swapTimes = [0, 0.5, 1, 1.5, 2, 3]
+
+  static valid({costumes = [], actionTime = this.defaultTime, swapTime = this.defaultTime,
+    costumeInterval = this.defaultInterval}) {
+    return this.intervals.includes(costumeInterval) && this.actionTimes.includes(actionTime) && this.swapTimes.includes(swapTime) &&
+      Array.isArray(costumes) && costumes.length <= this.skills.length &&
+      new Set(costumes).size === costumes.length && costumes.every(id => this.skills.some(n => n.id === id))
+  }
+
+  // 長期平均の1秒を配分する。職業・継承で実際に採用した再使用待ちのある技を優先。
+  // 連発魔法がある場合は、同じ時間で撃てた分を差し引いた純増だけを集計する。
+  static rotation(Tree, report, build) {
+    const { costumes = [], actionTime = this.defaultTime, swapTime = this.defaultTime } = build
+    const interval = build.costumeInterval ?? this.defaultInterval
+    const rateLimit = interval ? 1 / interval : Infinity
+    const reserved = report.skills.reduce((sum, r) => {
+      if (!r.contribution || r.repeatable) return sum
+      return sum + Math.max(r.cast, actionTime) / (r.useInterval ?? r.interval)
+    }, 0)
+    const available = Math.max(0, 1 - reserved)
+    const repeatDps = report.bestCast?.value ?? 0
+    const rows = this.skills.filter(n => costumes.includes(n.id)).map(node => {
+      const d = Tree.details(node, 1, false, false, false, build)
+      const value = Tree.perSecond(d, report.factor, report.magicFactor)
+      const row = {node, instant:d.instant, duration:0, interval:d.interval, value, net:0, rate:0, contribution:0}
+      if (!d.power) return row
+      // 無詠唱攻撃は自身の再使用だけを待つ。連発を止めず、持ち替えも共通枠も消費しない。
+      if (d.instant) return {...row, net:value * d.cooldown, rate:1 / d.cooldown, contribution:value}
+      const duration = Math.max(d.cast, actionTime) + swapTime
+      return {...row, duration, net:value * d.interval - repeatDps * duration}
+    })
+    const casts = rows.filter(r => r.duration > 0)
+    const rates = this.allocate(casts, available, rateLimit)
+    const instantGain = rows.reduce((sum,r) => sum + (r.instant ? r.contribution : 0), 0)
+    let used = 0, rate = 0, gain = instantGain
+    casts.forEach((r, i) => {
+      r.rate = rates[i]
+      r.contribution = r.rate * r.net
+      used += r.rate * r.duration
+      rate += r.rate
+      gain += r.contribution
+    })
+    return { rows, available, used, rate, rateLimit, instantGain, gain }
+  }
+
+  // 詠唱ありの攻撃だけで使用時間と使用回数を共有。各装備は詠唱＋再使用の間隔を守る。
+  // まず時間だけを制約に、1秒あたりの純増が大きい順に配分する。
+  static allocate(rows, available, rateLimit) {
+    function plan(penalty) {
+      const order = rows.map((r,i) => ({i, score:(r.net - penalty) / r.duration}))
+        .sort((a,b) => b.score - a.score)
+      const rates = Array(rows.length).fill(0)
+      let time = available, rate = 0
+      for (const {i,score} of order) {
+        if (time <= 0 || score <= 0) break
+        const {duration,interval} = rows[i]
+        rates[i] = Math.min(time / duration, 1 / interval)
+        time -= rates[i] * duration
+        rate += rates[i]
+      }
+      return {rates,rate}
+    }
+
+    let over = plan(0)
+    if (over.rate <= rateLimit) return over.rates
+
+    // 回数が足りないときは、1回ごとの仮のコストを上げて高威力の技を優先。
+    // 上限をまたぐ2通りの配分を混ぜて、時間内で使える回数をちょうど満たす。
+    let low = 0, high = Math.max(...rows.map(r => r.net))
+    let under = plan(high)
+    for (let step = 0; step < 48; step++) {
+      const mid = (low + high) / 2
+      const next = plan(mid)
+      if (next.rate > rateLimit) {
+        low = mid
+        over = next
+      } else {
+        high = mid
+        under = next
+      }
+    }
+    const weight = (rateLimit - under.rate) / (over.rate - under.rate)
+    return under.rates.map((v,i) => v + weight * (over.rates[i] - v))
+  }
+}
+
+if (typeof module !== 'undefined') module.exports = CostumeSkills
+
+</script>
+<script>
 // UIから独立した、職業ごとの振り分けルール。起点は0 SPで常に有効。
 class SkillTree {
+  static gear = typeof module !== 'undefined' ? require('./costume.js') : CostumeSkills
+
   constructor(job, inheritance = null) {
     this.inheritance = inheritance
     this.base = inheritance?.paths(job.id)[0]
     this.links = []
+    this.costumes = []
+    this.actionTime = SkillTree.gear.defaultTime
+    this.swapTime = SkillTree.gear.defaultTime
+    this.costumeInterval = SkillTree.gear.defaultInterval
     inheritance?.trees.set(job.id, this)
     this.job = job
     this.nodes = job.nodes
@@ -1352,6 +1785,7 @@ class SkillTree {
     this.castSpeed = 100
     this.cooldownSpeed = 100
     this.attackSpeed = null // 未入力はスキルのみ。攻撃速度0は5秒に1回。
+    this.damageStats = {}
     this.stances = this.nodes.filter(n => n.stance)
     this.stance = null
     this.waitForCast = false
@@ -1365,7 +1799,7 @@ class SkillTree {
     // 継承した属性盾は、最後にセットしたものを優先。外すと直前の盾に戻る。
     return this.equipped.filter(n => n.stance).at(-1)
   }
-  get hasBuild() { return this.spent > 0 || this.equipped.length > 0 }
+  get hasBuild() { return this.spent > 0 || this.equipped.length > 0 || this.costumes.length > 0 }
   get canStealth() { return !!this.job.stealthCondition || this.equipped.some(n => n.ambush) }
   shareable(node) { return !!this.inheritance?.skills.has(this.job.id + ':' + node.id) }
 
@@ -1475,10 +1909,15 @@ class SkillTree {
   // 職業に対応する試算条件だけを保存し、旧版の保存データもそのまま読み込む。
   withCondition(levels, changed) {
     const build = { levels }
+    if (this.costumeInterval !== SkillTree.gear.defaultInterval) build.costumeInterval = this.costumeInterval
+    if (this.costumes.length) build.costumes = [...this.costumes]
+    if (this.actionTime !== SkillTree.gear.defaultTime) build.actionTime = this.actionTime
+    if (this.swapTime !== SkillTree.gear.defaultTime) build.swapTime = this.swapTime
     // 等倍のときは旧形式のまま。保存スロットごとに個別の速度を保持する。
     if (this.castSpeed !== 100) build.castSpeed = this.castSpeed
     if (this.cooldownSpeed !== 100) build.cooldownSpeed = this.cooldownSpeed
     if (this.attackSpeed !== null) build.attackSpeed = this.attackSpeed
+    if (Object.keys(this.damageStats).length) build.damageStats = { ...this.damageStats }
     if (this.inheritance) {
       build.base = this.base
       build.links = this.equipped.map(n => n.id)
@@ -1517,7 +1956,7 @@ class SkillTree {
   setSpeeds(castSpeed, cooldownSpeed, checkpoint = null) {
     if (castSpeed === this.castSpeed && cooldownSpeed === this.cooldownSpeed) return false
     if (castSpeed == null || cooldownSpeed == null) return false
-    return this.applySpeeds({ ...this.snapshot(), castSpeed, cooldownSpeed }, checkpoint)
+    return this.applyInput({ ...this.snapshot(), castSpeed, cooldownSpeed }, checkpoint)
   }
 
   setAttackSpeed(attackSpeed, checkpoint = null) {
@@ -1525,17 +1964,54 @@ class SkillTree {
     const build = this.snapshot()
     if (attackSpeed === null) delete build.attackSpeed
     else build.attackSpeed = attackSpeed
-    return this.applySpeeds(build, checkpoint)
+    return this.applyInput(build, checkpoint)
   }
 
-  applySpeeds(build, checkpoint) {
+  static magicDivisor = 25.5
+  // 通常ダメージに上乗せする割合（%）。下限30%とゲーム内の最大値の中点で近似する。
+  static expectedCritBonusPercent(max) {
+    return max == null ? null : (30 + max) / 2
+  }
+
+  static damageLabels = {
+    attack:'攻撃力', magicAttack:'魔法攻撃力', intellect:'知力', physicalCrit:'MAX物理クリ倍率', magicCrit:'MAX魔法クリ倍率'
+  }
+
+  // 空欄は現在の値を残し、速度と攻撃ステータスを1回で取り消せるようにする。
+  importStats(values) {
+    const build = this.snapshot()
+    let changed = false
+    for (const [key, value] of Object.entries(values)) {
+      if (Object.hasOwn(SkillTree.damageLabels, key)) {
+        if (this.damageStats[key] === value) continue
+        build.damageStats ??= {}
+        build.damageStats[key] = value
+      } else if (['castSpeed','cooldownSpeed','attackSpeed'].includes(key)) {
+        if (this[key] === value) continue
+        build[key] = value
+      } else return false
+      changed = true
+    }
+    return !changed || this.apply(build)
+  }
+
+  setDamageStat(key, value, checkpoint = null) {
+    if (!Object.hasOwn(SkillTree.damageLabels, key) || (this.damageStats[key] ?? null) === value) return false
+    const damageStats = { ...this.damageStats }
+    if (value === null) delete damageStats[key]
+    else damageStats[key] = value
+    return this.applyInput({ ...this.snapshot(), damageStats }, checkpoint)
+  }
+
+  applyInput(build, checkpoint) {
     // 1つの入力欄を編集中は、1文字ずつ再計算しても取り消しは1回。
     const merge = checkpoint && this.history.at(-1) === checkpoint
     if (!this.apply(build)) return false
     if (merge) {
       this.history.pop()
       if (this.castSpeed === (checkpoint.castSpeed ?? 100) && this.cooldownSpeed === (checkpoint.cooldownSpeed ?? 100)
-        && this.attackSpeed === (checkpoint.attackSpeed ?? null)) this.history.pop()
+        && this.attackSpeed === (checkpoint.attackSpeed ?? null)
+        && Object.keys(SkillTree.damageLabels).every(key => this.damageStats[key] === checkpoint.damageStats?.[key])) this.history.pop()
     }
     return true
   }
@@ -1559,10 +2035,19 @@ class SkillTree {
     // 旧形式に含まれるSP上限は無視し、解放経路と個別レベルだけを検証する。
     const levels = build?.levels
     if (!levels || typeof levels !== 'object' || Array.isArray(levels)) return false
+    if (!SkillTree.gear.valid(build)) return false
     if (this.inheritance && !this.inheritance.valid(this, build)) return false
     if (build.castSpeed !== undefined && (!Number.isSafeInteger(build.castSpeed) || build.castSpeed <= 50)) return false
     if (build.cooldownSpeed !== undefined && (!Number.isSafeInteger(build.cooldownSpeed) || build.cooldownSpeed <= 0)) return false
     if (build.attackSpeed !== undefined && (!Number.isSafeInteger(build.attackSpeed) || build.attackSpeed < 0)) return false
+    if (build.damageStats !== undefined) {
+      const stats = build.damageStats
+      if (!stats || typeof stats !== 'object' || Array.isArray(stats)) return false
+      for (const [key, value] of Object.entries(stats)) {
+        if (!Object.hasOwn(SkillTree.damageLabels, key) || !Number.isFinite(value) || value > Number.MAX_SAFE_INTEGER) return false
+        if (key.endsWith('Crit') ? value < 0.01 : value < 0 || !Number.isInteger(value)) return false
+      }
+    }
     if (build.critSpeed !== undefined && (!Number.isSafeInteger(build.critSpeed) || build.critSpeed < 0)) return false
     if (build.stealth !== undefined && typeof build.stealth !== 'boolean') return false
     if (build.stance != null && !this.stanceChoices(levels).some(n => n.id === build.stance)) return false
@@ -1592,6 +2077,11 @@ class SkillTree {
     this.castSpeed = build.castSpeed ?? 100
     this.cooldownSpeed = build.cooldownSpeed ?? 100
     this.attackSpeed = build.attackSpeed ?? null
+    this.costumes = [...(build.costumes || [])]
+    this.actionTime = build.actionTime ?? SkillTree.gear.defaultTime
+    this.swapTime = build.swapTime ?? SkillTree.gear.defaultTime
+    this.costumeInterval = build.costumeInterval ?? SkillTree.gear.defaultInterval
+    this.damageStats = { ...build.damageStats }
     this.critSpeed = this.job.speedCondition ? build.critSpeed || 0 : 0
     this.stance = this.activeStance(build.levels, build.stance)
     this.includeCasts = !!this.job.optionalCasts && !!build.includeCasts
@@ -1602,12 +2092,16 @@ class SkillTree {
 
   undo() {
     const previous = this.history.pop()
-    if (previous) Object.assign(this, {castSpeed:100, cooldownSpeed:100, attackSpeed:null}, previous)
+    if (previous) Object.assign(this, {
+      castSpeed:100, cooldownSpeed:100, attackSpeed:null, damageStats:{}, costumes:[],
+      actionTime:SkillTree.gear.defaultTime, swapTime:SkillTree.gear.defaultTime, costumeInterval:SkillTree.gear.defaultInterval
+    }, previous)
   }
 
   reset() {
     if (this.hasBuild) {
       const empty = this.withCondition({})
+      delete empty.costumes
       if (this.inheritance) empty.links = []
       this.apply(empty)
     }
@@ -1643,8 +2137,37 @@ class SkillTree {
   dps(levels = this.levels, lowHp = this.lowHp, maxHits = this.maxHits, waitForCast = this.waitForCast, stealth = this.stealth, critSpeed = this.critSpeed) {
     return this.dpsForBuild({levels, base:this.base, links:this.links, lowHp, maxHits, waitForCast, stealth,
       critSpeed, stance:this.stance, includeCasts:this.includeCasts, castSpeed:this.castSpeed, cooldownSpeed:this.cooldownSpeed,
-      attackSpeed:this.attackSpeed})
+      attackSpeed:this.attackSpeed, costumes:this.costumes, actionTime:this.actionTime, swapTime:this.swapTime,
+      costumeInterval:this.costumeInterval})
   }
+
+  // 詳細ステータスの最終値から1回の発動分を試算。参考DPSの補正は重ねない。
+  // power・magicPower・delayed は全段合計。単発も合計も表示時だけ丸める。
+  damage(detail) {
+    const { power = 0, magicPower = 0, delayed = 0 } = detail
+    if (!power && !delayed) return null
+    if (detail.defenseBased || detail.defensePower) return { unsupported:true }
+    const { attack, magicAttack, intellect, physicalCrit, magicCrit } = this.damageStats
+    const physical = power - magicPower
+    const magic = magicPower + delayed
+    const hits = (delayed ? detail.delayedHits : detail.hits) || 1
+    const missing = []
+    if (physical && attack == null) missing.push('攻撃力')
+    if (magic && magicAttack == null) missing.push('魔法攻撃力')
+    if (magic && intellect == null) missing.push('知力')
+    if (missing.length) return { hits, missing }
+    const physicalDamage = physical ? attack * physical / 1000 : 0
+    // 魔法は実測に合わせて25.5で補正。威力50はシート上の0.5に対応する。
+    const magicDamage = magic ? ((intellect + 250) * 5 + magicAttack + 250) * magic / (100 * SkillTree.magicDivisor) : 0
+    const normal = physicalDamage + magicDamage
+    const physicalBonus = physical ? SkillTree.expectedCritBonusPercent(physicalCrit) : 0
+    const magicBonus = magic ? SkillTree.expectedCritBonusPercent(magicCrit) : 0
+    const critical = physicalBonus == null || magicBonus == null ? null :
+      normal + (physicalDamage * physicalBonus + magicDamage * magicBonus) / 100
+    return { hits, normal, critical }
+  }
+
+  normalAttack() { return this.damage({ power:100, hits:1 }) }
 
   // 花火亭の比較動画とDPS2!B60:C63。区間内は秒数を直線で補間する。
   static attackInterval(speed) {
@@ -1666,7 +2189,9 @@ class SkillTree {
     const attackInterval = build.attackSpeed == null ? null : SkillTree.attackInterval(build.attackSpeed)
     const normalFactor = report.factor * (1 + (this.job.normalAttackBonus?.(build.levels) ?? 0) / 100)
     const normalDps = attackInterval === null ? 0 : 100 * normalFactor / attackInterval
-    return { ...report, attackInterval, normalFactor, normalDps, combinedDps:report.skillTotal + normalDps }
+    const costume = SkillTree.gear.rotation(SkillTree, report, build)
+    const baseDps = report.skillTotal + normalDps
+    return { ...report, attackInterval, normalFactor, normalDps, costume, baseDps, combinedDps:baseDps + costume.gain }
   }
 
   // 保存スロットの試算にも、その構成で選んだ条件だけを使う。
@@ -1692,7 +2217,7 @@ class SkillTree {
       if (!level || !n.power) continue
       const d = SkillTree.details(n, level, lowHp, maxHits, stealth, {castSpeed, cooldownSpeed})
       const base = d.baseInterval ? d.power / d.baseInterval : 0
-      skills.push({ node:n, name:d.name, level, power:d.power, hits:d.hits, magicPower:d.magicPower,
+      skills.push({ node:n, name:d.name, level, power:d.power, hits:d.hits, magicPower:d.magicPower, followUp:d.followUp,
         baseCast:d.baseCast, cast:d.cast, cooldown:d.cooldown, interval:d.interval,
         repeatable:d.repeatable, instant:d.instant, defenseBased:d.defenseBased, base,
         sharedGun:!!n.sharedGun && level < n.max,
@@ -1792,14 +2317,24 @@ class SkillTree {
     const at = v => Array.isArray(v) ? v[index] : v
     const effect = final && node.finalEffect ? node.finalEffect : node.effect
     const type = final && node.finalType ? node.finalType : node.type
-    const followUp = final && lowHp && node.lowHpPower
+    const lowHpPower = final && lowHp && node.lowHpPower
     const extra = maxHits && at(node.extra)
-    const basePower = followUp || extra?.power || at(node.power)
-    const baseHits = followUp ? node.lowHpHits || 2 : extra?.hits || at(node.hits) || 1
-    const bonusHits = stealth && node.ambush ? 1 :
-      final && stealth && node.stealthHits ? node.stealthHits[maxHits ? 1 : 0] : 0
-    const hits = baseHits + bonusHits
-    const power = bonusHits ? basePower / baseHits * hits : basePower
+    const basePower = lowHpPower || extra?.power || at(node.power)
+    const baseHits = lowHpPower ? node.lowHpHits : extra?.hits || at(node.hits) || 1
+    const bonusHits = final && stealth && node.stealthHits ? node.stealthHits[maxHits ? 1 : 0] : 0
+    // モンクの追加段は本体と同威力。隠密や火事場の固定追撃は独立した物理攻撃。
+    const ambush = (final && node.finalAmbush) || node.ambush
+    const groups = ambush || (final && node.lowHpExtra)
+    const followUp = groups ? {
+      active:ambush ? stealth : lowHp,
+      hits:groups.reduce((sum, g) => sum + g.hits, 0),
+      power:groups.reduce((sum, g) => sum + g.perHit * g.hits, 0)
+    } : null
+    const hits = baseHits + bonusHits + (followUp?.active ? followUp.hits : 0)
+    const mainPower = bonusHits ? basePower / baseHits * (baseHits + bonusHits) : basePower
+    const power = followUp?.active ? mainPower + followUp.power : mainPower
+    // 影斬りの毒は確率発動のため、直接攻撃とは別に全回発生時の参考値を出す。
+    const poison = at(node.poison)
     const baseCast = type === 'パッシブ' ? 0 : at(node.cast) || 0
     const baseCooldown = at(node.cooldown) || 0
     const cast = SkillTree.castSeconds(baseCast, castSpeed)
@@ -1809,15 +2344,18 @@ class SkillTree {
     const interval = cast + cooldown
     return {
       name: final && node.finalName ? node.finalName : node.name,
-      type, level, power, magicPower:node.magical ? power : at(node.magicPower) || 0,
+      type, level, power, magicPower:node.magical ? mainPower : at(node.magicPower) || 0, followUp,
+      poison:poison && { ...poison, power:poison.perHit * poison.hits, magicPower:poison.perHit * poison.hits },
       hits, mp: at(node.mp), hpCost:at(node.hpCost), defensePower:at(node.defensePower) || 0, defenseBased:final && !!node.finalDefense,
       threat:at(node.threat), counterPower:at(node.counterPower),
       recovery: at(node.recovery), recoveryTicks: at(node.recoveryTicks) || 1,
-      baseCast, baseCooldown, baseInterval, cast, strength: at(node.strength), cooldown, interval, delayed:at(node.delayed),
+      baseCast, baseCooldown, baseInterval, cast, strength: at(node.strength), cooldown, interval, delayed:at(node.delayed), delayedHits:at(node.delayedHits) || 1,
       repeatable:power > 0 && cast > 0 && cooldown === 0,
       instant:power > 0 && cast === 0 && cooldown > 0,
       dps: power && interval ? (power / interval).toFixed(1) : null,
       effect: (typeof effect === 'function' ? effect(index) : effect) +
+        (ambush ? '隠密時は闇属性の物理追撃（推定威力' +
+          ambush.map(g => g.perHit + '×' + g.hits).join('＋') + '）が入ります。' : '') +
         (node.stealthDrain ? '隠密時は与えたダメージの' + node.stealthDrain + '%分のHPを追加で回復します。' : ''),
       extraRecovery:stealth && node.stealthDrain ? node.stealthDrain : 0
     }
@@ -2041,7 +2579,7 @@ const fighter = (() => {
     { id:'creed', parent:'root', x:356, y:349, icon:1, ...buff, ...passiveType,
       name:'戦士の心得', finalName:'戦士の誇り', cooldown:0, mp:[7,9,13,17,0], strength:[1,1,2,2,0],
       effect:i => '10分間、自分の腕力・体力・器用・速さがそれぞれ+' + creed[i] + (i === 3 ? '、さらに各+5%' : '') + '。',
-      finalEffect:'腕力・体力・器用・速さが常に10%上がります。HPが50%未満なら攻撃力も10%上がります。',
+      finalEffect:'腕力・体力・器用・速さが常に10%上がります。HPが50%未満（火事場）なら攻撃力も10%上がります。',
       statBonus:(i,low) => i === 4 ? {percent:{ ...four(10), ...(low ? {攻撃力:10} : {}) }} :
         {duration:tenMinutes, flat:four(creed[i]), percent:i === 3 ? four(5) : {}},
       dpsBonus:.10, dpsRequiresLowHp:true },
@@ -2050,7 +2588,7 @@ const fighter = (() => {
     { id:'taunt', parent:'slash', x:753, y:261, icon:2, name:'挑発', finalName:'不屈の挑発',
       type:'挑発', cast:0, cooldown:[8,10,12,9,8], mp:[0,6,11,11,17],
       effect:i => '挑発値' + [5,12,20,20][i] + 'で敵を引きつけます。攻撃力が高いほど効果が増し、自動攻撃中はバーストゲージも少し増えます。',
-      finalEffect:'遠方にも届く挑発値20の挑発。攻撃力に応じて効果が増し、自動攻撃中はバーストゲージが増えます。HP50%未満で使うと30秒間、攻撃力+200、防御力+800。',
+      finalEffect:'遠方にも届く挑発値20の挑発。攻撃力に応じて効果が増し、自動攻撃中はバーストゲージが増えます。HP50%未満（火事場）で使うと30秒間、攻撃力+200、防御力+800。',
       statBonus:(i,low) => i === 4 && low ? {duration:'30秒',flat:{攻撃力:200,防御力:800}} : null },
     stat('inheritAttack', 'taunt', 596, 159, '攻撃力', true),
     { id:'ki', parent:'taunt', x:765, y:110, icon:3, ...attack,
@@ -2062,9 +2600,9 @@ const fighter = (() => {
     // スラッシュから右へ
     stat('attackMiddle', 'slash', 645, 550, '攻撃力'),
     { id:'strike', parent:'attackMiddle', x:756, y:464, icon:4, ...attack, name:'破気撃', finalName:'血獄撃',
-      power:[130,160,160,190,200], lowHpPower:600, cooldown:[7,7,5.5,5.5,7], mp:[9,11,11,13,15],
+      power:[130,160,160,190,200], lowHpExtra:[{perHit:400,hits:1}], cooldown:[7,7,5.5,5.5,7], mp:[9,11,11,13,15],
       effect:'気を集中して魔属性の一撃を放ちます。',
-      finalEffect:'威力200の魔属性攻撃。HPが50%未満なら威力400の追撃が発生し、合計威力が600になります。' },
+      finalEffect:'威力200の魔属性攻撃。HPが50%未満（火事場）なら威力400の追撃が発生し、合計威力が600になります。' },
     stat('attackRight', 'strike', 903, 355, '攻撃力'),
     { id:'cleave', parent:'attackRight', x:905, y:220, icon:5, ...attack, name:'なぎ払い', finalName:'渾身薙ぎ',
       power:[150,190,230,270,290], cooldown:[8,8,8,8,9], mp:[10,12,14,16,20],
@@ -2108,7 +2646,7 @@ const fighter = (() => {
     { id:'shield', parent:'stance', x:228, y:604, icon:11, ...buff, name:'シールドガード', finalName:'アダマントガード',
       cast:0, cooldown:30, mp:[5,6,7,8,9], strength:[1,1,2,2,2],
       effect:i => [15,20,20,25][i] + '秒間、自分のガード値を' + shield[i] + '上げます。',
-      finalEffect:'20秒間、自分のガード値が25上がります。HPが50%未満ならガード効果も30上がります。',
+      finalEffect:'20秒間、自分のガード値が25上がります。HPが50%未満（火事場）ならガード効果も30上がります。',
       statBonus:(i,low) => ({duration:[15,20,20,25,20][i] + '秒',flat:{ガード値:shield[i],...(low && i === 4 ? {ガード効果:30} : {})}}) },
     stat('defenseBottom', 'shield', 91, 702, '防御力'),
     stat('inheritEfficiency', 'defenseBottom', 85, 509, '防御効率', true),
@@ -2174,7 +2712,7 @@ const wizard = (() => {
       finalEffect:'詠唱なしで火の玉を放ちます。命中補正+40。威力258の火属性攻撃が、確率でもう1回当たります。' },
     { id:'poison', parent:'root', x:355, y:445, icon:1, name:'ポイズン', finalName:'デッドリーベノム',
       type:'毒', cast:[1,1,1,1,5], cooldown:0, mp:[5,7,9,11,17],
-      delayed:[...poison.map((p,i) => p*ticks[i]),0],
+      delayed:[...poison.map((p,i) => p*ticks[i]),0], delayedHits:ticks,
       effect:i => '敵を毒の霧で包み、威力' + poison[i] + 'の土属性ダメージを' + ticks[i] + '回与えます。',
       finalEffect:'毒の霧で敵の現在HPを1%ずつ、3回減らします。' },
     { id:'arcana', parent:'root', x:651, y:445, icon:2, ...buff,
@@ -2228,7 +2766,7 @@ const wizard = (() => {
     // ポイズンから左下へ
     stat('mpLeft','poison',245,511,'最大MP'),
     { id:'freeze', parent:'mpLeft', x:96, y:572, icon:10, name:'フリーズ', finalName:'フリーズショック',
-      type:'弱体化', cast:1, cooldown:15, mp:[16,16,16,16,20], delayed:[0,0,0,350,900],
+      type:'弱体化', cast:1, cooldown:15, mp:[16,16,16,16,20], delayed:[0,0,0,350,900], delayedHits:[0,0,0,1,6],
       effect:i => '30秒間、敵の移動を封じ、器用と速さを各30、クリティカル耐性を大幅に下げます。' +
         (i ? (i >= 2 ? '物理・火耐性も各' : '物理耐性も') + '100下げます。' : '') +
         '攻撃すると解除されます。' + (i === 3 ? '効果終了時に威力350の水属性攻撃が発生します。' : ''),
@@ -2557,6 +3095,10 @@ const assassin = (() => {
       effect:key + 'が' + amount + '上がります。' + (inherited ? '転職後も効果が続きます。' : 'アサシンの間は常に有効です。')}
   }
   const flash = [200,252,264,346,204], wave = [250,315,330,432,480], waveHits = [3,3,3,3,2]
+  // エレナイ潜在禁書庫の参考値。12/13の威力修正は本体のみに適用する。
+  const dragonAmbush = [{perHit:200,hits:1}]
+  const shadowAmbush = [{perHit:150,hits:2}]
+  const poison = {perHit:50,hits:6,seconds:10}, strongPoison = {perHit:100,hits:4,seconds:3}
   const durations = ['3分20秒','3分20秒','5分','5分','5分']
   const attackRate = [5,7,7,10,0], magicRate = [0,0,0,0,13]
   const venom = [13,26,41,60], ticks = [7,7,8,8], tickSeconds = [3,2,2,1]
@@ -2574,27 +3116,28 @@ const assassin = (() => {
   }
 
   const nodes = [
-    // 上の黒龍と影斬り。隠密時の黒龍の追加分は物理1撃として試算。
+    // 上の黒龍と影斬り。隠密追撃は闇属性の物理攻撃。
     stat('attackTop','root',500,250,'攻撃力'),
     { id:'flash',parent:'attackTop',x:500,y:140,icon:0,
       name:'黒龍閃',finalName:'黒龍牙撃',type:'魔法攻撃',finalType:'物理攻撃',
-      power:flash.map(p=>p*2),hits:2,magicPower:flash.map((p,i)=>i===4?0:p*2),ambush:true,
+      power:flash.map(p=>p*2),hits:2,magicPower:flash.map((p,i)=>i===4?0:p*2),ambush:dragonAmbush,
       cooldown:[15,15,12,12,9],mp:[27,31,31,36,26],
-      effect:i => '威力' + flash[i] + 'の闇属性' + (i === 4 ? '物理' : '魔法') + '攻撃を2回放ちます。隠密中は追加ダメージを与えます。' },
+      effect:i => '威力' + flash[i] + 'の闇属性' + (i === 4 ? '物理' : '魔法') + '攻撃を2回放ちます。' },
     stat('mindTop','flash',500,42,'知力'),
     { id:'wave',parent:'mindTop',x:311,y:153,icon:1,
       name:'黒龍滅波',finalName:'黒龍影伏波',type:'魔法攻撃',
-      power:wave.map((p,i)=>p*waveHits[i]),hits:waveHits,magicPower:wave.map((p,i)=>p*waveHits[i]),ambush:true,
+      power:wave.map((p,i)=>p*waveHits[i]),hits:waveHits,magicPower:wave.map((p,i)=>p*waveHits[i]),ambush:dragonAmbush,
       cooldown:[20,20,16,16,16],mp:[55,62,62,70,58],
-      effect:i => '威力' + wave[i] + 'の闇属性魔法攻撃を' + waveHits[i] + '回放ちます。隠密中は追加ダメージを与え' +
-        (i === 4 ? '、再び隠密状態になります。' : 'ます。') },
+      effect:i => '威力' + wave[i] + 'の闇属性魔法攻撃を' + waveHits[i] + '回放ちます。' +
+        (i === 4 ? '隠密中に使うと、攻撃後に再び隠密状態になります。' : '') },
     stat('inheritAttack','mindTop',689,150,'攻撃力',true),
     { id:'shadow',parent:'inheritAttack',x:815,y:255,icon:2,
       name:'影斬り',finalName:'大影切断',type:'物理攻撃',power:[120,189,198,216,240],
+      ambush:shadowAmbush,finalAmbush:[{perHit:250,hits:2},...shadowAmbush],
+      poison:[poison,poison,poison,strongPoison,strongPoison],
       cooldown:[25,25,20,16,20],mp:[30,32,35,37,39],
-      effect:i => '闇属性の一撃で、一定確率で' + (i < 3 ? '毒と麻痺を与えます。' : '麻痺を誘発しやすい強い毒を与えます。') +
-        '隠密中は' + (i === 4 ? '大きな' : '') + '追加ダメージを与えます。',
-      dpsNote:'隠密時の追加威力は不明のため本体のみ' },
+      effect:i => '闇属性の一撃で、一定確率で' + (i < 3 ? '毒' : '麻痺を誘発しやすい強い毒') +
+        'を与えます。毒ダメージが入るたびに麻痺判定があります。' },
 
     // 左下から左上に向かう妨害・毒
     { id:'sleep',parent:'root',x:334,y:474,icon:3,
@@ -2603,7 +3146,7 @@ const assassin = (() => {
     stat('dexInner','sleep',278,589,'器用'),
     { id:'venom',parent:'dexInner',x:278,y:705,icon:4,
       name:'毒手',finalName:'猛毒手',type:'毒',mp:[5,7,9,11,22],cooldown:[10,10,10,10,20],
-      delayed:[...venom.map((p,i)=>p*ticks[i]),0],
+      delayed:[...venom.map((p,i)=>p*ticks[i]),0], delayedHits:ticks,
       effect:i => '毒針で敵を突き、' + tickSeconds[i] + '秒ごとに威力' + venom[i] + 'の土属性魔法ダメージを' + ticks[i] + '回与えます。',
       finalEffect:'毒針で敵を突き、現在HPの10%に相当するダメージを即座に与えます。',
       dpsNote:'継続・割合ダメージはDPS対象外' },
@@ -2755,9 +3298,9 @@ const bishop = (() => {
     { id:'vitalGuard', parent:'mp', x:929, y:458, icon:10, type:'強化魔法', strength:1,
       name:'バイタルガード', finalName:'バイタルブースト', mp:[42,51,60,69,77], cast:[2,4,6,8,10],
       effect:i => '10分間、自分と仲間の最大HPと防御力が各' + vital[i] + '%上がります。',
-      finalEffect:'10分間、自分と仲間の最大HPが30%上がります。HPが50%未満になると最大HPの10%分を回復します。この回復は10秒に1回までです。',
+      finalEffect:'10分間、自分と仲間の最大HPが30%上がります。HPが50%未満（火事場）になると最大HPの10%分を回復します。この回復は10秒に1回までです。',
       statBonus:i => ({duration:'10分',percent:{最大HP:vital[i],...i < 4 && {防御力:vital[i]}},
-        note:i === 4 ? 'HP50%未満で最大HPの10%分を回復（10秒に1回まで）。' : ''}) },
+        note:i === 4 ? 'HP50%未満（火事場）で最大HPの10%分を回復（10秒に1回まで）。' : ''}) },
 
     // 下の沈黙治療と知力の継承
     { id:'cureSilence', parent:'root', x:500, y:602, icon:11, type:'沈黙治癒', finalType:'強化魔法',
@@ -3104,7 +3647,7 @@ const warlock = (() => {
   // 継続攻撃は最終回まで当たったときの合計威力を別記し、連発のDPSと分ける。
   function ice(water, ticks, physical = 0) {
     const total = water.map((w,i) => (w + (i === 4 ? physical : 0)) * ticks[i])
-    return { type:'魔法攻撃', cast:2, cooldown:20, delayed:total,
+    return { type:'魔法攻撃', cast:2, cooldown:20, delayed:total, delayedHits:ticks,
       effect:i => {
         const mixed = i === 4 && physical
         const hit = '水属性の威力' + water[i] + (mixed ? 'と物理属性の威力' + physical : '')
@@ -3380,7 +3923,7 @@ const dragSaber = (({tree,stat,mixed}) => {
   function dance(hits, perHit) {
     return {type:'物理攻撃',hits,power:perHit.map(p=>p*hits),lowHpHits:hits*2,lowHpPower:perHit[4]*hits*2,
       effect:i => `1発の威力が${perHit[i]}の物理属性攻撃を${hits}回繰り出します。` +
-        (i === 4 ? `自分のHPが50%未満なら、さらに${hits}回攻撃します。` : '')}
+        (i === 4 ? `自分のHPが50%未満（火事場）なら、さらに${hits}回攻撃します。` : '')}
   }
   const nodes = [
     stat('dex','root',363,361,'器用'),
@@ -3585,10 +4128,10 @@ function createMap(viewport, select, change) {
       const btn = document.createElement('button')
       btn.type = 'button'
       btn.className = 'node ' + (n.stat ? 'stat ' : '') + (n.inherited ? 'inherited' : '')
-      if (tree.shareable(n)) btn.classList.add('shareable')
+      const shareable = tree.shareable(n)
       btn.dataset.node = n.id
       btn.innerHTML = `<span class="circle">
-        ${art(n)}<span class="lock">${icon('lock')}</span>
+        ${art(n)}${shareable ? icon('inherit') : ''}<span class="lock">${icon('lock')}</span>
         ${n.max > 1 ? '<span class="levels">' + '<i></i>'.repeat(n.max) + '</span>' : ''}
         </span><span class="caption"></span>`
       btn.addEventListener('click', () => select(n.id))
@@ -3600,18 +4143,17 @@ function createMap(viewport, select, change) {
       if (!n.parent) continue
       // アイコンは閲覧専用。操作ボタンは兄弟要素にして位置とフォーカスを保つ。
       const stepper = document.createElement('div')
-      stepper.className = 'stepper' + (n.stat ? ' stat' : '')
+      stepper.className = 'stepper level-controls' + (n.stat ? ' stat' : '')
       stepper.dataset.for = n.id
       stepper.setAttribute('role', 'group')
-      stepper.innerHTML = `<button type="button" data-action="raise">${icon('up')}</button>
-        <button type="button" data-action="lower">${icon('down')}</button>`
+      stepper.innerHTML = levelButtons()
       const [up, down] = stepper.children
       up.onclick = () => change(n, 1)
       down.onclick = () => change(n, -1)
       stepper.addEventListener('focusin', e => {
         if (e.target.matches(':focus-visible')) reveal(n, true)
       })
-      controls.set(n.id, {stepper, up, down})
+      controls.set(n.id, stepper)
       nodes.append(stepper)
       const line = document.createElementNS('http://www.w3.org/2000/svg', 'g')
       links.append(line)
@@ -3634,7 +4176,7 @@ function createMap(viewport, select, change) {
       btn.style.left = n.x / 10 + '%'
       btn.style.top = n.y / 8 + '%'
       if (!node.parent) continue
-      const { stepper } = controls.get(id)
+      const stepper = controls.get(id)
       stepper.classList.toggle('to-left', !!left?.includes(id))
       stepper.style.left = btn.style.left
       stepper.style.top = btn.style.top
@@ -3666,21 +4208,12 @@ function createMap(viewport, select, change) {
       btn.classList.toggle('long-name', label.length >= 9)
       btn.querySelectorAll('.levels i').forEach((el, i) => el.classList.toggle('filled', i < lv))
       if (!isRoot) {
-        const { stepper, up, down } = controls.get(id)
+        const stepper = controls.get(id)
         stepper.hidden = status === 'locked'
         stepper.dataset.state = status
-        stepper.setAttribute('aria-label', label + (n.stat ? '' : ' Lv.' + lv))
         const plan = tree.raisePlan(n)
-        up.disabled = !plan
+        updateLevelButtons(stepper, n, plan)
         btn.dataset.cost = plan?.via.length ? plan.cost + ' SP' : ''
-        down.disabled = lv === 0
-        const raise = !lv ? '解放' : lv === n.max ? '最大レベル' : 'Lv.' + (lv + 1) + 'に上げる'
-        const lower = lv > 1 ? 'Lv.' + (lv - 1) + 'に下げる'
-          : lv && !tree.canLower(n) ? '先のマスも含めて解除' : '解放を解除'
-        up.title = label + ' ｜ ' + (plan?.via.length ? unlockHint(plan) : raise)
-        down.title = label + ' ｜ ' + lower
-        up.setAttribute('aria-label', up.title)
-        down.setAttribute('aria-label', down.title)
         const line = edges.get(n.id)
         line.dataset.state = status
         line.classList.toggle('on-path', path.has(n))
@@ -3881,7 +4414,7 @@ function showInheritance({filter = '', key = '', scroll = 0, expanded = []} = {}
   const locked = filtered.filter(n => !inheritance.unlocked(n))
   const atLimit = equipped.length === Inheritance.limit
   const note = equipped.filter(n => n.stance).length > 1 ? '属性盾は最後にセットした1つの効果だけが有効です。' : atLimit ? '入れ替えるには、セット中の枠を押して外してください。' :
-    '継承元で金色の丸が付いたマスを解放すると、Lv.1で使えます。'
+    '継承元で金色の鎖マークが付いたスキルを解放すると、Lv.1で使えます。'
   const total = report.combinedDps.toFixed(1)
   showDialog('継承スキル', `<section class="inherit-head">
     <div class="inherit-top"><strong>${jobMark(job.id)}${job.name}</strong>
@@ -3964,7 +4497,7 @@ function showLinkedDps(report) {
         const origin = n.source ? '継承・' + n.sourceName + ' ' : ''
         const use = r === bestCast ? ' 連発' : r === sharedCast ? ' 共有' : r === fallback ? ' 詠唱' : ''
         return `<tr class="${n.source ? 'from-job' : ''}"><th>${art(n)}${r.name}
-          <small>${origin}Lv.${r.level}${use}</small></th><td>${r.power}</td>
+          <small>${origin}Lv.${r.level}${use}</small>${followUpNote(r)}</th><td>${r.power}</td>
           <td>${seconds(r.useInterval ?? r.interval)}秒</td><td>${(included ? r.contribution : r.value).toFixed(1)}</td></tr>`
       }).join('')}</tbody></table>`
   }
@@ -4010,9 +4543,628 @@ function showLinkedDps(report) {
 </script>
 <script>
 'use strict'
+
+// 「武具装備」の白い数値専用。各文字を9列×12行に正規化したときの
+// 各セルの白い面積（0〜9）。0〜9と範囲記号だけを照合する。
+const StatOCR = (() => {
+  const templates = [
+    '004798410059867961396101693691000186870000078970000069970000069880000078692000186396101693069878961004898510', // 0
+    '011368976468999999788889999122137999000026999000026999000026999000026999000026999000026999000026999000015987', // 1
+    '015898620289878982685101696230000398000000596000005992000179830003896200048841000498200000999777776699999997', // 2
+    '026897510388767971573000594000000295000013693001699971000467982000000287100000079761000397698657983138998620', // 3
+    '000017820000079940000398940002873840016822940049402940286002940793114951998888987355557985000003940000001820', // 4
+    '169999992298666661493000000582111000597787620699768983251000497000000089000000189551001596798778971157998510', // 5
+    '003698640059877882388300241692000000883576510999988972996201596981000088881000088496101595169878971015898610', // 6
+    '689999985996666899971000596960001882640004950000008920000059600000188200000496000001881000004940000004810000', // 7
+    '015898510179767971494000494692000286496212694179999981398767893782000288960000079882000288398756883037898720', // 8
+    '025897410289778961695001794971000187960000189883001699389768999036676598000010396142003892498889940048997300', // 9
+    '059600001159600001289920005498961018685882029771695158850397488830189796820059994400017982000004951000003950', // ~
+  ].map(s => Uint8Array.from(s, Number))
+
+  function identify(mask, width, box) {
+    const shape = new Uint8Array(9 * 12)
+    for (let j = 0; j < 36; j++) {
+      const y = box.y + Math.floor((j + .5) * box.h / 36)
+      for (let i = 0; i < 27; i++) {
+        const x = box.x + Math.floor((i + .5) * box.w / 27)
+        shape[Math.floor(j / 3) * 9 + Math.floor(i / 3)] += mask[y * width + x]
+      }
+    }
+    const aspect = box.w / box.h
+    let best = Infinity, second = Infinity, char = '?'
+    templates.forEach((ref, digit) => {
+      if (digit === 10 ? aspect < 1.5 : digit === 1 ? aspect > .6 : aspect < .48 || aspect > 1.3) return
+      let diff = 0
+      for (let i = 0; i < shape.length; i++) diff += (shape[i] - ref[i]) ** 2
+      if (diff < best) {
+        second = best
+        best = diff
+        char = '0123456789~'[digit]
+      } else second = Math.min(second, diff)
+    })
+    return best / shape.length < 15 && (second - best) / shape.length > .9 ? char : '?'
+  }
+
+  // 縁取りの内側の白を8近傍でまとめる。画像の左右端はつながない。
+  function characters({data, width, height}) {
+    const mask = new Uint8Array(width * height)
+    for (let i = 0; i < mask.length; i++) {
+      const p = i * 4
+      mask[i] = data[p+3] > 128 && Math.min(data[p], data[p+1], data[p+2]) >= 160
+    }
+    const todo = mask.slice(), stack = [], chars = []
+    for (let start = 0; start < todo.length; start++) {
+      if (!todo[start]) continue
+      const top = Math.floor(start / width)
+      let left = width, right = 0, bottom = top, count = 0
+      stack.push(start)
+      todo[start] = 0
+      while (stack.length) {
+        const pixel = stack.pop(), x = pixel % width, y = Math.floor(pixel / width)
+        left = Math.min(left, x)
+        right = Math.max(right, x)
+        bottom = Math.max(bottom, y)
+        count++
+        for (let row = pixel-width; row <= pixel+width; row += width) {
+          for (let n = row - (x > 0 ? 1 : 0); n <= row + (x < width-1 ? 1 : 0); n++) {
+            if (todo[n]) {
+              todo[n] = 0
+              stack.push(n)
+            }
+          }
+        }
+      }
+      const w = right-left+1, h = bottom-top+1
+      if (count < 7 || h < 3 || w < 2 || h > height / 10 || w > height / 8) continue
+      const box = {x:left, y:top, w, h}
+      box.char = identify(mask, width, box)
+      if (box.char === '~' || h >= 8) chars.push(box)
+      if (chars.length > 2000) return [] // 写真などの大量の候補は列探索に渡さない。
+    }
+    return chars
+  }
+
+  // 桁が違っても末尾の文字の中心は同じ列に並ぶ。
+  function numbers(chars) {
+    const groups = []
+    for (const c of chars.sort((a,b) => a.x - b.x)) {
+      const cy = c.y + c.h / 2
+      const group = groups.find(g => Math.abs(g.cy - cy) < g.h * .24 &&
+        c.x >= g.end && c.x - g.end < g.h * .8 &&
+        (c.char === '~' || Math.abs(g.h - c.h) < g.h * .3))
+      const last = {end:c.x + c.w, cx:c.x + c.w / 2}
+      if (group) Object.assign(group, last, {text:group.text + c.char})
+      else if (c.char !== '~') groups.push({...last, x:c.x, cy, h:c.h, text:c.char})
+    }
+    return groups.filter(g => /\d/.test(g.text))
+  }
+
+  // 上段は4行＋少し間隔を空けて3行、詳細ステータスは等間隔の6行。
+  // 2列の配置から行を決め、端末ごとの余白や拡大率の差を吸収する。
+  function columns(groups, positions) {
+    const matches = []
+    for (const first of groups) {
+      const col = groups.filter(g => Math.abs(g.cx-first.cx) < .4*first.h &&
+        Math.abs(g.h-first.h) < first.h*.3)
+      for (const last of col) {
+        const step = (last.cy-first.cy) / positions.at(-1)
+        if (step < 1.85*first.h || step > 2.7*first.h) continue
+        const rows = positions.map(i => col.find(g => Math.abs(g.cy-first.cy-i*step) < step*.15))
+        if (rows.filter(Boolean).length >= positions.length-1) matches.push({rows, first, step})
+      }
+    }
+    for (const left of matches) {
+      const right = matches.find(col => col.first.cx - left.first.cx > 5*left.step &&
+        Math.abs(col.first.cy - left.first.cy) < .15*left.step && Math.abs(col.step-left.step) < .05*left.step)
+      if (right) return [left.rows, right.rows]
+    }
+    return [[], []]
+  }
+
+  function read(image) {
+    const groups = numbers(characters(image))
+    const [basic, other] = columns(groups, [0,1,2,3,4.25,5.25,6.25])
+    if (!basic.length) return {}
+    const [detail, speeds] = columns(groups.filter(g => g.cy > basic.at(-1).cy), [0,1,2,3,4,5])
+    const results = {}
+    function take(key, row, range = false) {
+      if (!row || !(range ? /^\d{1,5}~\d{1,5}$/ : /^\d{1,8}$/).test(row.text)) return
+      const value = Math.max(...row.text.split('~').map(Number))
+      if ((range || key === 'cooldownSpeed') && value === 0) return
+      if (key === 'castSpeed' && value <= 50) return
+      results[key] = {value, row}
+    }
+    take('attack',basic[1])
+    take('magicAttack',basic[2])
+    take('intellect',other[5])
+    take('attackSpeed',other[2])
+    // ほかのタブの数値を詳細ステータスと取り違えない。
+    if (detail[2]?.text.includes('~') || detail[4]?.text.includes('~')) {
+      take('physicalCrit',detail[2],true)
+      take('magicCrit',detail[4],true)
+      take('castSpeed',speeds[0])
+      take('cooldownSpeed',detail[5])
+    }
+    return results
+  }
+  return { read }
+})()
+if (typeof module !== 'undefined') module.exports = StatOCR
+
+</script>
+<script>
+'use strict'
+
+// 画像は選択中の端末でのみ開き、比較用の数字を描いたら解放する。
+function showStatImport() {
+  const jobTree = tree
+  showDialog('スクショから読み込む', `
+    <p>「武具装備」で「詳細ステータス」を開き、画面全体が写った横向きのスクショを選んでください。</p>
+    <div class="shot-picker">
+      <button class="outlined" type="button">${icon('photo')}<span>画像を選ぶ</span></button>
+      <input type="file" accept="image/*" hidden>
+      <small>画像の送信・保存はしません</small>
+    </div>
+    <p role="status" class="shot-status"></p>
+    <div class="shot-review"></div>`, 'shot-dialog')
+  const picker = modal.querySelector('.shot-picker')
+  const input = picker.querySelector('input')
+  const choose = picker.querySelector('button')
+  const status = modal.querySelector('.shot-status')
+  const review = modal.querySelector('.shot-review')
+  const active = () => modal.open && review.isConnected && tree === jobTree
+  choose.onclick = () => input.click()
+  modal.addEventListener('close', () => {
+    review.replaceChildren()
+    input.value = ''
+  }, { once:true })
+
+  input.onchange = async () => {
+    const file = input.files[0]
+    if (!file) return
+    input.value = ''
+    choose.disabled = true
+    review.replaceChildren()
+    status.textContent = '数字を読み取っています…'
+    const url = URL.createObjectURL(file)
+    const canvas = document.createElement('canvas')
+    try {
+      const photo = new Image()
+      photo.src = url
+      await photo.decode()
+      if (!active()) return
+      const scale = Math.min(1, 2400 / photo.naturalWidth, 1400 / photo.naturalHeight)
+      canvas.width = Math.round(photo.naturalWidth * scale)
+      canvas.height = Math.round(photo.naturalHeight * scale)
+      const ctx = canvas.getContext('2d')
+      ctx.drawImage(photo, 0, 0, canvas.width, canvas.height)
+      const result = StatOCR.read(ctx.getImageData(0, 0, canvas.width, canvas.height))
+      const count = Object.keys(result).length
+      if (!count) {
+        status.textContent = '数値を読み取れませんでした。詳細ステータスの数字がはっきり見える画像をお試しください。'
+        return
+      }
+      status.textContent = count + '項目を読み取りました。' + jobTree.job.name + 'に反映する値を確認してください。クリ倍率は最大値を使い、空欄の項目は変更しません。'
+      showReview(result, canvas)
+    } catch {
+      if (active()) status.textContent = '画像を読み込めませんでした。PNGやJPEGのスクショをお試しください。'
+    } finally {
+      URL.revokeObjectURL(url)
+      canvas.width = canvas.height = 0
+      choose.disabled = false
+      choose.querySelector('span').textContent = '画像を選び直す'
+    }
+  }
+
+  function showReview(result, canvas) {
+    const labels = {attackSpeed:'攻撃速度', castSpeed:'詠唱速度', cooldownSpeed:'クールダウン速度', ...SkillTree.damageLabels}
+    const rows = Object.entries(labels).map(([key, label]) => {
+      const crit = key.endsWith('Crit')
+      const min = crit ? .01 : key === 'castSpeed' ? 51 : key === 'cooldownSpeed' ? 1 : 0
+      return `<label class="shot-row">
+        <span>${label}</span>
+        ${result[key] ? '<canvas aria-hidden="true"></canvas>' : '<small>未検出</small>'}
+        <span class="shot-number"><input type="number" data-key="${key}" aria-label="${label}"
+          inputmode="${crit ? 'decimal' : 'numeric'}" min="${min}" max="9007199254740991" step="${crit ? 'any' : 1}"
+          value="${result[key]?.value ?? ''}" placeholder="変更なし">${crit ? '<b aria-hidden="true">%</b>' : ''}</span>
+      </label>`
+    }).join('')
+    review.innerHTML = `<form>
+      <div class="shot-row shot-heading"><span>項目</span><span>元の画像</span><span>反映する値</span></div>
+      ${rows}
+      <div class="dialog-actions">
+        <button type="button" class="outlined" data-close>キャンセル</button>
+        <button class="primary" type="submit">${icon('check')} 反映する</button>
+      </div></form>`
+    const form = review.querySelector('form')
+    const fields = [...form.querySelectorAll('input')]
+    form.oninput = () => {
+      form.querySelector('[type="submit"]').disabled = fields.every(f => f.value === '')
+    }
+    for (const field of fields) {
+      const entry = result[field.dataset.key]
+      if (!entry) continue
+      const { x, end, cy, h } = entry.row
+      const crop = field.closest('label').querySelector('canvas')
+      crop.width = Math.round(Math.max(end - x + h, 5 * h))
+      crop.height = Math.round(1.6 * h)
+      crop.getContext('2d').drawImage(canvas, Math.round(crop.width - end - h*.5), Math.round(crop.height/2 - cy))
+    }
+    form.onsubmit = e => {
+      e.preventDefault()
+      if (!active()) return
+      const values = Object.fromEntries(fields.filter(f => f.value !== '').map(f => [f.dataset.key, f.valueAsNumber]))
+      if (!jobTree.importStats(values)) {
+        status.textContent = '値を確認してください。入力内容はまだ反映されていません。'
+        return
+      }
+      const scroll = content.querySelector('.overview-body').scrollTop
+      modal.close()
+      render('[data-action="screenshot"]')
+      content.querySelector('.overview-body').scrollTop = scroll
+      notify(Object.keys(values).length + '項目を反映しました')
+    }
+  }
+}
+
+</script>
+<script>
+'use strict'
+
+function damageButton(label) {
+  return `<button class="stat-info" data-action="damage" aria-haspopup="dialog">${label} ${icon('right')}</button>`
+}
+
+function critRates() {
+  const { physicalCrit, magicCrit } = tree.damageStats
+  if (physicalCrit == null && magicCrit == null) return ''
+  const rate = max => max == null ? '' :
+    '期待倍率 ＋' + SkillTree.expectedCritBonusPercent(max).toLocaleString('ja-JP', { maximumFractionDigits:4 }) + '%'
+  return `<span>${rate(physicalCrit)}</span><span>${rate(magicCrit)}</span>`
+}
+
+function damageFields() {
+  const fields = Object.entries(SkillTree.damageLabels).map(([key, label]) => {
+    const crit = key.endsWith('Crit')
+    return `<label class="${crit ? 'crit-field' : ''}">${label}
+      <input type="number" inputmode="${crit ? 'decimal' : 'numeric'}" aria-label="${label}"
+        min="${crit ? '0.01' : '0'}" max="9007199254740991" step="${crit ? 'any' : '1'}"
+        data-damage="${key}" value="${tree.damageStats[key] ?? ''}" placeholder="${crit ? '例 120' : '任意'}">
+      ${crit ? '<span aria-hidden="true">%</span>' : ''}
+    </label>`
+  })
+  return `<div class="damage-fields" role="group" aria-label="${tree.job.name}の攻撃ステータス">
+    ${fields.join('')}
+    <div class="crit-rates" aria-live="polite">${critRates()}</div>
+    <small class="timing-error" role="status" hidden></small>
+  </div>`
+}
+
+function bindDamageFields(container) {
+  const fields = container.querySelector('.damage-fields')
+  const warning = fields.querySelector('.timing-error')
+  for (const input of fields.querySelectorAll('[data-damage]')) {
+    const key = input.dataset.damage
+    bindNumericInput(input, warning, () => tree.damageStats[key],
+      (value, checkpoint) => tree.setDamageStat(key, value, checkpoint), () => {
+        $('#undo').disabled = !tree.history.length
+        if (key.endsWith('Crit')) fields.querySelector('.crit-rates').innerHTML = critRates()
+        if (container === content) container.querySelector('.normal-damage').innerHTML = normalDamage()
+        else container.querySelector('.damage-list').innerHTML = damageList()
+      })
+  }
+}
+
+const damageNumber = new Intl.NumberFormat('ja-JP', { maximumFractionDigits:0 })
+function damageText(value) {
+  return value == null ? '—' : damageNumber.format(value)
+}
+
+function normalDamage() {
+  const { normal, critical } = tree.normalAttack()
+  return `<span>${icon('sword')} 通常攻撃</span><b>${damageText(normal)}</b>
+    <span>クリ時期待値</span><b>${damageText(critical)}</b>`
+}
+
+function damagePreview(detail) {
+  const result = tree.damage(detail)
+  if (!result) return ''
+  if (result.unsupported) return '<p class="damage-note">自分の防御力を参照するため、与ダメージは未計算です。</p>'
+  const { hits, missing } = result
+  const row = (label, {normal, critical}, divisor = 1) => `<tr><th scope="row">${label}</th>
+    <td>${damageText(normal / divisor)}</td><td>${damageText(critical == null ? null : critical / divisor)}</td></tr>`
+  const follow = detail.followUp
+  let parts = ''
+  if (!missing && follow?.active) {
+    const main = {power:detail.power - follow.power, magicPower:detail.magicPower, hits:hits - follow.hits}
+    parts = row(`本体（${main.hits}撃）`, tree.damage(main)) + row(`追撃（${follow.hits}撃）`, tree.damage(follow))
+  } else if (!missing && hits > 1) parts = row('1撃平均', result, hits)
+  const values = missing ? `<p class="damage-note">${missing.join('・')}を入力すると計算できます。</p>` :
+    `<table class="damage-table"><thead><tr><th>ダメージ</th><th>通常時</th><th>クリ時期待値</th></tr></thead>
+      <tbody>${parts}${row(hits > 1 ? hits + '撃合計' : '1撃', result)}</tbody></table>`
+  const poison = detail.poison && tree.damage(detail.poison)
+  const note = poison ? `<p class="damage-note">毒は確率発動のため合計とDPSから除外しています。${poison.missing ?
+    '' : `<br>毒${poison.hits}回分　通常 ${damageText(poison.normal)} ／ クリ時期待値 ${damageText(poison.critical)}`}</p>` : ''
+  return `<section class="damage-preview">${heading('与ダメージ', damageButton('ステータス設定'))}${values}${note}</section>`
+}
+
+// 継続攻撃やDPSに不採用の技も、1回あたりのダメージを比較できるようにする。
+function damageList() {
+  function row(name, subtitle, result, current = false) {
+    const { normal, critical, missing, unsupported } = result
+    const note = unsupported ? '自分の防御力を参照' : missing ? missing.join('・') + 'を入力' : ''
+    const cells = note ? `<td colspan="2"><small>${note}</small></td>` :
+      `<td>${damageText(normal)}</td><td>${damageText(critical)}</td>`
+    return `<tr${current ? ' class="current"' : ''}><th scope="row">${name}<small>${subtitle}</small></th>${cells}</tr>`
+  }
+  function skill(node, level, current = false) {
+    const d = tree.details(node, level)
+    const result = tree.damage(d)
+    if (!result) return ''
+    const origin = current ? 'プレビュー　' : node.source ? '継承　' : ''
+    const hits = result.hits > 1 ? '・' + result.hits + '撃' : ''
+    const extra = d.followUp?.active ? '（追撃込み）' : ''
+    const poison = d.poison ? row(d.name + 'の毒', 'Lv.' + level + '・発動時のみ・' + d.poison.hits + '回', tree.damage(d.poison), current) : ''
+    return row(d.name + extra, origin + 'Lv.' + level + hits, result, current) + poison
+  }
+  const rows = [row('通常攻撃', '威力100', tree.normalAttack())]
+  if (selected) rows.unshift(skill(selected, preview, true))
+  for (const node of [...tree.nodes, ...tree.equipped]) {
+    const level = tree.level(node)
+    if (!level || (selected === node && preview === level)) continue
+    const item = skill(node, level)
+    if (item) rows.push(item)
+  }
+  for (const n of CostumeSkills.skills) {
+    if (!n.power || !tree.costumes.includes(n.id)) continue
+    const note = n.delayed ? '・継続込み' : n.maxHits ? '・最大5撃' : ''
+    rows.push(row(n.name, 'オシャレ・' + n.type + note, tree.damage(tree.details(n, 1))))
+  }
+  return `<table class="damage-table"><thead><tr><th>1回の合計</th><th>通常時</th><th>クリ時期待値</th></tr></thead>
+    <tbody>${rows.join('')}</tbody></table>
+    ${rows.length === 1 ? '<p class="damage-note">攻撃スキルを解放すると、ここに追加されます。</p>' : ''}`
+}
+
+function damageGuide() {
+  return `<p>強化後の最終値を入力してください。クリ倍率は範囲の最大値を入力します。空欄の場合はクリ時期待値を「—」で表示します。</p>
+    <p>クリ時期待値は、全段がクリティカルになった場合の平均ダメージの目安です。発生率は含みません。通常ダメージに（30% ＋ MAXクリ倍率）÷ 2 の分を上乗せします。MAXが150%なら期待倍率は＋90%で、通常の1,000ダメージが1,900になります。</p>
+    <p>物理 ＝ 攻撃力 × 威力 ÷ 1,000<br>
+    魔法 ＝［（知力 ＋ 250）× 5 ＋（魔法攻撃力 ＋ 250）］×（威力 ÷ 100）÷ ${SkillTree.magicDivisor}</p>
+    <p>${SkillTree.magicDivisor}は実測に合わせた補正値です。複合攻撃は物理と魔法にそれぞれの上乗せ分を加えて合算します。継続ダメージは魔法として全回分を数えます。</p>
+    <p>隠密や火事場の追撃は条件をオンにした場合に加算します。影斬りの毒は発動時の全回分を別に表示します。敵の防御力・耐性や敵の残りHPによる追加分は含みません。左上の参考DPSは威力を基準に計算し、その補正を与ダメージに重ねて掛けません。</p>`
+}
+
+function showDamage() {
+  showDialog('与ダメージ', `${damageFields()}
+    <p class="damage-note">強化後の値を入力してください。クリ時期待値は、通常ダメージに30%とMAXの中間の割合を上乗せした値です。</p>
+    <div class="damage-list" aria-live="polite">${damageList()}</div>
+    <details class="timing-guide"><summary>計算方法と対象範囲 ${icon('down')}</summary>${damageGuide()}</details>`, 'damage-dialog')
+  bindDamageFields(modal)
+  modal.addEventListener('close', () => {
+    const scroll = content.querySelector('.detail-scroll, .overview-body').scrollTop
+    render()
+    content.querySelector('.detail-scroll, .overview-body').scrollTop = scroll
+    content.querySelector('[data-action="damage"]')?.focus({preventScroll:true})
+  }, {once:true})
+}
+
+</script>
+<script>
+'use strict'
+
+function costumeSummary(report) {
+  if (!tree.costumes.length) return ''
+  return `<button class="costume-link" data-costume-open>${icon('jewel')} オシャレ ${tree.costumes.length}種
+    <span>${report.baseDps.toFixed(1)} → <b>${report.combinedDps.toFixed(1)}</b></span>
+    <strong>${difference(report.combinedDps, report.baseDps)} DPS</strong>${icon('right')}</button>`
+}
+
+function costumeDamage(n, d) {
+  const {normal, critical, missing} = tree.damage(d)
+  const damage = missing ? `職業画面で${missing.join('・')}を入力すると与ダメージを表示します。` :
+    `通常時 <b>${damageText(normal)}</b>　クリ時期待値 <b>${damageText(critical)}</b>`
+  return `${n.delayed ? `<p>${n.tick}秒ごとに威力${n.delayed/n.delayedHits}の継続魔法ダメージが${n.delayedHits}回。与ダメージには全段を含みます。</p>` : ''}
+    <p>基本詠唱 ${n.cast}秒 ／ 再使用 ${n.cooldown}秒　単体DPS ${SkillTree.perSecond(d).toFixed(1)}（補正前）</p>
+    <p class="costume-rate"></p><p>${damage}</p>`
+}
+
+function costumeCard(n) {
+  const d = tree.details(n, 1)
+  const power = !d.power ? '' : n.magicPower ? '物理' + (d.power - d.magicPower) + '＋魔法' + d.magicPower :
+    '威力' + (n.maxHits ? '最大 ' : '') + (d.hits === 1 ? d.power : d.power / d.hits + '×' + d.hits)
+  return `<article class="costume-card">
+    <button type="button" data-costume="${n.id}" aria-label="${n.item}　${n.name}">
+      <span class="costume-pick">${icon('plus')}${icon('check')}</span>
+      <span class="costume-name"><small><em>${n.rarity}</em>${n.slot} · ${n.item}</small><b>${n.name}</b></span>
+      <span class="costume-delta">${d.power ? '' : '<small>DPS対象外</small>'}</span>
+      <span class="costume-facts"><span><em>${n.type}</em> ${power}</span>
+        <span>${d.cast ? '詠唱' + seconds(d.cast) + '秒' : d.instant ? '<strong>無詠唱・別枠</strong>' : '無詠唱'}</span>
+        <span>再使用${seconds(d.cooldown)}秒</span></span>
+    </button>
+    <details>
+      <summary><span>${n.element ? n.element + '属性 · ' : ''}MP ${n.mp}</span> ${d.power ? '効果・与ダメージ' : '効果を見る'} ${icon('down')}</summary>
+      ${n.effect ? `<p>${n.effect}</p>` : ''}
+      ${d.power ? costumeDamage(n, d) : '<p>選択して保存できます。補助効果や使用時間はDPSに反映しません。</p>'}
+    </details>
+  </article>`
+}
+
+// 同じ分類の中ではいずれか、種類・レアリティ・選択状態の間ではすべての条件を満たすものを表示する。
+function costumeMatcher(active, search = '', group = '') {
+  const normalize = s => s.normalize('NFKC').toLowerCase().replace(/\s/g,'')
+  const query = normalize(search)
+  const types = ['物理','魔法','補助'].filter(type => active.has(type))
+  const rarities = ['SR','LR'].filter(rarity => active.has(rarity))
+  return (n, selected) => {
+    if (active.has('選択中') && !selected) return false
+    if (rarities.length && !rarities.includes(n.rarity)) return false
+    if (types.length && !types.some(type => n.type === type ||
+      (n.type === '複合' && (type === '物理' || type === '魔法')))) return false
+    if (query && !normalize(n.item + n.name).includes(query)) return false
+    switch (group) {
+      case '無詠唱': return n.cast === 0
+      case '頭・肩': return n.slot === '頭' || n.slot === '肩'
+      case 'セット': return n.slot === 'セット'
+      default: return true
+    }
+  }
+}
+
+function showCostumes() {
+  const setting = (key, label, options, format = v => v + '秒') => `<label>${label}
+    <select name="${key}">${options.map(v => `<option value="${v}" ${tree[key] === v ? 'selected' : ''}>${format(v)}</option>`).join('')}</select></label>`
+  showDialog('オシャレスキル', `
+    <div class="costume-head">
+      <div class="costume-result" aria-live="polite"></div>
+      <div class="costume-interval">
+        ${setting('costumeInterval','詠唱ありの間隔',CostumeSkills.intervals, v => v ? v + '秒' : '制限なし')}
+        <output aria-live="polite"></output>
+      </div>
+      <div class="costume-budget"><span></span><button aria-controls="costumeSettings" aria-expanded="false">計算設定 ${icon('down')}</button></div>
+      <div class="costume-track"><i></i></div>
+      <div class="costume-instant">無詠唱（別枠）<output aria-live="polite"></output>
+        <button class="costume-clear">全解除</button>
+      </div>
+    </div>
+    <div class="costume-scroll">
+      <div id="costumeSettings" hidden>
+        <div>${setting('actionTime','最短の操作時間',CostumeSkills.actionTimes)}${setting('swapTime','持ち替え時間',CostumeSkills.swapTimes)}</div>
+        <p>無詠唱の攻撃は再使用ごとに別枠で加算します。持ち替えや操作に時間はかからず、ほかの技の回数も減りません。</p>
+        <p>使用間隔は詠唱のある攻撃で共有します。10秒なら合計で毎分6回まで。「制限なし」でも各装備の再使用時間とスキル回しの空き時間を考慮します。</p>
+        <p>職業・継承の攻撃を優先し、時間と回数の範囲でDPSが最も増える組み合わせを選びます。連発技があれば、同じ時間に撃てた威力を引きます。</p>
+        <p>最短操作と持ち替えは仮に各1秒です。持ち替えない場合は0秒にできます。1回の所要時間は詠唱と最短の操作時間の長い方です。詠唱ありのオシャレには毎回、持ち替え時間を足します。各装備の詠唱＋再使用より短い間隔では使いません。</p>
+        <p>敵1体への威力を基にした長期平均です。隙間の長さや発動順は再現しません。通常攻撃は継続し、継続ダメージや追加効果はDPSに含めません。神閃夜光蟲は最大5撃で計算します。</p>
+      </div>
+      <div class="costume-tools">
+        <div class="costume-search">
+          <input type="search" placeholder="装備名・スキル名" aria-label="装備名・スキル名で検索">
+          <select aria-label="オシャレの絞り込み">
+            <option value="">全装備</option>
+            <option>セット</option><option>頭・肩</option><option>無詠唱</option>
+          </select>
+        </div>
+        <div class="costume-filters" role="group" aria-label="絞り込み（複数選択可）">
+          ${['すべて','物理','魔法','補助','SR','LR','選択中'].map(v => `<button data-kind="${v}">${v}</button>`).join('')}
+        </div>
+      </div>
+      <div class="costume-list">${CostumeSkills.skills.map(costumeCard).join('')}</div>
+      <p class="costume-empty" hidden>該当する装備がありません。</p>
+    </div>`, 'costume-dialog')
+  const scroller = $('.costume-scroll')
+  const settings = $('#costumeSettings')
+  const settingsButton = $('.costume-budget button')
+  const cards = [...modal.querySelectorAll('.costume-card')]
+  const clear = $('.costume-clear')
+  const filters = [...modal.querySelectorAll('[data-kind]')]
+  const search = $('.costume-search input')
+  const group = $('.costume-search select')
+  const active = new Set()
+
+  function update() {
+    const build = tree.snapshot()
+    const {costume, bestCast, baseDps, combinedDps} = tree.dps()
+    const {available, used, rate, rateLimit} = costume
+    $('.costume-result').innerHTML = `<span>オシャレ前<b>${baseDps.toFixed(1)}</b></span>${icon('right')}
+      <span>${tree.job.name}DPS<b>${combinedDps.toFixed(1)}</b></span>
+      <span>増加DPS<b>${difference(combinedDps,baseDps)}</b></span>`
+    const perMinute = r => Number((r * 60).toFixed(2))
+    const limit = Number.isFinite(rateLimit) ? ' / ' + perMinute(rateLimit) : ''
+    $('.costume-interval output').innerHTML = `毎分 <b>${perMinute(rate)}</b>${limit} 回`
+    const label = bestCast ? '連発と入れ替え' : '待ち時間を使用'
+    $('.costume-budget span').textContent = label + '　' + (used * 60).toFixed(1) + ' / ' + (available * 60).toFixed(1) + '秒/分'
+    $('.costume-track i').style.width = (available ? used / available * 100 : 0) + '%'
+    $('.costume-instant output').textContent = difference(costume.instantGain,0) + ' DPS'
+    const matches = costumeMatcher(active, search.value, group.value)
+    const showAll = !active.size && !search.value.trim() && !group.value
+    clear.disabled = !tree.costumes.length
+    for (const button of filters) {
+      const kind = button.dataset.kind
+      button.setAttribute('aria-pressed', kind === 'すべて' ? showAll : active.has(kind))
+      if (kind === '選択中') button.textContent = '選択中 ' + tree.costumes.length
+    }
+    cards.forEach((card, i) => {
+      const n = CostumeSkills.skills[i]
+      const selected = tree.costumes.includes(n.id)
+      card.hidden = !matches(n, selected)
+      if (card.hidden) return
+      card.querySelector('button').setAttribute('aria-pressed', selected)
+      if (!n.power) return
+      // 未選択の差分も、追加後に全装備を再配分して求める。
+      const trial = selected ? costume : tree.dpsForBuild({...build, costumes:[...tree.costumes,n.id]}).costume
+      const row = trial.rows.find(r => r.node === n)
+      const delta = selected ? difference(row.contribution, 0) : difference(trial.gain, costume.gain)
+      card.querySelector('.costume-delta').innerHTML = `<small>${selected ? '寄与DPS' : '追加で'}</small><b>${delta}</b>`
+      if (row.instant) {
+        card.querySelector('.costume-rate').textContent = `別枠で約${perMinute(row.rate)}回/分。使用間隔や空き時間の制限を受けません。`
+        return
+      }
+      const atLimit = trial.rate >= trial.rateLimit - 1e-10
+      const usage = row.rate > 1e-10 ? `約${perMinute(row.rate)}回/分` :
+        row.net <= 0 ? '連発の方が同等以上のため見送り' :
+        atLimit ? '使用間隔の上限に達したため見送り' : '空き時間がないため見送り'
+      card.querySelector('.costume-rate').textContent = (selected ? '使用目安' : '追加した場合') + '　' + usage +
+        (bestCast ? '（' + bestCast.name + 'と比較）' : '')
+    })
+    $('.costume-empty').hidden = cards.some(c => !c.hidden)
+  }
+
+  function apply(changes) {
+    if (tree.apply({...tree.snapshot(), ...changes})) {
+      update()
+      renderMetrics(tree.dps())
+    }
+  }
+  settingsButton.onclick = () => {
+    settings.hidden = !settings.hidden
+    settingsButton.setAttribute('aria-expanded', !settings.hidden)
+    scroller.scrollTop = 0
+  }
+  const changeTime = e => apply({[e.target.name]:Number(e.target.value)})
+  $('.costume-interval select').onchange = changeTime
+  settings.onchange = changeTime
+  function refreshList() {
+    update()
+    if (settings.hidden) scroller.scrollTop = 0
+  }
+  search.oninput = group.onchange = refreshList
+  for (const button of filters) button.onclick = () => {
+    const kind = button.dataset.kind
+    if (kind === 'すべて') {
+      active.clear()
+      group.value = search.value = ''
+    } else if (active.has(kind)) {
+      active.delete(kind)
+    } else {
+      active.add(kind)
+    }
+    refreshList()
+  }
+  clear.onclick = () => apply({costumes:[]})
+  $('.costume-list').onclick = e => {
+    const button = e.target.closest('[data-costume]')
+    if (!button) return
+    const id = button.dataset.costume
+    const costumes = tree.costumes.includes(id) ? tree.costumes.filter(v => v !== id) : [...tree.costumes, id]
+    apply({costumes})
+  }
+  modal.addEventListener('close', () => {
+    const scroll = content.querySelector('.detail-scroll, .overview-body').scrollTop
+    render()
+    content.querySelector('.detail-scroll, .overview-body').scrollTop = scroll
+    if (!compact.matches) content.querySelector('[data-action="costume"]')?.focus({preventScroll:true})
+  }, { once:true })
+  update()
+}
+
+if (typeof module !== 'undefined') module.exports = costumeMatcher
+
+</script>
+<script>
+'use strict'
 const $ = selector => document.querySelector(selector)
 const stateNames = { learned: '解放済み', available: '解放可能', locked: '未解放' }
 const icons = {
+  photo: '<rect x="2" y="3" width="20" height="18" rx="3"/><circle cx="8" cy="9" r="2"/><path d="m3 18 5-5 3 3 5-6 6 7"/>',
   inherit: '<path d="m9 15 6-6M8 10l-3 3a4.25 4.25 0 0 0 6 6l3-3M16 14l3-3a4.25 4.25 0 0 0-6-6l-3 3"/>',
   undo: '<path d="M9 5 3 11l6 6M3 11h11a6 6 0 0 1 6 6v2"/>',
   reset: '<path d="M3 4v6h6M3 10a9 9 0 1 1 1.8 8"/>',
@@ -4062,6 +5214,7 @@ let returnTo = null
 let tree = trees.get(jobs[0].id)
 let selected = null, preview = 1
 const panel = $('#panel'), content = $('#content'), modal = $('#modal')
+const lowHpLabel = $('#hpSetting').textContent.trim()
 const mapView = createMap($('#viewport'), select, change)
 const compact = mapView.compact
 const nameOf = n => n.finalName && tree.level(n) === n.max ? n.finalName : n.name
@@ -4132,6 +5285,7 @@ compact.addEventListener('change', () => mobileSheet(!!selected))
 $('#shade').onclick = () => select(null)
 $('#mobileOverview').onclick = () => select(tree.job.root.id)
 $('#mobileInherit').onclick = openInheritance
+$('#mobileCostume').onclick = showCostumes
 $('#lowHp').onchange = e => {
   if (tree.setLowHp(e.target.checked)) render()
 }
@@ -4149,6 +5303,26 @@ function unlockHint(plan) {
   for (const n of plan.via) counts.set(n.name, (counts.get(n.name) || 0) + 1)
   const names = Array.from(counts, ([name, count]) => count > 1 ? name + '×' + count : name)
   return names.join('・') + 'も自動解放（計' + plan.cost + ' SP）'
+}
+
+// ツリーと詳細で、操作できる条件と読み上げる内容をそろえる。
+function levelButtons() {
+  return `<button type="button" data-action="raise">${icon('up')}</button>
+    <button type="button" data-action="lower">${icon('down')}</button>`
+}
+function updateLevelButtons(group, n, plan) {
+  const [up, down] = group.children
+  const lv = tree.level(n), label = nameOf(n)
+  group.setAttribute('aria-label', label + (n.stat ? '' : ' Lv.' + lv))
+  up.disabled = !plan
+  down.disabled = !lv
+  const raise = !lv ? (plan ? '解放' : '前提スキルが必要') : lv === n.max ? '最大レベル' : 'Lv.' + (lv + 1) + 'に上げる'
+  const lower = lv > 1 ? 'Lv.' + (lv - 1) + 'に下げる'
+    : lv && !tree.canLower(n) ? '先のマスも含めて解除' : '解放を解除'
+  up.title = label + ' ｜ ' + (plan?.via.length ? unlockHint(plan) : raise)
+  down.title = label + ' ｜ ' + lower
+  up.setAttribute('aria-label', up.title)
+  down.setAttribute('aria-label', down.title)
 }
 
 function castSummary({ bestCast, instants, skills, sharedCast, fallback }) {
@@ -4199,13 +5373,13 @@ function updateAttackResult(container, report) {
     `<span>${tree.attackSpeed > 300 ? '推定' : '約'}${seconds(attackInterval)}秒ごと</span><b>+${normalDps.toFixed(1)} DPS</b>`
 }
 
-function attackSummary({attackInterval, skillTotal, normalDps, combinedDps, normalFactor}) {
+function attackSummary({attackInterval, skillTotal, normalDps, baseDps, normalFactor, costume}) {
   if (attackInterval === null) return ''
   const value = n => n.toFixed(1)
-  const sign = value(Number(value(skillTotal)) + Number(value(normalDps))) === value(combinedDps) ? '＝' : '≒'
+  const sign = value(Number(value(skillTotal)) + Number(value(normalDps))) === value(baseDps) ? '＝' : '≒'
   return `<section class="attack-summary" aria-label="通常攻撃を含むDPSの内訳">
     <div><span>スキル<b>${value(skillTotal)}</b></span>＋<span>通常攻撃<b>${value(normalDps)}</b></span>${sign}
-      <span>通常込みDPS<b>${value(combinedDps)}</b></span></div>
+      <span>${costume.rows.length ? 'オシャレ前' : tree.job.name + 'DPS'}<b>${value(baseDps)}</b></span></div>
     <small>威力100${normalFactor === 1 ? '' : ' × 物理補正' + Number(normalFactor.toFixed(4))} ÷ 約${seconds(attackInterval)}秒
       ${tree.attackSpeed > 300 ? '（攻速300超は推定）' : ''}</small>
   </section>`
@@ -4232,42 +5406,48 @@ function refreshTimings(inDialog) {
   $('#dialogBody').scrollTop = scroll
 }
 
+// 速度・ダメージとも、フォーカス中の変更を「元に戻す」1回にまとめる。
+function bindNumericInput(input, warning, read, write, refresh) {
+  let checkpoint = null
+  input.onfocus = () => {
+    checkpoint = null
+    input.select()
+  }
+  input.oninput = () => {
+    const invalid = !input.validity.valid
+    warning.hidden = !invalid
+    input.setAttribute('aria-invalid', String(invalid))
+    if (invalid) {
+      const label = input.getAttribute('aria-label') || input.labels[0].textContent
+      warning.textContent = label + 'は' + input.min + '以上の' + (input.step === 'any' ? '数値' : '整数') + 'で入力してください。'
+      return
+    }
+    if (!write(input.value === '' ? null : input.valueAsNumber, checkpoint)) return
+    checkpoint = checkpoint && tree.history.at(-1) !== checkpoint ? null : tree.history.at(-1)
+    refresh()
+  }
+  input.onblur = () => {
+    input.value = read() ?? ''
+    input.removeAttribute('aria-invalid')
+    warning.hidden = true
+    checkpoint = null
+  }
+  input.onkeydown = e => {
+    if (e.key === 'Enter') input.blur()
+  }
+}
+
 function bindTimings(container, inDialog = false) {
   const fields = container.querySelector('.timing-fields')
   if (!fields) return
   const warning = fields.querySelector('.timing-error')
   for (const input of fields.querySelectorAll('[data-speed]')) {
     const key = input.dataset.speed
-    let checkpoint = null
-    input.onfocus = () => {
-      checkpoint = null
-      input.select()
-    }
-    input.oninput = () => {
-      const invalid = !input.validity.valid
-      warning.hidden = !invalid
-      input.setAttribute('aria-invalid', String(invalid))
-      if (invalid) {
-        warning.textContent = input.labels[0].textContent + 'は' + input.min + '以上の整数で入力してください。'
-        return
-      }
-      const changed = key === 'attackSpeed'
-        ? tree.setAttackSpeed(input.value === '' ? null : input.valueAsNumber, checkpoint)
-        : tree.setSpeeds(key === 'castSpeed' ? input.valueAsNumber : tree.castSpeed,
-            key === 'cooldownSpeed' ? input.valueAsNumber : tree.cooldownSpeed, checkpoint)
-      if (!changed) return
-      checkpoint = checkpoint && tree.history.at(-1) !== checkpoint ? null : tree.history.at(-1)
-      refreshTimings(inDialog)
-    }
-    input.onblur = () => {
-      input.value = tree[key] ?? ''
-      input.removeAttribute('aria-invalid')
-      warning.hidden = true
-      checkpoint = null
-    }
-    input.onkeydown = e => {
-      if (e.key === 'Enter') input.blur()
-    }
+    const write = (value, checkpoint) => key === 'attackSpeed'
+      ? tree.setAttackSpeed(value, checkpoint)
+      : tree.setSpeeds(key === 'castSpeed' ? value : tree.castSpeed,
+          key === 'cooldownSpeed' ? value : tree.cooldownSpeed, checkpoint)
+    bindNumericInput(input, warning, () => tree[key], write, () => refreshTimings(inDialog))
   }
   fields.querySelector('.attack-clear').onclick = () => {
     const input = fields.querySelector('[data-speed="attackSpeed"]')
@@ -4323,8 +5503,9 @@ function renderMetrics(report) {
   $('#stealthSetting').hidden = !tree.canStealth
   $('#stealth').checked = tree.stealth
   $('#mobileInherit').innerHTML = inheritLabel(true)
+  $('#mobileCostume').innerHTML = icon('jewel') + 'オシャレ' + (tree.costumes.length ? '<b>' + tree.costumes.length + '</b>' : '')
   $('#spent').textContent = spent
-  $('#skillMetric').textContent = report.attackInterval === null ? tree.job.name + 'DPS' : '通常込みDPS'
+  $('#skillMetric').textContent = tree.job.name + 'DPS'
   $('#skillDps').textContent = report.combinedDps.toFixed(1)
   const repeatSkill = $('#repeatSkill')
   repeatSkill.hidden = tree.job.dpsMode !== 'bestCast' && !tree.job.optionalCasts
@@ -4341,21 +5522,25 @@ function render(focusAction) {
   mapView.update(selected)
   content.className = selected ? 'detail' : 'overview'
   content.innerHTML = selected ? detail(report) : overview()
-  if (!selected) {
+  if (selected) {
+    updateLevelButtons(content.querySelector('.level-controls'), selected, tree.raisePlan(selected))
+  } else {
     bindTimings(content)
+    bindDamageFields(content)
     updateAttackResult(content, report)
   }
   if (focusAction) content.querySelector(focusAction)?.focus({preventScroll:true})
 }
 
-function skillRow(n, levelInfo = false) {
+function skillRow(n) {
   const lv = tree.level(n), state = tree.status(n)
   const plan = state === 'available' ? tree.raisePlan(n) : null
   const note = plan?.via.length ? unlockHint(plan) : n.stat && !n.inherited ? nameOf(tree.byId.get(n.parent)) + 'の先' : ''
   const branch = note ? `<small class="branch">${note}</small>` : ''
   return `<button class="skill-row ${state}" data-id="${n.id}">
-    ${art(n)}<span>${nameOf(n)}${branch}</span>
-    ${levelInfo ? `<small>${lv ? (n.max > 1 ? 'Lv.'+lv : '解放済み') : stateNames[state]}</small>` : ''}
+    <span class="skill-art">${art(n)}${tree.shareable(n) ? `<span role="img" aria-label="継承可">${icon('inherit')}</span>` : ''}</span>
+    <span>${nameOf(n)}${branch}</span>
+    <small>${lv ? (n.max > 1 ? 'Lv.'+lv : '解放済み') : stateNames[state]}</small>
     ${icon('right')}</button>`
 }
 const statIcon = {腕力:'sword',攻撃力:'sword',防御力:'shield',ガード値:'guard',速さ:'wing',器用:'jewel',知力:'mind',最大MP:'mana',詠唱速度:'cast',最大HP:'heart',精神:'spirit'}
@@ -4421,14 +5606,11 @@ function showStatEffects() {
 }
 
 function hpNote() {
-  return tree.job.hpCondition ? '現在の想定はHP50%' + (tree.lowHp ? '未満' : '以上') + 'です。' : ''
+  return tree.job.hpCondition ? `現在の想定は${tree.lowHp ? lowHpLabel : 'HP50%以上'}です。` : ''
 }
 
 function overview() {
-  const { job, nodes } = tree
-  const available = nodes.filter(n => tree.status(n) === 'available')
-  // 自動解放を含めると初期の候補が多い職業は、レベル制のスキルから並べる。
-  if (job.dragon || ['bishop','magicKnight','guardian','warlock'].includes(job.id)) available.sort((a,b) => b.max - a.max)
+  const { job } = tree
   return `<div class="hero">
     <button data-action="close" class="sheet-x" aria-label="閉じる">${icon('close')}</button>
     <div class="illustration" aria-hidden="true">
@@ -4442,14 +5624,17 @@ function overview() {
   </div>
     <div class="overview-body">
       ${timingFields()}
-      <section class="next">
-        ${heading('解放できるスキル')}
-        <div class="rows ${available.length >= 3 ? 'dense' : ''}">${available.length ? available.map(n => skillRow(n)).join('') : '<p>すべてのマスを解放しました。</p>'}</div>
+      <section class="damage-section">
+        ${heading('与ダメージ', damageButton('スキル別に見る'))}
+        <button class="stat-import" data-action="screenshot" aria-haspopup="dialog">${icon('photo')} スクショから読み込む</button>
+        ${damageFields()}
+        <output class="normal-damage" aria-live="polite">${normalDamage()}</output>
       </section>
       ${statSummary()}
       <div class="panel-actions">
         <button class="outlined book" data-action="list">${icon('list')} スキル一覧</button>
-        <button class="outlined book inherit-open" data-action="inherit" aria-haspopup="dialog">${inheritLabel()}</button>
+        <button class="outlined book inherit-open" data-action="inherit" aria-haspopup="dialog" title="継承スキル">${inheritLabel(true)}</button>
+        <button class="outlined book costume-open" data-action="costume" aria-haspopup="dialog" title="オシャレスキル（SR・LR）">${icon('jewel')} オシャレ <b>${tree.costumes.length || ''}</b></button>
       </div>
     </div>`
 }
@@ -4472,7 +5657,7 @@ function detail(report) {
   if (plan && (n.power || n.dpsBonus || n.modifiesDps)) {
     const next = tree.dpsForBuild(plan)
     const diff = next.combinedDps - report.combinedDps
-    if (diff) tip += `<p class="need forecast">Lv.${lv + 1} の${next.attackInterval === null ? tree.job.name : '通常込み'}DPS　<b>${next.combinedDps.toFixed(1)}</b>
+    if (diff) tip += `<p class="need forecast">Lv.${lv + 1} の${tree.job.name}DPS　<b>${next.combinedDps.toFixed(1)}</b>
       <span class="${diff > 0 ? 'gain' : 'loss'}">(${diff > 0 ? '+' : ''}${diff.toFixed(1)})</span></p>`
     const instant = next.instants?.find(row => row.node === n)
     if (instant && !report.instants?.some(row => row.node === n)) {
@@ -4511,11 +5696,15 @@ function detail(report) {
   if (n.extra?.[preview - 1]) {
     hitNote = tree.maxHits ? '最大ヒットを反映中' : n.stealthHits ? '最少ヒットで計算中' : '追加ヒットを除いて計算中'
   }
-  if (n.ambush || (n.stealthHits && preview === n.max)) {
+  if (n.stealthHits && preview === n.max) {
     hitNote = [hitNote, tree.stealth ? '隠密時の追撃あり' : '隠密時の追撃なし'].filter(Boolean).join('・')
   }
+  if (d.followUp) {
+    const condition = n.ambush ? '隠密' : '火事場'
+    hitNote = d.followUp.active ? `${condition}の追撃 ＋${d.followUp.power}（合計威力${d.power}）` : `${condition}の追撃なし`
+  }
   if (tree.job.id === 'dragSaber' && n.lowHpPower && preview === n.max) {
-    hitNote = tree.lowHp ? 'HP50%未満の追撃込み' : 'HP50%以上・追撃なし'
+    hitNote = tree.lowHp ? `${lowHpLabel}の追撃込み` : 'HP50%以上・追撃なし'
   }
   const sharedNote = n.sharedGun && preview < n.max ? '使用すると他の魔導銃スキルも再使用待ちになります。' : ''
   const stanceNote = n.stance && tree.job.exclusiveAtMax
@@ -4523,6 +5712,7 @@ function detail(report) {
     : n.stance ? (preview === n.max ? '他のかまえと併用できます。' : 'Lv.1〜4のかまえで有効になるのは1つです。') : ''
   const facts = isPassive ? `<div class="activation">${icon('star')} 常時発動</div>` :
     `<dl class="facts">${d.power ? `<div><dt>${icon('sword')} 威力${d.hits>1 ? `（${d.hits}撃合計）` : ''}</dt><dd>${d.power}</dd></div>
+       ${d.followUp?.active ? `<div><dt>本体 ＋ 追撃</dt><dd>${d.power - d.followUp.power} ＋ ${d.followUp.power}</dd></div>` : ''}
        ${(tree.job.optionalCasts || n.lowHpPower) && d.hits > 1 ? `<div><dt>1撃の威力 × 回数</dt><dd>${d.power / d.hits} × ${d.hits}</dd></div>` : ''}
        ${d.magicPower && d.power > d.magicPower ? `<div><dt>物理 / 魔法</dt><dd>${d.power - d.magicPower} / ${n.magicHits > 1 ? `${d.magicPower / n.magicHits} × ${n.magicHits}` : d.magicPower}</dd></div>` : ''}
        ${d.defensePower ? `<div><dt>攻撃力 / 防御力参照</dt><dd>${d.power-d.defensePower} / ${d.defensePower}</dd></div>` : ''}
@@ -4536,15 +5726,17 @@ function detail(report) {
     ${d.recovery ? `<div><dt>${icon('heart')} 回復</dt><dd>${d.recovery}${d.recoveryTicks > 1 ? ' × ' + d.recoveryTicks + '回' : ''}</dd></div>` : ''}
     ${d.extraRecovery ? `<div><dt>隠密時の追加HP回復</dt><dd>与ダメージの${d.extraRecovery}%</dd></div>` : ''}
     ${d.delayed ? `<div><dt>効果終了までの合計威力</dt><dd>${d.delayed}</dd></div>` : ''}
+    ${d.poison ? `<div><dt>毒の威力<small>土属性魔法・${d.poison.seconds}秒ごと</small></dt>
+      <dd>${d.poison.perHit} × ${d.poison.hits} ＝ ${d.poison.power}</dd></div>` : ''}
     ${d.hpCost ? `<div><dt>${icon('heart')} 消費HP<small>エレナイR参考値</small></dt><dd>${d.hpCost}</dd></div>` :
       `<div><dt>${icon('drop')} 消費MP</dt><dd>${d.mp}</dd></div>`}
     ${timeFact('再使用', d.cooldown, d.baseCooldown, icon('clock') + ' ')}
     ${timeFact('詠唱', d.cast, d.baseCast)}
     ${d.strength ? `<div><dt>解除への強度</dt><dd>${d.strength}</dd></div>` : ''}</dl>`
   return `<div class="detail-head">
-    <button class="back" data-action="back">${icon('left')} ${tree.job.name}</button>
+    <button class="back" data-action="back" aria-label="${tree.job.name}の職業情報に戻る">${icon('left')}<span>${tree.job.name}</span></button>
     <button class="mobile-sp" data-action="dps" aria-label="参考DPSの内訳を表示">
-      <span>${tree.spent} SP</span><span><span class="job-prefix">${report.attackInterval === null ? tree.job.name : '通常込み'}</span>DPS ${report.combinedDps.toFixed(1)} ${icon('info')}</span>
+      <span>${tree.spent} SP</span><span>${tree.job.name}DPS ${report.combinedDps.toFixed(1)} ${icon('info')}</span>
     </button>
     <span class="badge ${state}">${state === 'locked' ? icon('lock') : ''}${stateNames[state]}</span>
     <button class="sheet-x" data-action="close" aria-label="閉じる">${icon('close')}</button>
@@ -4552,14 +5744,16 @@ function detail(report) {
   <div class="detail-scroll">
     <div class="skill-heading">
       ${art(n)}<div><h2>${currentName}</h2>
-      <span>${n.max > 1 ? `Lv. <b>${lv}</b> / ${n.max}` : n.inherited ? '自動継承パッシブ' : 'パッシブ'}${tree.shareable(n) ? '<small class="transfer-mark">選択継承 Lv.1</small>' : ''}</span></div>
+      <span>${n.max > 1 ? `Lv. <b>${lv}</b> / ${n.max}` : n.inherited ? '自動継承パッシブ' : 'パッシブ'}${tree.shareable(n) ? `<small class="transfer-mark">${icon('inherit')}選択継承 Lv.1</small>` : ''}</span></div>
+      <div class="level-controls" role="group">${levelButtons()}</div>
     </div>
     ${tabs}
     <section class="preview">
       ${heading(d.name, `<small>${d.type}</small>`)}
       <p class="effect">${d.effect}${stanceNote}${sharedNote}</p>
-      ${n.dpsBonus && preview === (n.dpsLevel || n.max) ? `<button class="dps-bonus" data-action="dps">${n.dpsRequiresLowHp ? 'HP50%未満で' : ''}DPS補正 +${n.dpsBonus * 100}% ${icon('info')}</button>` : ''}
+      ${n.dpsBonus && preview === (n.dpsLevel || n.max) ? `<button class="dps-bonus" data-action="dps">${n.dpsRequiresLowHp ? lowHpLabel + 'で' : ''}DPS補正 +${n.dpsBonus * 100}% ${icon('info')}</button>` : ''}
       ${hitNote ? `<button class="dps-bonus" data-action="dps">${hitNote} ${icon('info')}</button>` : ''}
+      ${damagePreview(d)}
       ${facts}
       ${n.finalName ? `<button class="evolution" data-preview="${preview === n.max ? 1 : n.max}">${icon('star')}${preview === n.max ? 'Lv.1　'+n.name : 'Lv.5　'+n.finalName}${icon('right')}</button>` : ''}
     </section>
@@ -4605,6 +5799,15 @@ content.onclick = e => {
   if (!btn) return
   const { id, action, preview: level } = btn.dataset
   if (id) return select(id)
+  if (action === 'raise' || action === 'lower') {
+    const scroll = $('.detail-scroll').scrollTop
+    change(selected, action === 'raise' ? 1 : -1)
+    if (!btn.isConnected) {
+      $('.detail-scroll').scrollTop = scroll
+      content.querySelector(`[data-action="${action}"]`).focus({preventScroll:true})
+    }
+    return
+  }
   if (level) {
     preview = Number(level)
     const scroll = $('.detail-scroll').scrollTop
@@ -4612,12 +5815,15 @@ content.onclick = e => {
     $('.detail-scroll').scrollTop = scroll
     return
   }
+  if (action === 'damage') showDamage()
+  if (action === 'screenshot') showStatImport()
   if (action === 'stat-info') showStatEffects()
   if (action === 'back') select(tree.job.root.id)
   if (action === 'close') select(null)
   if (action === 'jobs') showJobs()
   if (action === 'list') showList()
   if (action === 'inherit') openInheritance()
+  if (action === 'costume') showCostumes()
   if (action === 'dps') showDps()
 }
 
@@ -4626,7 +5832,9 @@ function showDialog(title, body, className = '') {
   $('#modalTitle').textContent = title
   const report = modal.classList.contains('dps-dialog') ? tree.dps() : null
   updateTimingPanel(report)
-  $('#dialogBody').innerHTML = (report ? attackSummary(report) : '') + body
+  $('#dialogBody').innerHTML = (report ? costumeSummary(report) + attackSummary(report) : '') + body
+  const costumeButton = modal.querySelector('[data-costume-open]')
+  if (costumeButton) costumeButton.onclick = showCostumes
   $('#dialogBody').scrollTop = 0
   if (!modal.open) modal.showModal()
 }
@@ -4667,7 +5875,7 @@ function showList() {
     const query = normalize($('#query').value)
     const nodes = tree.nodes.filter(n => (filter === 'all' || filter === tree.status(n)) &&
       normalize(n.name + (n.finalName || '')).includes(query))
-    $('#allSkills').innerHTML = nodes.map(n => skillRow(n, true)).join('') || '<p>該当するスキルはありません。</p>'
+    $('#allSkills').innerHTML = nodes.map(skillRow).join('') || '<p>該当するスキルはありません。</p>'
     $('#allSkills').scrollTop = 0
     modal.querySelectorAll('[data-filter]').forEach(el => el.setAttribute('aria-pressed',el.dataset.filter === filter))
   }
@@ -4690,7 +5898,7 @@ function undo() {
 }
 $('#undo').onclick = undo
 $('#reset').onclick = () => confirmAction('振り分けをリセット',
-  `使用した ${tree.spent} SP をすべて戻します。${tree.equipped.length ? 'セットした継承スキルも外します。' : ''}保存済みの構成は残ります。`, () => {
+  `使用した ${tree.spent} SP をすべて戻します。${tree.equipped.length ? 'セットした継承スキルも外します。' : ''}${tree.costumes.length ? 'オシャレの選択も解除します。' : ''}保存済みの構成は残ります。`, () => {
     tree.reset()
     modal.close()
     select(null)
@@ -4833,7 +6041,7 @@ function showSplitDps({skills, skillTotal, modifiers}) {
     </section>
     <div class="dps-notes">
       ${saber ? `<p>表は1回の発動で当たる全ヒット分の威力です。物理と魔法にそれぞれ強化中の倍率を掛け、再使用時間で割ります。</p>
-      <p>HP50%未満では、活死剣舞が4撃、死地参刃舞が6撃、無我・狂剣舞踏が8撃になります。ドラゴンブラッドは物理分、Lv.5のドラゴンスピリットは魔法分に適用します。自傷や固定値は含めません。</p>` : `<p>攻撃3種はすべて詠唱なしです。敵1体への物理と魔法の威力を足し、各スキルの再使用時間で割って合計します。</p>
+      <p>${lowHpLabel}では、活死剣舞が4撃、死地参刃舞が6撃、無我・狂剣舞踏が8撃になります。ドラゴンブラッドは物理分、Lv.5のドラゴンスピリットは魔法分に適用します。自傷や固定値は含めません。</p>` : `<p>攻撃3種はすべて詠唱なしです。敵1体への物理と魔法の威力を足し、各スキルの再使用時間で割って合計します。</p>
       <p>エンゼルブラストは威力130の3ヒット、正義の暴打は物理のみで計算します。</p>
       <p>回復や支援に使う時間、能力の固定値は計算に含めていません。</p>`}
     </div>`, saber ? 'dps-dialog cleric-dps dragon-dps' : 'dps-dialog cleric-dps')
@@ -4857,10 +6065,15 @@ function showMonkDps({skills, skillTotal}) {
     </div>`, 'dps-dialog monk-dps')
 }
 
+function followUpNote(row) {
+  if (!row.followUp?.active) return ''
+  return `<small class="follow-up">本体${row.power - row.followUp.power} ＋ <span>追撃${row.followUp.power}</span></small>`
+}
+
 function showAssassinDps({skills, skillTotal, modifiers}) {
   const {physical, magic, critical} = modifiers
   const rows = skills.map(r => `<tr>
-    <th scope="row">${art(r.node)}${r.name} <small>Lv.${r.level}</small></th>
+    <th scope="row">${art(r.node)}${r.name} <small>Lv.${r.level}</small>${followUpNote(r)}</th>
     <td>${r.power - r.magicPower || '—'}</td><td>${r.magicPower || '—'}</td>
     <td>${seconds(r.interval)}秒</td><td>${r.value.toFixed(1)}</td></tr>`).join('')
   const bonus = [
@@ -4882,8 +6095,8 @@ function showAssassinDps({skills, skillTotal, modifiers}) {
       <p>速さ1,000につきクリティカル最大倍率が0.5上がる想定です。Lv.5で入力値に応じた補正を物理・魔法の両方に掛けます。空欄で適用すると補正を外せます。</p>
       ${heading('計算の前提')}
       <p>表の威力は1回の発動で当たる全ヒットの合計です。精神集中は物理分、魔導眼は魔法分を強化し、再使用秒数で割ります。</p>
-      <p>「隠密時」は黒龍閃と黒龍滅波の各レベルで毎回同威力の物理1撃を追加します。黒龍影伏波は修正表の威力欄の480を使用しています（説明文は548）。</p>
-      <p>${delayed ? `毒手は全段で威力${delayed}です。` : ''}継続・割合ダメージ、影斬りの隠密追撃、死神の眼の補正、敵の耐性変化は集計に含めていません。</p>
+      <p>「隠密時」は毎回、隠密状態で使う想定です。エレナイの検証値を参考に、黒龍閃・黒龍滅波は各レベルで200、影斬りは150×2、大影切断は250×2＋150×2の物理追撃を加算します。</p>
+      <p>${delayed ? `毒手は全段で威力${delayed}です。` : ''}影斬りの毒などの継続ダメージ、割合ダメージ、死神の眼の補正、敵の耐性変化は集計に含めていません。</p>
     </div>`, 'dps-dialog assassin-dps')
   bindSpeedForm()
 }
@@ -4945,16 +6158,16 @@ function showDps() {
   showDialog(tree.job.name + 'DPSの内訳', `<section>
     ${heading('解放した攻撃スキル', `<strong>${skillTotal.toFixed(1)}</strong>`)}
     ${skills.length ? `<table class="${tree.customSpeeds ? 'timed-skills' : ''}"><thead><tr><th>スキル</th><th>基礎</th>${tree.customSpeeds ? '<th>再使用</th>' : ''}<th>補正後</th></tr></thead>
-      <tbody>${skills.map(r => `<tr><th scope="row">${art(r.node)}${r.name} <small>Lv.${r.level}</small></th>
+      <tbody>${skills.map(r => `<tr><th scope="row">${art(r.node)}${r.name} <small>Lv.${r.level}</small>${followUpNote(r)}</th>
         <td>${r.base.toFixed(1)}</td>${tree.customSpeeds ? `<td>${seconds(r.interval)}秒</td>` : ''}<td>${r.value.toFixed(1)}</td></tr>`).join('')}</tbody></table>` :
       '<p>攻撃スキルを解放すると、ここにDPSが表示されます。</p>'}
     </section>
     ${heading(tree.job.hpCondition ? '物理攻撃のDPS補正' : 'Lv.5のDPS補正')}
     <div class="buff-list">${options.map(n => `<div class="${buffs.includes(n) ? 'enabled' : ''}">
-      ${art(n)}<span>${n.dpsLevel ? n.name + ' Lv.' + n.dpsLevel : n.finalName}${n.dpsRequiresLowHp ? '<span class="condition">（HP50%未満）</span>' : ''}</span><b>+${n.dpsBonus * 100}%</b><small>${buffs.includes(n) ? '適用中' : '未適用'}</small>
+      ${art(n)}<span>${n.dpsLevel ? n.name + ' Lv.' + n.dpsLevel : n.finalName}${n.dpsRequiresLowHp ? `<span class="condition"> ${lowHpLabel}</span>` : ''}</span><b>+${n.dpsBonus * 100}%</b><small>${buffs.includes(n) ? '適用中' : '未適用'}</small>
     </div>`).join('')}</div>
     <div class="dps-notes"><p>${tree.job.name}の各攻撃スキルの威力を再使用秒数で割り、適用中の倍率を掛け合わせます。攻撃力+40などの固定値は除き、表示時に小数第1位へ丸めています。</p>
-    ${tree.job.hpCondition ? `<p>${hpNote()} 血獄撃はHP50%未満のとき追撃を含めます。渾身薙ぎは敵1体分、魂震練気斬は物理と魔法の両方を数え、物理分にだけ補正を掛けます。</p>
+    ${tree.job.hpCondition ? `<p>${hpNote()} 血獄撃は${lowHpLabel}のとき、本体200に物理追撃400を加えて威力600で計算します。渾身薙ぎは敵1体分、魂震練気斬は物理と魔法の両方を数え、物理分にだけ補正を掛けます。</p>
       <p>熾烈なる報復の物理クリティカル倍率+1は「1 ÷ 2 × 0.5」で換算します。発動回数が敵に左右される反撃は含めません。威力はGameWithの2024年9月時点の参考値です。</p>` :
       '<p>砂嵐の陣はクリティカル倍率+0.5を「0.5 ÷ 2 × 0.5」で換算します。</p>'}</div>`, 'dps-dialog')
 }
@@ -4962,7 +6175,8 @@ $('#points').onclick = showDps
 
 // 読み込み操作を行うまでは必ず0 SPから開始する。職業別に3件までローカル保存。
 function showSaves() {
-  const canSave = tree.hasBuild || tree.customSpeeds || tree.attackSpeed !== null
+  const canSave = tree.hasBuild || tree.costumeInterval !== CostumeSkills.defaultInterval ||
+    tree.actionTime !== CostumeSkills.defaultTime || tree.swapTime !== CostumeSkills.defaultTime || tree.customSpeeds || tree.attackSpeed !== null || Object.keys(tree.damageStats).length > 0
   const key = 'genso.skills.v1.' + tree.job.id
   let slots
   try {
@@ -4982,16 +6196,21 @@ function showSaves() {
       const report = valid && tree.dpsForBuild(value, true)
       const names = valid && report.equipped.map(n => n.name).join('・')
       const conditions = valid && [
+        ...Object.entries(value.damageStats || {}).map(([key, v]) => SkillTree.damageLabels[key] + v + (key.endsWith('Crit') ? '%' : '')),
+        (value.costumes?.length || value.costumeInterval != null) &&
+          'オシャレ間隔' + (value.costumeInterval === 0 ? '制限なし' : (value.costumeInterval ?? CostumeSkills.defaultInterval) + '秒'),
+        value.actionTime && '最短操作' + value.actionTime + '秒', value.swapTime != null && '持ち替え' + value.swapTime + '秒',
         value.attackSpeed != null && '攻撃速度' + value.attackSpeed,
         value.castSpeed && '詠唱速度' + value.castSpeed, value.cooldownSpeed && 'クールダウン速度' + value.cooldownSpeed,
-        value.lowHp && 'HP50%未満', value.maxHits && '最大ヒット', value.waitForCast && '詠唱の合間', value.includeCasts && '詠唱ありも使用',
+        value.lowHp && lowHpLabel, value.maxHits && '最大ヒット', value.waitForCast && '詠唱の合間', value.includeCasts && '詠唱ありも使用',
         value.stealth && '隠密時', value.critSpeed && '速さ' + value.critSpeed, value.stance && tree.byId.get(value.stance).name].filter(Boolean)
       return `<section><div><b>構成 ${i+1}</b>${valid ? `<em>${spent} SP</em>
-        <small>${report.attackInterval === null ? tree.job.name : '通常込み'}DPS ${report.combinedDps.toFixed(1)}${conditions.length ? '（' + conditions.join('・') + '）' : ''}</small>
+        <small>${tree.job.name}DPS ${report.combinedDps.toFixed(1)}${conditions.length ? '（' + conditions.join('・') + '）' : ''}</small>
+        ${report.costume.rows.length ? `<small>オシャレ　${report.costume.rows.map(r => r.node.item).join('・')}</small>` : ''}
         ${names ? `<small>継承　${names}</small>` : ''}` : '<small>未保存</small>'}</div>
         <button class="outlined" data-load="${i}" ${valid?'':'disabled'}>読込</button>
         <button class="outlined" data-write="${i}" ${canSave?'':'disabled'}>${value?'上書き':'保存'}</button></section>`
-    }).join('')}</div>${canSave ? '' : '<p>スキルや継承、速度を設定すると保存できます。</p>'}`)
+    }).join('')}</div>${canSave ? '' : '<p>スキルや継承、オシャレ、速度、与ダメージの項目を設定すると保存できます。</p>'}`)
   modal.querySelectorAll('[data-write]').forEach(b => b.onclick = () => {
     const i = Number(b.dataset.write)
     const save = () => {
@@ -5027,16 +6246,23 @@ $('#help').onclick = () => showDialog('使い方', `
   ${heading('スキルを選ぶ')}
   <p>上部のアイコンで${jobs.map(job => job.name).join('、')}を切り替えられます。振り分けと「元に戻す」の履歴は職業ごとに残ります。中央の職業マスが起点です。朱色の輪が付いたマスの横の「▲」でスキルを解放し、もう一度押すとレベルが上がります。PCでは操作したスキルの詳細が右欄に表示されます。アイコンを選ぶと、鍵が付いていても詳細を確認できます。</p>
   ${heading('継承スキル')}
-  <p>左上に金色の丸が付いたマスを解放し、使いたい職業に切り替えて「継承スキル」を開きます。基本職が複数ある場合は系統を選びます。竜職は転職クエスト達成済みとして全系統で使えます。</p>
+  <p>ツリーやスキル一覧で、アイコンの左上に金色の鎖マークが付いたスキルを選択継承できます。元の職業でスキルを解放し、使いたい職業に切り替えて「継承スキル」を開きます。基本職が複数ある場合は系統を選びます。竜職は転職クエスト達成済みとして全系統で使えます。</p>
   <p><a href="https://genso-kouryaku.com/selectskill/" target="_blank" rel="noopener noreferrer">選択継承</a>は合計3つまで、すべてLv.1で使用します。元のマスを解除すると、他の職業でも効果がなくなります。[継承]の能力マスは同系統の全職業に自動で反映され、枠を使いません。</p>
+  ${heading('オシャレスキル')}
+  <p>SR・LRの装備を複数選んで職業ごとに保存できます。SPや継承枠は使いません。補助スキルは効果の確認と保存のみです。</p>
+  <p>無詠唱の攻撃は再使用ごとに別枠で加算します。詠唱ありの攻撃は共通の使用間隔（初期値10秒で毎分6回まで）と空き時間の範囲で使い、連発技と置き換えた分を引きます。操作と持ち替えの秒数は「計算設定」で調整できます。</p>
   ${heading('レベルとポイント')}
-  <p>解放・レベルアップには各1 SPを使います。スキルはLv.5まで、能力上昇と自動継承のマスは1段階です。レベルのタブは効果の確認用です。使用SPの合計に制限はありません。</p>
+  <p>解放・レベルアップには各1 SPを使います。スキルはLv.5まで、能力上昇と自動継承のマスは1段階です。詳細画面でもスキル名の右の上下ボタンでレベルを変更できます。レベルのタブは効果の確認用です。使用SPの合計に制限はありません。</p>
   <p>途中に「攻撃力+40」などの能力マスがある場合は、その先のスキルの「▲」で一緒に解放できます。アイコンの上に必要なSPを表示します。「元に戻す」でまとめて取り消せます。</p>
   <p>「▼」で1段階下げます。Lv.1から下げると解放を取り消します。先にも取得したマスがある場合は、確認してからその枝をまとめて解除できます。「元に戻す」で復元できます。</p>
   ${heading('能力上昇')}
-  <p>取得済みのパッシブと、自分にかけた強化魔法の効果を合計します。「強化込み」から防御効率やクリティカル倍率を含む全能力の内訳を確認できます。ファイターの「HP 50%未満」をオンにすると、血獄撃・戦士の誇り・不屈の挑発・アダマントガードの条件付き効果も反映します。</p>
+  <p>取得済みのパッシブと、自分にかけた強化魔法の効果を合計します。「強化込み」から防御効率やクリティカル倍率を含む全能力の内訳を確認できます。ファイターの「${lowHpLabel}」をオンにすると、血獄撃・戦士の誇り・不屈の挑発・アダマントガードの条件付き効果も反映します。</p>
   <p>モンクのLv.1〜4のかまえは最後に操作した1つを反映します。複数取ると「かまえ切替」から選べます。Lv.5になったかまえは併用できます。</p>
   <p>ドラグランサーのレイジとスタンス、ドラグバスターの3種の属性盾は、各グループから1つだけ反映します。「強化切替」「属性盾切替」で使用中のスキルを変更できます。</p>
+  ${heading('与ダメージ')}
+  <p>「スクショから読み込む」で、武具装備の「詳細ステータス」を開いた横向きの画像から、速度3項目と攻撃ステータス5項目を読み取れます。数字を確認してから反映してください。画像はこの端末内で処理し、保存しません。</p>
+  <p>職業情報で攻撃力・魔法攻撃力・知力とクリ倍率を入力すると、通常攻撃や各スキルのダメージを試算できます。「スキル別に見る」で解放済みの攻撃と継承技を比較できます。未解放の技も詳細のレベルタブで試せます。</p>
+  ${damageGuide()}
   ${heading('詠唱速度とクールダウン速度')}
   <p>職業情報か左上のDPS内訳で、詳細ステータスの最終値を入力します。入力中に再計算され、職業ごとに保存できます。継承技にも使用中の職業の速度を適用します。「等倍」で両方100に戻せます。</p>
   <p>詠唱時間は基本の 50 ÷（詠唱速度 − 50）倍です。再使用時間は基本の 100 ÷ クールダウン速度 倍と仮定しています。ツリーの詠唱速度上昇は入力値に含めてください。</p>
@@ -5045,11 +6271,11 @@ $('#help').onclick = () => showDialog('使い方', `
   <p>通常攻撃は威力100に物理攻撃とクリティカルの補正を掛け、攻撃間隔で割って計算します。詠唱中も通常攻撃が続く想定です。攻撃速度を変えても詠唱や再使用の秒数は変わりません。</p>
   <p>花火亭さんの検証を基に、攻速0・100・200・300の間隔をそれぞれ5秒・4秒・2.25秒・1.35秒とし、間の秒数は直線で補います。300を超える部分は<a href="https://genso-kishi.hatenablog.com/entry/%3Fp=2860" target="_blank" rel="noopener noreferrer">まそーさんの近似式</a>を300で1.35秒になるよう調整した推定値です。</p>
   ${heading('参考DPS')}
-  <p>アサシンは「隠密時」で黒龍の追撃を試せます。精神集中は物理分を強化し、Lv.5の魔導眼は魔法分を強化します。「皆殺しの誓い」は左上のDPS内訳で発動時の速さを入力すると補正を反映します。</p>
+  <p>アサシンは「隠密時」で黒龍と影斬りの追撃を試せます。精神集中は物理分を強化し、Lv.5の魔導眼は魔法分を強化します。「皆殺しの誓い」は左上のDPS内訳で発動時の速さを入力すると補正を反映します。</p>
   <p>モンクの「最大ヒット」で聖魔群狼拳の手数を、「隠密時」で猛虎砲と魔狼千牙拳の追撃の有無を切り替えられます。</p>
-  <p>スキルDPSは選択中の職業の攻撃スキルと、セットした継承スキルから計算します。左上の数値を押すと、スキルごとのDPSと適用中の補正を確認できます。</p>
+  <p>スキルDPSは選択中の職業の攻撃スキルと、セットした継承スキルから計算します。オシャレを選ぶとその純増分も加算します。左上の数値を押すと、スキルごとのDPSと適用中の補正を確認できます。</p>
   <p>クレリックは詠唱なしの攻撃3種を再使用ごとに使う想定です。回復魔法の「回復」欄にはスキル固有の数値と回数を表示します。実際に回復するHPはキャラクターの能力などで変わります。</p>
-  <p>ドラグランサーは連発できる突きのうちDPSの高い1つと、詠唱なしの攻撃を合算します。ドラグセイバーは「HP 50%未満」でLv.5の連撃3種の追撃を試せます。</p>
+  <p>ドラグランサーは連発できる突きのうちDPSの高い1つと、詠唱なしの攻撃を合算します。ドラグセイバーは「${lowHpLabel}」でLv.5の連撃3種の追撃を試せます。</p>
   <p>ドラグバスターの魔導銃はLv.1〜4で再使用待ちを共有するため、1種だけ採用します。Lv.5は個別に加算し、エレメントブラスターの詠唱中は他の詠唱攻撃を重ねません。</p>
   <p>ウォーロックは「生命枯渇」を連発し、「サンダーブレイク」か「双雷爆」を加算します。詠唱と再使用待ちが両方あるドレイン系は内訳で単体DPSを確認できます。「隠密時」はスキルを使う時点の状態を指定します。闇の福音の追加効果、死神の衣の魔法威力上昇、吸収魔法の追加回復に反映されます。</p>
   <p>ガーディアンはギガントクラッシュと弩級肉弾撃に防御力、それ以外の攻撃に攻撃力の上昇率を掛けます。反撃1回あたりの追加威力は内訳で確認できます。</p>
@@ -5069,7 +6295,8 @@ $('#help').onclick = () => showDialog('使い方', `
   <p>ウォーロックの分岐は<a href="https://www.marcsimz.com/gensokishi-warlock/" target="_blank" rel="noopener noreferrer">ゲーム画面</a>を参考にし、継承知力はGameWithの+150に合わせました。攻撃6種のLv.2以降は12月13日の威力修正表を参照しています。</p>
   <p>ガーディアンの分岐は<a href="https://www.marcsimz.com/gensokishi-guardian/" target="_blank" rel="noopener noreferrer">ゲーム画面</a>を参考にしています。パイルバンカーの先の継承HPはクエスト報酬の+300、一心盾の先は旧画面の+40として計算しています。攻撃4種のLv.2以降は12月13日の威力修正表に合わせました。</p>
   <p>マジックナイトの分岐は<a href="https://www.marcsimz.com/gensokishi-magicknight/" target="_blank" rel="noopener noreferrer">ゲーム画面</a>を参考にし、継承HPはGameWithの+300を採用しました。攻撃6種のLv.2以降には12月13日の威力修正表を使っています。</p>
-  <p>アサシンは<a href="https://note.com/sulebox/n/nec5023d64563" target="_blank" rel="noopener noreferrer">SULEBOXの構成例</a>に基づき、黒龍の追撃とクリティカル補正を試算します。Lv.2以降の威力は12月13日の修正表の数値欄を使っています。</p>
+  <p>アサシンのクリティカル補正は<a href="https://note.com/sulebox/n/nec5023d64563" target="_blank" rel="noopener noreferrer">SULEBOXの構成例</a>を参考にしています。Lv.2以降の本体威力は12月13日の修正表の数値欄を使っています。</p>
+  <p>隠密追撃と影斬りの毒はエレナイ潜在禁書庫の<a href="https://sites.google.com/view/senzai-etigoya/ホーム/職業スキル/アサシン" target="_blank" rel="noopener noreferrer">アサシン</a>の参考値です。血獄撃の火事場追撃は同サイトの<a href="https://sites.google.com/view/senzai-etigoya/ホーム/職業スキル/ファイター" target="_blank" rel="noopener noreferrer">ファイター</a>でも確認しています。</p>
   <p>モンクの攻撃3種はLv.2以降に威力修正表の値を使用しています。聖魔群狼拳のLv.1は1撃100と仮定しています。</p>
   <p>クレリックの攻撃3種はLv.2以降に威力修正表の値を使用しています。「[継承]HP+300」の位置は資料から推定しています。</p>
   <p>シーフは検証用スプレッドシートの威力・再使用時間を使用しています。ファイター、ウィザード、ビショップはGameWithの2024年9月時点の値を使用しています。ヘルフレイムの1撃時の威力は<a href="https://universeandspirit.com/2022/12/07/aria-speed-gensokishi/" target="_blank" rel="noopener noreferrer">詠唱速度の解説</a>も参照しています。</p>
