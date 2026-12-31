@@ -180,6 +180,7 @@ function showLinkedDps(report) {
     ${tree.job.speedCondition ? heading('皆殺しの誓い') + speedForm() : ''}
     ${factors ? `<p class="factor-note">${factors}</p>` : ''}
     <div class="dps-notes">
+      ${tree.job.speedCondition ? assassinEyeNote(report.modifiers) : ''}
       <p>継承技はLv.1の威力と使用間隔を使います。物理・魔法・防御力を参照する攻撃に、それぞれの補正を掛けて合計しています。固定の能力値、継続ダメージ、回復量、反撃は含めません。</p>
       ${skills.some(r => !r.instant) ? '<p>再使用待ちがない詠唱技はDPSが最も高い1つだけを連発し、無詠唱の攻撃を合間に使います。連発がないときは、詠唱と再使用待ちの両方がある継承技や共有の魔導銃から1つを採用します。</p>' : ''}
       ${tree.job.optionalCasts && instants ? '<p>継承技の詠唱中はマジックウェイブとマジックサージを重ねません。</p>' : ''}

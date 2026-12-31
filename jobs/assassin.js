@@ -24,15 +24,26 @@ const assassin = (() => {
   const focusBonus = i => ({[focusStat(i)]:focusRate[i]})
   const venom = [13,26,41,60], ticks = [7,7,8,8], tickSeconds = [3,2,2,1]
   const dex = [100,160,240,250,0], dexRate = [0,0,0,10,20]
+  // エレナイ潜在禁書庫「アサシン」の参考値。クリ値の上昇率は発生確率と区別する。
   const eyeSeconds = [35,42,42,50,50]
-  const eyeNote = i => i === 4 ? 'クリティカル率が少し上がり、クリティカル倍率も上がります。' :
-    'クリティカル率が上がります。' + (i >= 2 ? 'Lv.2以下より魔法のクリティカルも出やすくなります。' : '')
+  const eyeRates = [
+    {物理クリ値:450,魔法クリ値:250},
+    {物理クリ値:450,魔法クリ値:250},
+    {物理クリ値:450,魔法クリ値:450},
+    {物理クリ値:450,魔法クリ値:450},
+    {物理クリ値:300,魔法クリ値:300,クリ倍率:50}
+  ]
+  const summaryStats = ['速さ','魔法威力','物理クリ値','魔法クリ値','クリ倍率']
   // SULEBOXの速さ1,000あたりクリティカル倍率+0.5の目安をDPS2のO44と同じ式で換算。
   const critBonus = speed => speed / 2000
+  const criticalDps = multiplier => multiplier / 2 * 0.5
+  const eyeDps = i => criticalDps((eyeRates[i]?.クリ倍率 || 0) / 100)
   function dpsModifiers(levels, speed) {
     const bonus = levels.focus ? focusBonus(levels.focus - 1) : {}
-    const critical = levels.mastery === 5 ? critBonus(speed) / 2 * 0.5 : 0
-    return {physical:bonus.攻撃力 || 0, magic:bonus.魔法威力 || 0, critical}
+    const mastery = levels.mastery === 5 ? criticalDps(critBonus(speed)) : 0
+    const eye = levels.eye ? eyeDps(levels.eye - 1) : 0
+    // 両方の強化が有効な間の試算。同じ倍率への加算分を足し、物理・魔法に1回だけ掛ける。
+    return {physical:bonus.攻撃力 || 0, magic:bonus.魔法威力 || 0, critical:mastery + eye, mastery, eye}
   }
 
   const nodes = [
@@ -107,15 +118,22 @@ const assassin = (() => {
     stat('inheritSpeed','cloak',909,472,'速さ',true),
     { id:'eye',parent:'inheritSpeed',x:909,y:351,icon:10,
       name:'死神の眼',finalName:'死神の殺意',type:'強化魔法',strength:2,cooldown:60,mp:[39,43,48,52,55],
-      effect:i => eyeSeconds[i] + '秒間、' + eyeNote(i),
-      statBonus:i => ({duration:eyeSeconds[i]+'秒',note:eyeNote(i)}),
-      dpsNote:'上昇量が不明のためDPS対象外' }
+      effect:i => {
+        const {物理クリ値,魔法クリ値,クリ倍率} = eyeRates[i]
+        const values = 物理クリ値 === 魔法クリ値 ? `物理・魔法のクリ値が各${物理クリ値}%` :
+          `物理クリ値が${物理クリ値}%、魔法クリ値が${魔法クリ値}%`
+        const multiplier = クリ倍率 ? `、クリ倍率が${クリ倍率}%` : ''
+        return `${eyeSeconds[i]}秒間、${values}${multiplier}上がります。（エレナイ参考値）`
+      },
+      statBonus:i => ({duration:eyeSeconds[i]+'秒',percent:eyeRates[i],note:'エレナイ参考値'}),
+      modifiesDps:true,
+      dpsNote:i => eyeDps(i) ? `効果中のDPS補正 ＋${eyeDps(i)*100}%` : 'クリ値はDPS計算の対象外です' }
   ]
   return {
     id:'assassin',name:'アサシン',english:'ASSASSIN',speedCondition:true,dpsModifiers,
     portrait:'assets/assassin-sketch.png',atlas:'assets/assassin-ink.svg',
     root:{id:'root',name:'アサシン',x:500,y:365,icon:15},
-    stats:['攻撃力','知力','器用','速さ','魔法威力'],
+    stats:['攻撃力','知力','器用',...summaryStats],summaryStats,
     minWidth:860,minHeight:713,minNarrowWidth:430,narrowRatio:1.6,
     leftControls:['sleep','dexInner','venom','wave','shadow','cloak','inheritSpeed','eye'],
     narrowLeftControls:['wave','sleep','inheritAttack','shadow','cloak','inheritSpeed','eye','mastery','attackRight'],
