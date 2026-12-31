@@ -553,7 +553,7 @@ function detail(report) {
   }
   const basicDps = d.power && d.baseInterval ? (d.power / d.baseInterval).toFixed(1) : null
   const skillDps = SkillTree.perSecond(d, report.factor, report.magicFactor, report.defenseFactor).toFixed(1)
-  let hitNote = n.dpsNote || ''
+  let hitNote = typeof n.dpsNote === 'function' ? n.dpsNote(preview - 1) : n.dpsNote || ''
   if (tree.job.optionalCasts && d.power && d.cast) hitNote = report.instants ? '継承スキルの詠唱を優先中' : tree.includeCasts ? '詠唱ありも使用中' : 'DPS内訳で詠唱ありも選べます'
   if (n.modifiesDps && n.id === 'mastery' && preview === 5) {
     hitNote = tree.critSpeed ? '速さ' + tree.critSpeed + 'で試算' : 'DPS内訳で速さを設定'
@@ -948,8 +948,18 @@ function followUpNote(row) {
   return toggle + note
 }
 
+function assassinEyeNote({eye, mastery, critical}) {
+  const level = tree.levels.eye
+  if (!level) return ''
+  const d = tree.details(tree.byId.get('eye'), level)
+  const bonus = eye ? `効果中のクリ倍率＋50%を「0.5 ÷ 2 × 0.5」で換算し、物理・魔法のDPSに＋${eye * 100}%を加えます。` : ''
+  const total = eye && mastery ? `皆殺しの誓いと合わせた補正は＋${Number((critical * 100).toFixed(2))}%です。` : ''
+  return `${heading(d.name, `<small>Lv.${level}</small>`)}
+    <p>${d.effect}</p><p>クリ値は発生率に換算していません。${bonus}${total}</p>`
+}
+
 function showAssassinDps({skills, skillTotal, modifiers}) {
-  const {physical, magic, critical} = modifiers
+  const {physical, magic, mastery, eye} = modifiers
   const rows = skills.map(r => `<tr>
     <th scope="row">${art(r.node)}${r.name} <small>Lv.${r.level}</small>${followUpNote(r)}</th>
     <td>${r.power - r.magicPower || '—'}</td><td>${r.magicPower || '—'}</td>
@@ -957,7 +967,8 @@ function showAssassinDps({skills, skillTotal, modifiers}) {
   const bonus = [
     physical && '攻撃力 +' + physical + '%',
     magic && '魔法威力 +' + magic + '%',
-    critical && '皆殺しの誓いでDPS +' + Number((critical * 100).toFixed(2)) + '%'
+    mastery && '皆殺しの誓いでDPS +' + Number((mastery * 100).toFixed(2)) + '%',
+    eye && '死神の殺意でDPS +' + eye * 100 + '%'
   ].filter(Boolean).join('　')
   const venom = tree.levels.venom
   const delayed = venom && SkillTree.details(tree.byId.get('venom'),venom).delayed
@@ -971,10 +982,11 @@ function showAssassinDps({skills, skillTotal, modifiers}) {
       ${heading('皆殺しの誓い',`<small>${tree.levels.mastery === 5 ? '解放済み' : '必殺の極意 Lv.5'}</small>`)}
       ${speedForm()}
       <p>速さ1,000につきクリティカル最大倍率が0.5上がる想定です。Lv.5で入力値に応じた補正を物理・魔法の両方に掛けます。空欄で適用すると補正を外せます。</p>
+      ${assassinEyeNote(modifiers)}
       ${heading('計算の前提')}
       <p>表の威力は1回の発動で当たる全ヒットの合計です。精神集中は物理分、魔導眼は魔法分を強化し、再使用秒数で割ります。</p>
       <p>隠密をオンにした技だけ、毎回隠密状態から使う想定です。エレナイの検証値を参考に、黒龍閃・黒龍滅波は各レベルで200、影斬りは150×2、大影切断は250×2＋150×2の物理追撃を加算します。</p>
-      <p>${delayed ? `毒手は全段で威力${delayed}です。` : ''}影斬りの毒などの継続ダメージ、割合ダメージ、死神の眼の補正、敵の耐性変化は集計に含めていません。</p>
+      <p>${delayed ? `毒手は全段で威力${delayed}です。` : ''}影斬りの毒などの継続ダメージ、割合ダメージ、敵の耐性変化は集計に含めていません。</p>
     </div>`, 'dps-dialog assassin-dps')
   bindSpeedForm()
 }
@@ -1181,8 +1193,8 @@ $('#help').onclick = () => showDialog('使い方', `
   <p>ウォーロックの分岐は<a href="https://www.marcsimz.com/gensokishi-warlock/" target="_blank" rel="noopener noreferrer">ゲーム画面</a>を参考にし、継承知力はGameWithの+150に合わせました。攻撃6種のLv.2以降は12月13日の威力修正表を参照しています。</p>
   <p>ガーディアンの分岐は<a href="https://www.marcsimz.com/gensokishi-guardian/" target="_blank" rel="noopener noreferrer">ゲーム画面</a>を参考にしています。パイルバンカーの先の継承HPはクエスト報酬の+300、一心盾の先は旧画面の+40として計算しています。攻撃4種のLv.2以降は12月13日の威力修正表に合わせました。</p>
   <p>マジックナイトの分岐は<a href="https://www.marcsimz.com/gensokishi-magicknight/" target="_blank" rel="noopener noreferrer">ゲーム画面</a>を参考にし、継承HPはGameWithの+300を採用しました。攻撃6種のLv.2以降には12月13日の威力修正表を使っています。</p>
-  <p>アサシンのクリティカル補正は<a href="https://note.com/sulebox/n/nec5023d64563" target="_blank" rel="noopener noreferrer">SULEBOXの構成例</a>を参考にしています。Lv.2以降の本体威力は12月13日の修正表の数値欄を使っています。</p>
-  <p>隠密追撃と影斬りの毒はエレナイ潜在禁書庫の<a href="https://sites.google.com/view/senzai-etigoya/ホーム/職業スキル/アサシン" target="_blank" rel="noopener noreferrer">アサシン</a>の参考値です。血獄撃の火事場追撃は同サイトの<a href="https://sites.google.com/view/senzai-etigoya/ホーム/職業スキル/ファイター" target="_blank" rel="noopener noreferrer">ファイター</a>でも確認しています。</p>
+  <p>皆殺しの誓いの速さによる補正は<a href="https://note.com/sulebox/n/nec5023d64563" target="_blank" rel="noopener noreferrer">SULEBOXの構成例</a>を参考にしています。Lv.2以降の本体威力は12月13日の修正表の数値欄を使っています。</p>
+  <p>死神の眼・死神の殺意のクリ値と倍率、隠密追撃、影斬りの毒はエレナイ潜在禁書庫の<a href="https://sites.google.com/view/senzai-etigoya/ホーム/職業スキル/アサシン" target="_blank" rel="noopener noreferrer">アサシン</a>の参考値です。血獄撃の火事場追撃は同サイトの<a href="https://sites.google.com/view/senzai-etigoya/ホーム/職業スキル/ファイター" target="_blank" rel="noopener noreferrer">ファイター</a>でも確認しています。</p>
   <p><a href="https://sites.google.com/view/senzai-etigoya/ホーム/職業スキル/ドラグセイバー" target="_blank" rel="noopener noreferrer">ドラグセイバー</a>と<a href="https://gamewith-nft.jp/genso-kishi/p6018" target="_blank" rel="noopener noreferrer">モンク</a>は発動条件と追撃回数を参照し、追撃1発の威力を修正表の本体1発分と同じと仮定しています。</p>
   <p>モンクの攻撃3種はLv.2以降に威力修正表の値を使用しています。聖魔群狼拳のLv.1は1撃100と仮定しています。</p>
   <p>クレリックの攻撃3種はLv.2以降に威力修正表の値を使用しています。「[継承]HP+300」の位置は資料から推定しています。</p>
