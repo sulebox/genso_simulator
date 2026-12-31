@@ -17,8 +17,11 @@ const assassin = (() => {
   const dragonAmbush = [{perHit:200,hits:1}]
   const shadowAmbush = [{perHit:150,hits:2}]
   const poison = {perHit:50,hits:6,seconds:10}, strongPoison = {perHit:100,hits:4,seconds:3}
+  // 実機の強化画面で全5段階を確認。魔導眼では攻撃力補正がなくなり、魔法威力が上がる。
   const durations = ['3分20秒','3分20秒','5分','5分','5分']
-  const attackRate = [5,7,7,10,0], magicRate = [0,0,0,0,13]
+  const focusRate = [5,7,10,13,15]
+  const focusStat = i => i === 4 ? '魔法威力' : '攻撃力'
+  const focusBonus = i => ({[focusStat(i)]:focusRate[i]})
   const venom = [13,26,41,60], ticks = [7,7,8,8], tickSeconds = [3,2,2,1]
   const dex = [100,160,240,250,0], dexRate = [0,0,0,10,20]
   const eyeSeconds = [35,42,42,50,50]
@@ -27,10 +30,9 @@ const assassin = (() => {
   // SULEBOXの速さ1,000あたりクリティカル倍率+0.5の目安をDPS2のO44と同じ式で換算。
   const critBonus = speed => speed / 2000
   function dpsModifiers(levels, speed) {
-    const i = levels.focus - 1
-    const physical = attackRate[i] || 0, magic = magicRate[i] || 0
+    const bonus = levels.focus ? focusBonus(levels.focus - 1) : {}
     const critical = levels.mastery === 5 ? critBonus(speed) / 2 * 0.5 : 0
-    return {physical, magic, critical}
+    return {physical:bonus.攻撃力 || 0, magic:bonus.魔法威力 || 0, critical}
   }
 
   const nodes = [
@@ -88,8 +90,8 @@ const assassin = (() => {
     { id:'focus',parent:'root',x:666,y:474,icon:7,
       name:'精神集中',finalName:'魔導眼',type:'強化魔法',mp:[9,11,11,14,16],cast:2,cooldown:10,strength:[1,1,2,2,2],
       modifiesDps:true,
-      effect:i => durations[i] + 'の間、自分の' + (i === 4 ? '魔法威力が13' : '攻撃力が' + attackRate[i]) + '%上がります。',
-      statBonus:i => ({duration:durations[i],percent:i === 4 ? {魔法威力:magicRate[i]} : {攻撃力:attackRate[i]}}) },
+      effect:i => durations[i] + 'の間、自分の' + focusStat(i) + 'が' + focusRate[i] + '%上がります。',
+      statBonus:i => ({duration:durations[i],percent:focusBonus(i)}) },
     stat('attackRight','focus',722,589,'攻撃力'),
     { id:'mastery',parent:'attackRight',x:722,y:705,icon:8,
       name:'必殺の極意',finalName:'皆殺しの誓い',type:'強化魔法',mp:[9,11,14,17,22],cast:2,cooldown:10,strength:[1,1,1,1,2],
@@ -110,7 +112,7 @@ const assassin = (() => {
       dpsNote:'上昇量が不明のためDPS対象外' }
   ]
   return {
-    id:'assassin',name:'アサシン',english:'ASSASSIN',stealthCondition:true,speedCondition:true,dpsModifiers,
+    id:'assassin',name:'アサシン',english:'ASSASSIN',speedCondition:true,dpsModifiers,
     portrait:'assets/assassin-sketch.png',atlas:'assets/assassin-ink.svg',
     root:{id:'root',name:'アサシン',x:500,y:365,icon:15},
     stats:['攻撃力','知力','器用','速さ','魔法威力'],

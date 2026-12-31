@@ -50,14 +50,14 @@ const monk = (() => {
       name:'虎砲',finalName:'猛虎砲',power:[196,243,299,365,410],stealthHits:[1,1],
       cooldown:8,mp:[16,19,22,27,33],
       effect:'命中補正+10。敵1体に強烈な物理属性の一撃を放ちます。',
-      finalEffect:'威力410の物理属性攻撃です。隠密中に放つと、さらにもう1回攻撃します。' },
+      finalEffect:'威力410の物理属性攻撃です。隠密中はさらに1撃。追撃も威力410で試算します。' },
     stat('inheritMp','tiger',785,600,'最大MP',true),
     { id:'wolf',parent:'inheritMp',x:663,y:688,icon:5,...attack,
       name:'聖魔群狼拳',finalName:'魔狼千牙拳',mp:[32,36,39,42,48],cooldown:[27,27,22,22,22],
       power:wolf.map((hit,i) => hit * minHits[i]),hits:minHits,stealthHits:[2,4],
       extra:wolf.map((hit,i) => ({power:hit*maxHits[i],hits:maxHits[i]})),
       effect:i => '1発の威力は' + wolf[i] + (i === 0 ? '（推定）' : '') + '。魔属性の物理攻撃を' + minHits[i] + '～' + maxHits[i] +
-        '回繰り出します。' + (i === 4 ? '隠密中はさらに2～4回ヒットします。' : '') },
+        '回繰り出します。' + (i === 4 ? '隠密中はさらに2～4撃。追撃も1撃130で試算します。' : '') },
 
     // 左の速さから、器用とかまえ、HPと幽隔に分岐
     stat('speed','root',356,389,'速さ'),
@@ -91,7 +91,7 @@ const monk = (() => {
     stat('inheritHp','veil',515,732,'最大HP',true)
   ]
   return {
-    id:'monk',name:'モンク',english:'MONK',hitCondition:true,stealthCondition:true,
+    id:'monk',name:'モンク',english:'MONK',hitCondition:true,
     portrait:'assets/monk-sketch.png',atlas:'assets/monk-ink.svg',
     root:{id:'root',name:'モンク',x:500,y:307,icon:15},
     stats:['腕力','精神','速さ','最大HP','最大MP','攻撃力','器用','防御力','ガード値','物理耐性','物理以外の各属性耐性'],

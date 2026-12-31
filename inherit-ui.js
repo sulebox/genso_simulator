@@ -57,8 +57,9 @@ function showInheritance({filter = '', key = '', scroll = 0, expanded = []} = {}
       <details data-skill="${n.id}" ${expanded.includes(n.id) ? 'open' : ''}>
         <summary>${art(n)}<span><b>${n.name}</b>${icon('down')}
           <small>${n.sourceName}　${hint ? `<em>${hint}</em>` : d.type}</small></span></summary>
-        <p>Lv.1　${cost}　${timing}<br>${d.effect}</p>
+        <p>Lv.1　${cost}　${timing}<br>${d.effect}${d.extraRecovery ? `<br>追加HP回復　与ダメージの${d.extraRecovery}%` : ''}</p>
       </details>
+      ${used ? stealthSwitch(n, 1) : ''}
       <button class="${learned && !used ? 'primary' : 'outlined'}" data-pick="${n.id}"
         aria-label="${n.name}　${action}" ${learned && !plan ? 'disabled' : ''}>${action}</button>
     </div>`
@@ -86,6 +87,10 @@ function showInheritance({filter = '', key = '', scroll = 0, expanded = []} = {}
     ${locked.length ? heading('未解放', '<small>継承元のツリーへ移動</small>') + locked.map(candidate).join('') : ''}
   </div>`, 'inherit-dialog')
   const box = $('#candidates')
+  bindStealthSwitches(modal, () => {
+    const open = [...box.querySelectorAll('details[open]')].map(el => el.dataset.skill)
+    showInheritance({filter, scroll:box.scrollTop, expanded:open})
+  })
   const picker = $('#sourceFilter')
   picker.value = filter
   picker.onchange = () => {
@@ -166,6 +171,7 @@ function showLinkedDps(report) {
     <div class="cast-sum"><span>継承前<b>${plain.toFixed(1)}</b></span><span>増減<b>${diff}</b></span>
       <span>継承込み<strong>${combinedDps.toFixed(1)}</strong></span></div>
     <button class="outlined manage-links" data-manage>${icon('inherit')} 継承スキル　${equipped.length} / ${Inheritance.limit} ${icon('right')}</button>
+    ${cloakSetting()}
     ${bestCast && instants.length ? setting('waitForCast','詠唱の終了を待つ') : ''}
     ${tree.job.optionalCasts && !instants ? setting('includeCasts','詠唱ありも使う') : ''}
     ${used.length ? heading('DPSに含めた攻撃スキル') + table(used,true) : '<p>加算する攻撃スキルはありません。</p>'}

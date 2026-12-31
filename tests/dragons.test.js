@@ -155,6 +155,8 @@ test('HP50%未満の追撃は剣の舞、ストライクスリー、狂剣の舞
     assert.equal(SkillTree.details(n,5).hits,hits/2)
     assert.equal(skill(t,id).hits,hits)
     assert.equal(skill(t,id).power,hits*perHit)
+    assert.deepEqual(skill(t,id).followUp,{active:true,hits:hits/2,power:hits*perHit/2})
+    assert(!t.setSkillStealth(id,true))
   }
   close(t.dps().skillTotal-initial,338/10+477/12+600/10)
 })

@@ -26,7 +26,7 @@ test('モンクは0 SPから。12スキルと9能力マスは解放前も全レ�
   }
   assert.equal(t.spent, 0)
   assert.equal(t.dps().skillTotal, 0)
-  assert.deepEqual(t.snapshot(), {levels:{}, maxHits:false, stealth:false, stance:null})
+  assert.deepEqual(t.snapshot(), {levels:{}, maxHits:false, stance:null})
 })
 
 test('モンクは能力だけを自動取得し、攻撃スキルと気脈掌を飛ばさない', () => {
@@ -69,7 +69,7 @@ test('瞑想・気功・気脈掌・幽隔のLv.5で変わる効果を確認し�
   assert.equal(detail('veil',5).name,'世離浮虚')
   assert.match(detail('veil',5).effect,/4秒/)
   assert.equal(t.dps().skillTotal,0)
-  assert.equal(t.stealth,false)
+  assert.deepEqual(t.stealthSkills,[])
 })
 
 test('威力修正表の攻撃3種。Lv.5になるまでは隠密を選んでも手数は増えない', () => {
@@ -93,6 +93,23 @@ test('威力修正表の攻撃3種。Lv.5になるまでは隠密を選んでも
       assert.equal(hidden.power,lv === 5 ? (max ? 1950 : 910) : wolf.power)
     }
   }
+})
+
+test('猛虎砲と魔狼千牙拳は隠密を別々に選べる。追加分の手数と威力は最大ヒットにも連動', () => {
+  const t = new SkillTree(monk)
+  for (const id of ['fist','tiger','wolf']) up(t,id,5)
+  const power = () => t.dps().skills.map(r=>r.power)
+  assert(t.setSkillStealth('tiger',true))
+  assert.deepEqual(power(),[208,820,650])
+  assert.deepEqual(t.details(node('tiger'),5).followUp,{active:true,hits:1,power:410})
+  assert(t.setSkillStealth('tiger',false))
+  assert(t.setSkillStealth('wolf',true))
+  assert.deepEqual(power(),[208,410,910])
+  assert.deepEqual(t.details(node('wolf'),5).followUp,{active:true,hits:2,power:260})
+  t.setMaxHits(true)
+  assert.deepEqual(power(),[208,410,1950])
+  assert.deepEqual(t.details(node('wolf'),5).followUp,{active:true,hits:4,power:520})
+  assert.equal(t.details(node('wolf'),4).followUp,null)
 })
 
 test('かまえはLv.1〜4のうち1つだけが有効。Lv.5は併用し、下げたら再び選択対象', () => {
@@ -136,7 +153,9 @@ test('全21マスで69 SP。最少・最大・隠密の4通りで参考DPSを集
   assert.equal(t.dps().skillTotal.toFixed(1),'150.1')
   t.setMaxHits(true)
   assert.equal(t.dps().skillTotal.toFixed(1),'185.6')
-  t.setStealth(true)
+  t.setSkillStealth('tiger',true)
+  assert.equal(t.dps().skills.find(r=>r.node.id==='wolf').hits,11)
+  t.setSkillStealth('wolf',true)
   assert.equal(t.dps().skillTotal.toFixed(1),'260.5')
   t.setMaxHits(false)
   assert.equal(t.dps().skillTotal.toFixed(1),'213.2')
@@ -149,7 +168,7 @@ test('モンクの試算条件とかまえを職業別に保存・復元する',
   up(t,'sky')
   up(t,'earth')
   t.setMaxHits(true)
-  t.setStealth(true)
+  t.setSkillStealth('wolf',true)
   const saved = JSON.parse(JSON.stringify(t.snapshot()))
   const restored = new SkillTree(monk)
   assert(restored.apply(saved))
@@ -163,7 +182,7 @@ test('モンクの試算条件とかまえを職業別に保存・復元する',
   restored.undo()
   assert.deepEqual(restored.snapshot(),saved)
   const wizard = new SkillTree(require('../jobs/wizard.js'))
-  assert(!wizard.setStealth(true))
+  assert(!wizard.setSkillStealth('fire',true))
   assert(!wizard.setStance('sky'))
   assert.deepEqual(wizard.snapshot(),{levels:{},maxHits:false,waitForCast:false})
 })

@@ -97,6 +97,12 @@ main[data-current-job=monk] #points {grid-column:1/-1}
 .condition-setting input:checked {background:var(--red);border-color:var(--red)}
 .condition-setting input:checked::before {left:14px;background:var(--light)}
 .condition-setting:has(:checked) {color:var(--red)}
+.stealth-row {display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:2px 8px;border-block:1px solid var(--stroke);margin:0 0 12px}
+.stealth-row .skill-stealth {margin:0;min-height:40px;font-size:13px;font-weight:500}
+.stealth-row .dps-bonus {margin:0;min-height:32px;font-size:12px;color:var(--muted)}
+.stealth-row:has(:checked) .dps-bonus {color:var(--red)}
+.dps-dialog th .skill-stealth {display:flex;width:fit-content;font-size:11px;min-height:28px;margin:0}
+.candidate .skill-stealth {display:flex;width:fit-content;min-height:32px;margin:-3px 0 5px 50px}
 .metric {display:grid;justify-items:center;gap:6px;white-space:nowrap}
 .metric+.metric {border-left:1px solid var(--tan)}
 .metric>span {display:flex;gap:4px;align-items:center;line-height:1.4}

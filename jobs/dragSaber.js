@@ -11,9 +11,9 @@ const dragSaber = (({tree,stat,mixed}) => {
       effect:`${element}属性の物理攻撃に続き、同じ属性の魔法で${count}回攻撃します。`}
   }
   function dance(hits, perHit) {
-    return {type:'物理攻撃',hits,power:perHit.map(p=>p*hits),lowHpHits:hits*2,lowHpPower:perHit[4]*hits*2,
+    return {type:'物理攻撃',hits,power:perHit.map(p=>p*hits),lowHpBonusHits:hits,
       effect:i => `1発の威力が${perHit[i]}の物理属性攻撃を${hits}回繰り出します。` +
-        (i === 4 ? `自分のHPが50%未満（火事場）なら、さらに${hits}回攻撃します。` : '')}
+        (i === 4 ? `HP50%未満（火事場）ならさらに${hits}撃。追撃は本体と同じ1撃${perHit[i]}で試算します。` : '')}
   }
   const nodes = [
     stat('dex','root',363,361,'器用'),
