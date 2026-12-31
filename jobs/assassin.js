@@ -110,7 +110,7 @@ const assassin = (() => {
       dpsNote:'上昇量が不明のためDPS対象外' }
   ]
   return {
-    id:'assassin',name:'アサシン',english:'ASSASSIN',stealthCondition:true,speedCondition:true,dpsModifiers,
+    id:'assassin',name:'アサシン',english:'ASSASSIN',speedCondition:true,dpsModifiers,
     portrait:'assets/assassin-sketch.png',atlas:'assets/assassin-ink.svg',
     root:{id:'root',name:'アサシン',x:500,y:365,icon:15},
     stats:['攻撃力','知力','器用','速さ','魔法威力'],

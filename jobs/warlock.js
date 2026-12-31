@@ -21,8 +21,8 @@ const warlock = (() => {
   const hp = [30,100,150,200,200], mind = [40,70,100,130,130]
   const defense = [200,200,400,400,500], darkness = [20,20,50,50,70]
   const cloakTime = [40,60,60,60,60], magic = [30,30,30,30,50], cost = [50,50,50,50,70]
-  function dpsModifiers(levels, speed, stealth) {
-    return {physical:0, magic:stealth && levels.cloak ? magic[levels.cloak-1] : 0, critical:0}
+  function dpsModifiers(levels, speed, stealthSkills) {
+    return {physical:0, magic:stealthSkills.includes('cloak') && levels.cloak ? magic[levels.cloak-1] : 0, critical:0}
   }
 
   // 継続攻撃は最終回まで当たったときの合計威力を別記し、連発のDPSと分ける。
@@ -80,7 +80,7 @@ const warlock = (() => {
     // 左上の強化。隠密はスキルを使う時点の条件。闇への回帰では発動後に隠密になる。
     stat('intellect','root',361,365,'知力'),
     { id:'gospel', parent:'intellect', x:224, y:306, icon:6, type:'強化魔法',
-      name:'闇の福音', finalName:'闇への回帰', strength:[1,1,2,2,2],
+      name:'闇の福音', finalName:'闇への回帰', strength:[1,1,2,2,2], stealthUntil:4,
       mp:[24,26,28,30,35], cast:2, cooldown:[0,0,0,0,30],
       effect:i => `10分間、最大HPが${hp[i]}、知力と精神が各${mind[i]}上がります。` +
         (i === 4 ? '使用後に隠密状態になります。' : '隠密時はさらに最大HPが10%、知力と精神が各20上がります。'),
@@ -91,7 +91,7 @@ const warlock = (() => {
           note:i === 4 ? '使用後に隠密状態になります。' : hidden ? '隠密時の追加効果込み。' : ''}
       } },
     { id:'cloak', parent:'gospel', x:242, y:190, icon:7, type:'強化魔法',
-      name:'死神の衣', finalName:'死神の法衣', strength:[1,1,2,2,2], modifiesDps:true,
+      name:'死神の衣', finalName:'死神の法衣', strength:[1,1,2,2,2], modifiesDps:true, stealthUntil:5,
       mp:[20,23,26,30,40], cooldown:60,
       effect:i => `${cloakTime[i]}秒間、防御力が${defense[i]}、闇耐性が${darkness[i]}上がります。闇属性で攻撃すると、時々HPを${i >= 3 ? '大きく' : ''}吸収します。隠密時は魔法威力が${magic[i]}%上がり、終了時にHPの${cost[i]}%を失います。`,
       statBonus:(i,lowHp,speed,stealth) => ({duration:cloakTime[i]+'秒',flat:{防御力:defense[i],闇耐性:darkness[i]},
@@ -121,7 +121,7 @@ const warlock = (() => {
         `毒が切れると威力${armsPower[i]}の土属性ダメージを与えます。` }
   ]
   return {
-    id:'warlock',name:'ウォーロック',english:'WARLOCK',dpsMode:'bestCast',stealthCondition:true,dpsModifiers,
+    id:'warlock',name:'ウォーロック',english:'WARLOCK',dpsMode:'bestCast',dpsModifiers,
     portrait:'assets/warlock-sketch.png',atlas:'assets/warlock-ink.svg',
     root:{id:'root',x:500,y:414,name:'ウォーロック',icon:15},
     stats:['知力','精神','最大HP','最大MP','防御力','闇耐性','魔法威力'],

@@ -24,7 +24,7 @@ test('アサシンの11スキルと9能力マス。起点は4方向で未解放�
       assert(Number.isFinite(SkillTree.perSecond(d)))
     }
   }
-  assert.deepEqual(t.snapshot(),{levels:{},stealth:false,critSpeed:0})
+  assert.deepEqual(t.snapshot(),{levels:{},critSpeed:0})
   assert.equal(t.spent,0)
   assert.equal(t.dps().skillTotal,0)
 })
@@ -119,11 +119,11 @@ test('大影切断は隠密オンで基礎DPSが12から52へ。クールダウ�
   up(t,'shadow',5)
   const shadow = () => t.dps().skills.find(r=>r.node.id === 'shadow')
   near(shadow().value,12)
-  t.setStealth(true)
+  t.setSkillStealth('shadow',true)
   near(shadow().value,52)
   t.setSpeeds(150,108)
   near(shadow().value,52*1.08)
-  t.setStealth(false)
+  t.setSkillStealth('shadow',false)
   near(shadow().value,12*1.08)
 })
 
@@ -131,7 +131,8 @@ test('精神集中の攻撃力補正は物理だけ。Lv.5の魔導眼は魔法�
   const t = new SkillTree(assassin)
   up(t,'flash',4)
   up(t,'wave',5)
-  t.setStealth(true)
+  t.setSkillStealth('flash',true)
+  t.setSkillStealth('wave',true)
   const magic = 692/12 + 960/16, physical = 200/12 + 200/16
   for (const rate of [5,7,7,10]) {
     up(t,'focus')
@@ -143,7 +144,8 @@ test('精神集中の攻撃力補正は物理だけ。Lv.5の魔導眼は魔法�
   assert.deepEqual(t.bonuses().percent,{魔法威力:13})
   up(t,'flash')
   near(t.dps().skillTotal, 608/9 + (960*1.13+200)/16)
-  t.setStealth(false)
+  t.setSkillStealth('flash',false)
+  t.setSkillStealth('wave',false)
   near(t.dps().skillTotal, 408/9 + 960*1.13/16)
 })
 
@@ -166,7 +168,8 @@ test('皆殺しの誓いは速さを入力したときだけ物理と魔法に�
   near(t.dps().skillTotal,base)
   t.undo()
   assert.equal(t.critSpeed,3000)
-  t.setStealth(true)
+  t.setSkillStealth('flash',true)
+  t.setSkillStealth('shadow',true)
   const saved = JSON.parse(JSON.stringify(t.snapshot()))
   const copy = new SkillTree(assassin)
   assert(copy.apply(saved))
@@ -176,8 +179,65 @@ test('皆殺しの誓いは速さを入力したときだけ物理と魔法に�
   assert.equal(copy.critSpeed,3000)
   assert(copy.apply({levels:{}}))
   assert.equal(copy.critSpeed,0)
-  assert.equal(copy.stealth,false)
+  assert.deepEqual(copy.stealthSkills,[])
   assert(!new SkillTree(require('../jobs/monk.js')).setCritSpeed(3000))
+})
+
+test('未解放の隠密指定はプレビューだけに反映。解放後も同じ条件を使い、解除・取り消しで復元する', () => {
+  const t = new SkillTree(assassin)
+  const flash = node('flash')
+  assert(t.setSkillStealth('flash',true))
+  assert.equal(t.details(flash,1).power,600)
+  assert.equal(t.dps().skillTotal,0)
+  assert.equal(t.spent,0)
+  assert.equal(t.dpsForBuild(t.raisePlan(flash)).skillTotal,40)
+  up(t,'flash')
+  assert.equal(t.dps().skillTotal,40)
+  assert.equal(t.spent,2)
+  assert(!t.setSkillStealth('flash',true))
+  assert(!t.setSkillStealth('focus',true))
+  assert(!t.setSkillStealth('wave','on'))
+  for (const ids of ['flash',['focus'],['flash','flash'],['assassin:wave']]) {
+    assert(!t.apply({...t.snapshot(),stealthSkills:ids}))
+  }
+  const saved = t.snapshot()
+  assert(t.setSkillStealth('flash',false))
+  near(t.dps().skillTotal,400/15)
+  t.undo()
+  assert.deepEqual(t.snapshot(),saved)
+  t.reset()
+  assert.equal(t.hasBuild,false)
+  t.undo()
+  assert.deepEqual(t.snapshot(),saved)
+})
+
+test('隠密3種の全8通りと旧版の保存データを、現在の編成と独立して再計算できる', () => {
+  const t = new SkillTree(assassin)
+  up(t,'flash')
+  up(t,'wave')
+  up(t,'shadow',5)
+  t.setSpeeds(100,108)
+  const base = t.snapshot()
+  const ids = ['flash','wave','shadow']
+  for (let mask = 0; mask < 8; mask++) {
+    const enabled = ids.filter((id,i) => mask & (1 << i))
+    const saved = {...base,stealthSkills:enabled}
+    const expected = ((mask & 1 ? 600 : 400)/15 + (mask & 2 ? 950 : 750)/20 + (mask & 4 ? 1040 : 240)/20)*1.08
+    near(t.dpsForBuild(saved,true).skillTotal,expected)
+    assert(t.apply(saved))
+    near(t.dps().skillTotal,expected)
+    assert.deepEqual(t.dps().skills.filter(r=>r.followUp.active).map(r=>r.node.id),enabled)
+  }
+  for (const stealth of [false,true]) {
+    const legacy = {...base,stealth}
+    const expected = t.dpsForBuild({...base,stealthSkills:stealth ? ids : []}).skillTotal
+    near(t.dpsForBuild(legacy,true).skillTotal,expected)
+    assert(t.apply(legacy))
+    near(t.dps().skillTotal,expected)
+    assert.equal(t.snapshot().stealth,undefined)
+    assert.deepEqual(t.stealthSkills,stealth ? ids : [])
+    assert.equal(legacy.stealthSkills,undefined)
+  }
 })
 
 test('全20マス最大で64 SP。隠密追撃を加算し、毒・割合・耐性変化はDPSに加算しない', () => {
@@ -189,7 +249,7 @@ test('全20マス最大で64 SP。隠密追撃を加算し、毒・割合・耐�
   })
   assert.deepEqual(t.dps().skills.map(r=>r.name),['黒龍牙撃','黒龍影伏波','大影切断','猛毒の吹き矢'])
   assert.equal(t.dps().skillTotal.toFixed(1),'136.0')
-  t.setStealth(true)
+  for (const id of ['flash','wave','shadow']) t.setSkillStealth(id,true)
   assert.equal(t.dps().skillTotal.toFixed(1),'210.7')
   t.setCritSpeed(3000)
   assert.equal(t.dps().skillTotal.toFixed(1),'289.7')

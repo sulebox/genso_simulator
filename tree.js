@@ -19,7 +19,7 @@ class SkillTree {
     this.levels = {}
     this.lowHp = false
     this.maxHits = false
-    this.stealth = false
+    this.stealthSkills = []
     this.critSpeed = 0
     this.castSpeed = 100
     this.cooldownSpeed = 100
@@ -38,15 +38,48 @@ class SkillTree {
     // 継承した属性盾は、最後にセットしたものを優先。外すと直前の盾に戻る。
     return this.equipped.filter(n => n.stance).at(-1)
   }
-  get hasBuild() { return this.spent > 0 || this.equipped.length > 0 || this.costumes.length > 0 }
-  get canStealth() { return !!this.job.stealthCondition || this.equipped.some(n => n.ambush) }
+  get hasBuild() { return this.spent > 0 || this.equipped.length > 0 || this.costumes.length > 0 || this.stealthSkills.length > 0 }
   shareable(node) { return !!this.inheritance?.skills.has(this.job.id + ':' + node.id) }
+
+  // 未解放のプレビューでも指定できる。選択継承は必ずLv.1の効果を使う。
+  static supportsStealth(n, level) {
+    return !!(n.ambush || n.stealthDrain || (n.stealthHits && level === n.max) || (n.stealthUntil && level <= n.stealthUntil))
+  }
+
+  stealthOptions(build = this) {
+    const linked = this.inheritance?.resolve(this, build, true) || []
+    return [...this.nodes, ...linked].filter(n =>
+      SkillTree.supportsStealth(n, 1) || (!n.source && SkillTree.supportsStealth(n, n.max)))
+  }
+
+  // 旧版で職業全体に隠密を指定した構成は、当時の対象スキルすべてをオンにする。
+  stealthIds(build) {
+    if (build.stealthSkills) return build.stealthSkills
+    return build.stealth ? this.stealthOptions(build).map(n => n.id) : []
+  }
+
+  setSkillStealth(id, enabled) {
+    const build = this.snapshot()
+    if (typeof enabled !== 'boolean' || this.stealthSkills.includes(id) === enabled) return false
+    if (!this.stealthOptions(build).some(n => n.id === id)) return false
+    const ids = build.stealthSkills || []
+    build.stealthSkills = enabled ? [...ids, id] : ids.filter(key => key !== id)
+    return this.apply(build)
+  }
+
+  // 継承元で解除されたり、セットから外れたりした技の設定を残さない。
+  pruneStealth(build) {
+    if (build.stealthSkills) {
+      build.stealthSkills = build.stealthSkills.filter(id => this.byId.has(id) || build.links?.includes(id))
+    }
+    return build
+  }
 
   switchBase(base) {
     if (!this.inheritance || this.base === base) return false
     const sources = this.inheritance.sources(this, base)
     const links = this.equipped.filter(n => sources.includes(n.source)).map(n => n.id)
-    return this.apply({ ...this.snapshot(), base, links })
+    return this.apply(this.pruneStealth({ ...this.snapshot(), base, links }))
   }
 
   linkPlan(key) {
@@ -58,7 +91,7 @@ class SkillTree {
       if (!skill || !this.inheritance.unlocked(skill)) return null
       build.links.push(key)
     }
-    return this.inheritance.valid(this, build) ? build : null
+    return this.inheritance.valid(this, build) ? this.pruneStealth(build) : null
   }
 
   toggleLink(key) {
@@ -163,7 +196,10 @@ class SkillTree {
     }
     if (this.job.hpCondition) build.lowHp = this.lowHp
     if (this.job.hitCondition) build.maxHits = this.maxHits
-    if (this.inheritance || this.job.stealthCondition) build.stealth = this.stealth
+    if (this.stealthSkills.length) {
+      build.stealthSkills = [...this.stealthSkills]
+      this.pruneStealth(build)
+    }
     if (this.job.speedCondition) build.critSpeed = this.critSpeed
     if (this.stances.length) {
       const preferred = changed && this.exclusive(changed, levels[changed.id]) ? changed.id : this.stance
@@ -183,11 +219,6 @@ class SkillTree {
   setMaxHits(maxHits) {
     if (!this.job.hitCondition || maxHits === this.maxHits) return false
     return this.apply({ ...this.withCondition(this.levels), maxHits })
-  }
-
-  setStealth(stealth) {
-    if (!this.canStealth || stealth === this.stealth) return false
-    return this.apply({ ...this.snapshot(), stealth })
   }
 
   get customSpeeds() { return this.castSpeed !== 100 || this.cooldownSpeed !== 100 }
@@ -289,6 +320,12 @@ class SkillTree {
     }
     if (build.critSpeed !== undefined && (!Number.isSafeInteger(build.critSpeed) || build.critSpeed < 0)) return false
     if (build.stealth !== undefined && typeof build.stealth !== 'boolean') return false
+    if (build.stealthSkills !== undefined) {
+      const ids = build.stealthSkills
+      if (!Array.isArray(ids) || new Set(ids).size !== ids.length) return false
+      const options = this.stealthOptions(build)
+      if (ids.some(id => !options.some(n => n.id === id))) return false
+    }
     if (build.stance != null && !this.stanceChoices(levels).some(n => n.id === build.stance)) return false
     if (build.maxHits !== undefined && typeof build.maxHits !== 'boolean') return false
     if (build.lowHp !== undefined && typeof build.lowHp !== 'boolean') return false
@@ -312,7 +349,7 @@ class SkillTree {
     }
     this.lowHp = !!this.job.hpCondition && !!build.lowHp
     this.maxHits = !!this.job.hitCondition && !!build.maxHits
-    this.stealth = this.canStealth && !!build.stealth
+    this.stealthSkills = [...this.stealthIds(build)]
     this.castSpeed = build.castSpeed ?? 100
     this.cooldownSpeed = build.cooldownSpeed ?? 100
     this.attackSpeed = build.attackSpeed ?? null
@@ -332,7 +369,7 @@ class SkillTree {
   undo() {
     const previous = this.history.pop()
     if (previous) Object.assign(this, {
-      castSpeed:100, cooldownSpeed:100, attackSpeed:null, damageStats:{}, costumes:[],
+      castSpeed:100, cooldownSpeed:100, attackSpeed:null, damageStats:{}, costumes:[], stealthSkills:[],
       actionTime:SkillTree.gear.defaultTime, swapTime:SkillTree.gear.defaultTime, costumeInterval:SkillTree.gear.defaultInterval
     }, previous)
   }
@@ -341,6 +378,7 @@ class SkillTree {
     if (this.hasBuild) {
       const empty = this.withCondition({})
       delete empty.costumes
+      delete empty.stealthSkills
       if (this.inheritance) empty.links = []
       this.apply(empty)
     }
@@ -354,7 +392,7 @@ class SkillTree {
       const level = this.level(n)
       if (!level || (!n.source && this.exclusive(n, level) && n.id !== this.stance)) continue
       if (n.source && n.stance && n !== this.linkedShield) continue
-      const bonus = n.stat ? { flat: { [n.stat]: n.amount } } : n.statBonus?.(level - 1, this.lowHp, this.critSpeed, this.stealth)
+      const bonus = n.stat ? { flat: { [n.stat]: n.amount } } : n.statBonus?.(level - 1, this.lowHp, this.critSpeed, this.stealthSkills.includes(n.id))
       if (bonus) effects.push({ node: n, level, ...bonus })
     }
     return effects
@@ -373,11 +411,8 @@ class SkillTree {
   }
 
   // 採用する魔法の比較と集計は、表示用に丸める前の値で行う。
-  dps(levels = this.levels, lowHp = this.lowHp, maxHits = this.maxHits, waitForCast = this.waitForCast, stealth = this.stealth, critSpeed = this.critSpeed) {
-    return this.dpsForBuild({levels, base:this.base, links:this.links, lowHp, maxHits, waitForCast, stealth,
-      critSpeed, stance:this.stance, includeCasts:this.includeCasts, castSpeed:this.castSpeed, cooldownSpeed:this.cooldownSpeed,
-      attackSpeed:this.attackSpeed, costumes:this.costumes, actionTime:this.actionTime, swapTime:this.swapTime,
-      costumeInterval:this.costumeInterval})
+  dps(levels = this.levels, lowHp = this.lowHp, maxHits = this.maxHits, waitForCast = this.waitForCast) {
+    return this.dpsForBuild({...this.snapshot(), levels, lowHp, maxHits, waitForCast})
   }
 
   // 詳細ステータスの最終値から1回の発動分を試算。参考DPSの補正は重ねない。
@@ -434,14 +469,16 @@ class SkillTree {
   }
 
   // 保存スロットの試算にも、その構成で選んだ条件だけを使う。
-  skillDpsForBuild({levels, base, links, lowHp = false, maxHits = false, waitForCast = false, stealth = false,
-    critSpeed = 0, stance = null, includeCasts = false, castSpeed = 100, cooldownSpeed = 100}, previewSaved = false) {
+  skillDpsForBuild(build, previewSaved = false) {
+    const {levels, base, links, lowHp = false, maxHits = false, waitForCast = false,
+      critSpeed = 0, stance = null, includeCasts = false, castSpeed = 100, cooldownSpeed = 100} = build
+    const stealthSkills = this.stealthIds(build)
     const equipped = this.inheritance?.resolve(this, {base, links}, previewSaved) || []
     const buffs = this.nodes.filter(n => n.dpsBonus && levels[n.id] === (n.dpsLevel || n.max)
       && (!n.dpsRequiresLowHp || lowHp))
-    const modifiers = this.job.dpsModifiers?.(levels, critSpeed, stealth, this.activeStance(levels, stance)) || {physical:0, magic:0, critical:0}
+    const modifiers = this.job.dpsModifiers?.(levels, critSpeed, stealthSkills, this.activeStance(levels, stance)) || {physical:0, magic:0, critical:0}
     for (const n of equipped) {
-      const pct = n.statBonus?.(0, lowHp, critSpeed, stealth)?.percent
+      const pct = n.statBonus?.(0, lowHp, critSpeed, stealthSkills.includes(n.id))?.percent
       if (!pct) continue
       modifiers.physical += pct.攻撃力 || 0
       modifiers.magic += pct.魔法威力 || 0
@@ -454,7 +491,7 @@ class SkillTree {
     for (const n of [...this.nodes, ...equipped]) {
       const level = n.source ? 1 : levels[n.id]
       if (!level || !n.power) continue
-      const d = SkillTree.details(n, level, lowHp, maxHits, stealth, {castSpeed, cooldownSpeed})
+      const d = SkillTree.details(n, level, lowHp, maxHits, stealthSkills.includes(n.id), {castSpeed, cooldownSpeed})
       const base = d.baseInterval ? d.power / d.baseInterval : 0
       skills.push({ node:n, name:d.name, level, power:d.power, hits:d.hits, magicPower:d.magicPower, followUp:d.followUp,
         baseCast:d.baseCast, cast:d.cast, cooldown:d.cooldown, interval:d.interval,
@@ -547,7 +584,7 @@ class SkillTree {
 
   // 画面のプレビューでも、継承元に関係なく使用する職業の最終ステータスを使う。
   details(node, level) {
-    return SkillTree.details(node, level, this.lowHp, this.maxHits, this.stealth, this)
+    return SkillTree.details(node, level, this.lowHp, this.maxHits, this.stealthSkills.includes(node.id), this)
   }
 
   static details(node, level, lowHp = false, maxHits = false, stealth = false, {castSpeed = 100, cooldownSpeed = 100} = {}) {
@@ -556,22 +593,20 @@ class SkillTree {
     const at = v => Array.isArray(v) ? v[index] : v
     const effect = final && node.finalEffect ? node.finalEffect : node.effect
     const type = final && node.finalType ? node.finalType : node.type
-    const lowHpPower = final && lowHp && node.lowHpPower
     const extra = maxHits && at(node.extra)
-    const basePower = lowHpPower || extra?.power || at(node.power)
-    const baseHits = lowHpPower ? node.lowHpHits : extra?.hits || at(node.hits) || 1
-    const bonusHits = final && stealth && node.stealthHits ? node.stealthHits[maxHits ? 1 : 0] : 0
-    // モンクの追加段は本体と同威力。隠密や火事場の固定追撃は独立した物理攻撃。
+    const basePower = extra?.power || at(node.power)
+    const baseHits = extra?.hits || at(node.hits) || 1
+    // モンク・ドラグセイバーは追加回数のみ判明しているため、1撃を本体と同威力で試算。
+    const bonusHits = final && (node.stealthHits?.[maxHits ? 1 : 0] || node.lowHpBonusHits)
     const ambush = (final && node.finalAmbush) || node.ambush
-    const groups = ambush || (final && node.lowHpExtra)
+    const groups = bonusHits ? [{perHit:basePower / baseHits,hits:bonusHits}] : ambush || (final && node.lowHpExtra)
     const followUp = groups ? {
-      active:ambush ? stealth : lowHp,
+      active:ambush || node.stealthHits ? stealth : lowHp,
       hits:groups.reduce((sum, g) => sum + g.hits, 0),
       power:groups.reduce((sum, g) => sum + g.perHit * g.hits, 0)
     } : null
-    const hits = baseHits + bonusHits + (followUp?.active ? followUp.hits : 0)
-    const mainPower = bonusHits ? basePower / baseHits * (baseHits + bonusHits) : basePower
-    const power = followUp?.active ? mainPower + followUp.power : mainPower
+    const hits = baseHits + (followUp?.active ? followUp.hits : 0)
+    const power = followUp?.active ? basePower + followUp.power : basePower
     // 影斬りの毒は確率発動のため、直接攻撃とは別に全回発生時の参考値を出す。
     const poison = at(node.poison)
     const baseCast = type === 'パッシブ' ? 0 : at(node.cast) || 0
@@ -583,7 +618,7 @@ class SkillTree {
     const interval = cast + cooldown
     return {
       name: final && node.finalName ? node.finalName : node.name,
-      type, level, power, magicPower:node.magical ? mainPower : at(node.magicPower) || 0, followUp,
+      type, level, power, magicPower:node.magical ? basePower : at(node.magicPower) || 0, followUp,
       poison:poison && { ...poison, power:poison.perHit * poison.hits, magicPower:poison.perHit * poison.hits },
       hits, mp: at(node.mp), hpCost:at(node.hpCost), defensePower:at(node.defensePower) || 0, defenseBased:final && !!node.finalDefense,
       threat:at(node.threat), counterPower:at(node.counterPower),

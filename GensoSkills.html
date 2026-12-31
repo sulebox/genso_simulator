@@ -106,6 +106,12 @@ main[data-current-job=monk] #points {grid-column:1/-1}
 .condition-setting input:checked {background:var(--red);border-color:var(--red)}
 .condition-setting input:checked::before {left:14px;background:var(--light)}
 .condition-setting:has(:checked) {color:var(--red)}
+.stealth-row {display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:2px 8px;border-block:1px solid var(--stroke);margin:0 0 12px}
+.stealth-row .skill-stealth {margin:0;min-height:40px;font-size:13px;font-weight:500}
+.stealth-row .dps-bonus {margin:0;min-height:32px;font-size:12px;color:var(--muted)}
+.stealth-row:has(:checked) .dps-bonus {color:var(--red)}
+.dps-dialog th .skill-stealth {display:flex;width:fit-content;font-size:11px;min-height:28px;margin:0}
+.candidate .skill-stealth {display:flex;width:fit-content;min-height:32px;margin:-3px 0 5px 50px}
 .metric {display:grid;justify-items:center;gap:6px;white-space:nowrap}
 .metric+.metric {border-left:1px solid var(--tan)}
 .metric>span {display:flex;gap:4px;align-items:center;line-height:1.4}
@@ -1402,7 +1408,6 @@ OTHER DEALINGS IN THE FONT SOFTWARE.-->
         </button>
         <label class="condition-setting" id="hpSetting" hidden><input id="lowHp" type="checkbox" role="switch">HP50%未満（火事場）</label>
         <label class="condition-setting" id="hitSetting" hidden><input id="maxHits" type="checkbox" role="switch">最大ヒット</label>
-        <label class="condition-setting" id="stealthSetting" hidden><input id="stealth" type="checkbox" role="switch">隠密時</label>
       </div>
       <div class="zoom" role="group" aria-label="マップ操作">
         <button id="minus" aria-label="縮小" title="縮小"><i data-icon="minus"></i></button>
@@ -1780,7 +1785,7 @@ class SkillTree {
     this.levels = {}
     this.lowHp = false
     this.maxHits = false
-    this.stealth = false
+    this.stealthSkills = []
     this.critSpeed = 0
     this.castSpeed = 100
     this.cooldownSpeed = 100
@@ -1799,15 +1804,48 @@ class SkillTree {
     // 継承した属性盾は、最後にセットしたものを優先。外すと直前の盾に戻る。
     return this.equipped.filter(n => n.stance).at(-1)
   }
-  get hasBuild() { return this.spent > 0 || this.equipped.length > 0 || this.costumes.length > 0 }
-  get canStealth() { return !!this.job.stealthCondition || this.equipped.some(n => n.ambush) }
+  get hasBuild() { return this.spent > 0 || this.equipped.length > 0 || this.costumes.length > 0 || this.stealthSkills.length > 0 }
   shareable(node) { return !!this.inheritance?.skills.has(this.job.id + ':' + node.id) }
+
+  // 未解放のプレビューでも指定できる。選択継承は必ずLv.1の効果を使う。
+  static supportsStealth(n, level) {
+    return !!(n.ambush || n.stealthDrain || (n.stealthHits && level === n.max) || (n.stealthUntil && level <= n.stealthUntil))
+  }
+
+  stealthOptions(build = this) {
+    const linked = this.inheritance?.resolve(this, build, true) || []
+    return [...this.nodes, ...linked].filter(n =>
+      SkillTree.supportsStealth(n, 1) || (!n.source && SkillTree.supportsStealth(n, n.max)))
+  }
+
+  // 旧版で職業全体に隠密を指定した構成は、当時の対象スキルすべてをオンにする。
+  stealthIds(build) {
+    if (build.stealthSkills) return build.stealthSkills
+    return build.stealth ? this.stealthOptions(build).map(n => n.id) : []
+  }
+
+  setSkillStealth(id, enabled) {
+    const build = this.snapshot()
+    if (typeof enabled !== 'boolean' || this.stealthSkills.includes(id) === enabled) return false
+    if (!this.stealthOptions(build).some(n => n.id === id)) return false
+    const ids = build.stealthSkills || []
+    build.stealthSkills = enabled ? [...ids, id] : ids.filter(key => key !== id)
+    return this.apply(build)
+  }
+
+  // 継承元で解除されたり、セットから外れたりした技の設定を残さない。
+  pruneStealth(build) {
+    if (build.stealthSkills) {
+      build.stealthSkills = build.stealthSkills.filter(id => this.byId.has(id) || build.links?.includes(id))
+    }
+    return build
+  }
 
   switchBase(base) {
     if (!this.inheritance || this.base === base) return false
     const sources = this.inheritance.sources(this, base)
     const links = this.equipped.filter(n => sources.includes(n.source)).map(n => n.id)
-    return this.apply({ ...this.snapshot(), base, links })
+    return this.apply(this.pruneStealth({ ...this.snapshot(), base, links }))
   }
 
   linkPlan(key) {
@@ -1819,7 +1857,7 @@ class SkillTree {
       if (!skill || !this.inheritance.unlocked(skill)) return null
       build.links.push(key)
     }
-    return this.inheritance.valid(this, build) ? build : null
+    return this.inheritance.valid(this, build) ? this.pruneStealth(build) : null
   }
 
   toggleLink(key) {
@@ -1924,7 +1962,10 @@ class SkillTree {
     }
     if (this.job.hpCondition) build.lowHp = this.lowHp
     if (this.job.hitCondition) build.maxHits = this.maxHits
-    if (this.inheritance || this.job.stealthCondition) build.stealth = this.stealth
+    if (this.stealthSkills.length) {
+      build.stealthSkills = [...this.stealthSkills]
+      this.pruneStealth(build)
+    }
     if (this.job.speedCondition) build.critSpeed = this.critSpeed
     if (this.stances.length) {
       const preferred = changed && this.exclusive(changed, levels[changed.id]) ? changed.id : this.stance
@@ -1944,11 +1985,6 @@ class SkillTree {
   setMaxHits(maxHits) {
     if (!this.job.hitCondition || maxHits === this.maxHits) return false
     return this.apply({ ...this.withCondition(this.levels), maxHits })
-  }
-
-  setStealth(stealth) {
-    if (!this.canStealth || stealth === this.stealth) return false
-    return this.apply({ ...this.snapshot(), stealth })
   }
 
   get customSpeeds() { return this.castSpeed !== 100 || this.cooldownSpeed !== 100 }
@@ -2050,6 +2086,12 @@ class SkillTree {
     }
     if (build.critSpeed !== undefined && (!Number.isSafeInteger(build.critSpeed) || build.critSpeed < 0)) return false
     if (build.stealth !== undefined && typeof build.stealth !== 'boolean') return false
+    if (build.stealthSkills !== undefined) {
+      const ids = build.stealthSkills
+      if (!Array.isArray(ids) || new Set(ids).size !== ids.length) return false
+      const options = this.stealthOptions(build)
+      if (ids.some(id => !options.some(n => n.id === id))) return false
+    }
     if (build.stance != null && !this.stanceChoices(levels).some(n => n.id === build.stance)) return false
     if (build.maxHits !== undefined && typeof build.maxHits !== 'boolean') return false
     if (build.lowHp !== undefined && typeof build.lowHp !== 'boolean') return false
@@ -2073,7 +2115,7 @@ class SkillTree {
     }
     this.lowHp = !!this.job.hpCondition && !!build.lowHp
     this.maxHits = !!this.job.hitCondition && !!build.maxHits
-    this.stealth = this.canStealth && !!build.stealth
+    this.stealthSkills = [...this.stealthIds(build)]
     this.castSpeed = build.castSpeed ?? 100
     this.cooldownSpeed = build.cooldownSpeed ?? 100
     this.attackSpeed = build.attackSpeed ?? null
@@ -2093,7 +2135,7 @@ class SkillTree {
   undo() {
     const previous = this.history.pop()
     if (previous) Object.assign(this, {
-      castSpeed:100, cooldownSpeed:100, attackSpeed:null, damageStats:{}, costumes:[],
+      castSpeed:100, cooldownSpeed:100, attackSpeed:null, damageStats:{}, costumes:[], stealthSkills:[],
       actionTime:SkillTree.gear.defaultTime, swapTime:SkillTree.gear.defaultTime, costumeInterval:SkillTree.gear.defaultInterval
     }, previous)
   }
@@ -2102,6 +2144,7 @@ class SkillTree {
     if (this.hasBuild) {
       const empty = this.withCondition({})
       delete empty.costumes
+      delete empty.stealthSkills
       if (this.inheritance) empty.links = []
       this.apply(empty)
     }
@@ -2115,7 +2158,7 @@ class SkillTree {
       const level = this.level(n)
       if (!level || (!n.source && this.exclusive(n, level) && n.id !== this.stance)) continue
       if (n.source && n.stance && n !== this.linkedShield) continue
-      const bonus = n.stat ? { flat: { [n.stat]: n.amount } } : n.statBonus?.(level - 1, this.lowHp, this.critSpeed, this.stealth)
+      const bonus = n.stat ? { flat: { [n.stat]: n.amount } } : n.statBonus?.(level - 1, this.lowHp, this.critSpeed, this.stealthSkills.includes(n.id))
       if (bonus) effects.push({ node: n, level, ...bonus })
     }
     return effects
@@ -2134,11 +2177,8 @@ class SkillTree {
   }
 
   // 採用する魔法の比較と集計は、表示用に丸める前の値で行う。
-  dps(levels = this.levels, lowHp = this.lowHp, maxHits = this.maxHits, waitForCast = this.waitForCast, stealth = this.stealth, critSpeed = this.critSpeed) {
-    return this.dpsForBuild({levels, base:this.base, links:this.links, lowHp, maxHits, waitForCast, stealth,
-      critSpeed, stance:this.stance, includeCasts:this.includeCasts, castSpeed:this.castSpeed, cooldownSpeed:this.cooldownSpeed,
-      attackSpeed:this.attackSpeed, costumes:this.costumes, actionTime:this.actionTime, swapTime:this.swapTime,
-      costumeInterval:this.costumeInterval})
+  dps(levels = this.levels, lowHp = this.lowHp, maxHits = this.maxHits, waitForCast = this.waitForCast) {
+    return this.dpsForBuild({...this.snapshot(), levels, lowHp, maxHits, waitForCast})
   }
 
   // 詳細ステータスの最終値から1回の発動分を試算。参考DPSの補正は重ねない。
@@ -2195,14 +2235,16 @@ class SkillTree {
   }
 
   // 保存スロットの試算にも、その構成で選んだ条件だけを使う。
-  skillDpsForBuild({levels, base, links, lowHp = false, maxHits = false, waitForCast = false, stealth = false,
-    critSpeed = 0, stance = null, includeCasts = false, castSpeed = 100, cooldownSpeed = 100}, previewSaved = false) {
+  skillDpsForBuild(build, previewSaved = false) {
+    const {levels, base, links, lowHp = false, maxHits = false, waitForCast = false,
+      critSpeed = 0, stance = null, includeCasts = false, castSpeed = 100, cooldownSpeed = 100} = build
+    const stealthSkills = this.stealthIds(build)
     const equipped = this.inheritance?.resolve(this, {base, links}, previewSaved) || []
     const buffs = this.nodes.filter(n => n.dpsBonus && levels[n.id] === (n.dpsLevel || n.max)
       && (!n.dpsRequiresLowHp || lowHp))
-    const modifiers = this.job.dpsModifiers?.(levels, critSpeed, stealth, this.activeStance(levels, stance)) || {physical:0, magic:0, critical:0}
+    const modifiers = this.job.dpsModifiers?.(levels, critSpeed, stealthSkills, this.activeStance(levels, stance)) || {physical:0, magic:0, critical:0}
     for (const n of equipped) {
-      const pct = n.statBonus?.(0, lowHp, critSpeed, stealth)?.percent
+      const pct = n.statBonus?.(0, lowHp, critSpeed, stealthSkills.includes(n.id))?.percent
       if (!pct) continue
       modifiers.physical += pct.攻撃力 || 0
       modifiers.magic += pct.魔法威力 || 0
@@ -2215,7 +2257,7 @@ class SkillTree {
     for (const n of [...this.nodes, ...equipped]) {
       const level = n.source ? 1 : levels[n.id]
       if (!level || !n.power) continue
-      const d = SkillTree.details(n, level, lowHp, maxHits, stealth, {castSpeed, cooldownSpeed})
+      const d = SkillTree.details(n, level, lowHp, maxHits, stealthSkills.includes(n.id), {castSpeed, cooldownSpeed})
       const base = d.baseInterval ? d.power / d.baseInterval : 0
       skills.push({ node:n, name:d.name, level, power:d.power, hits:d.hits, magicPower:d.magicPower, followUp:d.followUp,
         baseCast:d.baseCast, cast:d.cast, cooldown:d.cooldown, interval:d.interval,
@@ -2308,7 +2350,7 @@ class SkillTree {
 
   // 画面のプレビューでも、継承元に関係なく使用する職業の最終ステータスを使う。
   details(node, level) {
-    return SkillTree.details(node, level, this.lowHp, this.maxHits, this.stealth, this)
+    return SkillTree.details(node, level, this.lowHp, this.maxHits, this.stealthSkills.includes(node.id), this)
   }
 
   static details(node, level, lowHp = false, maxHits = false, stealth = false, {castSpeed = 100, cooldownSpeed = 100} = {}) {
@@ -2317,22 +2359,20 @@ class SkillTree {
     const at = v => Array.isArray(v) ? v[index] : v
     const effect = final && node.finalEffect ? node.finalEffect : node.effect
     const type = final && node.finalType ? node.finalType : node.type
-    const lowHpPower = final && lowHp && node.lowHpPower
     const extra = maxHits && at(node.extra)
-    const basePower = lowHpPower || extra?.power || at(node.power)
-    const baseHits = lowHpPower ? node.lowHpHits : extra?.hits || at(node.hits) || 1
-    const bonusHits = final && stealth && node.stealthHits ? node.stealthHits[maxHits ? 1 : 0] : 0
-    // モンクの追加段は本体と同威力。隠密や火事場の固定追撃は独立した物理攻撃。
+    const basePower = extra?.power || at(node.power)
+    const baseHits = extra?.hits || at(node.hits) || 1
+    // モンク・ドラグセイバーは追加回数のみ判明しているため、1撃を本体と同威力で試算。
+    const bonusHits = final && (node.stealthHits?.[maxHits ? 1 : 0] || node.lowHpBonusHits)
     const ambush = (final && node.finalAmbush) || node.ambush
-    const groups = ambush || (final && node.lowHpExtra)
+    const groups = bonusHits ? [{perHit:basePower / baseHits,hits:bonusHits}] : ambush || (final && node.lowHpExtra)
     const followUp = groups ? {
-      active:ambush ? stealth : lowHp,
+      active:ambush || node.stealthHits ? stealth : lowHp,
       hits:groups.reduce((sum, g) => sum + g.hits, 0),
       power:groups.reduce((sum, g) => sum + g.perHit * g.hits, 0)
     } : null
-    const hits = baseHits + bonusHits + (followUp?.active ? followUp.hits : 0)
-    const mainPower = bonusHits ? basePower / baseHits * (baseHits + bonusHits) : basePower
-    const power = followUp?.active ? mainPower + followUp.power : mainPower
+    const hits = baseHits + (followUp?.active ? followUp.hits : 0)
+    const power = followUp?.active ? basePower + followUp.power : basePower
     // 影斬りの毒は確率発動のため、直接攻撃とは別に全回発生時の参考値を出す。
     const poison = at(node.poison)
     const baseCast = type === 'パッシブ' ? 0 : at(node.cast) || 0
@@ -2344,7 +2384,7 @@ class SkillTree {
     const interval = cast + cooldown
     return {
       name: final && node.finalName ? node.finalName : node.name,
-      type, level, power, magicPower:node.magical ? mainPower : at(node.magicPower) || 0, followUp,
+      type, level, power, magicPower:node.magical ? basePower : at(node.magicPower) || 0, followUp,
       poison:poison && { ...poison, power:poison.perHit * poison.hits, magicPower:poison.perHit * poison.hits },
       hits, mp: at(node.mp), hpCost:at(node.hpCost), defensePower:at(node.defensePower) || 0, defenseBased:final && !!node.finalDefense,
       threat:at(node.threat), counterPower:at(node.counterPower),
@@ -3018,14 +3058,14 @@ const monk = (() => {
       name:'虎砲',finalName:'猛虎砲',power:[196,243,299,365,410],stealthHits:[1,1],
       cooldown:8,mp:[16,19,22,27,33],
       effect:'命中補正+10。敵1体に強烈な物理属性の一撃を放ちます。',
-      finalEffect:'威力410の物理属性攻撃です。隠密中に放つと、さらにもう1回攻撃します。' },
+      finalEffect:'威力410の物理属性攻撃です。隠密中はさらに1撃。追撃も威力410で試算します。' },
     stat('inheritMp','tiger',785,600,'最大MP',true),
     { id:'wolf',parent:'inheritMp',x:663,y:688,icon:5,...attack,
       name:'聖魔群狼拳',finalName:'魔狼千牙拳',mp:[32,36,39,42,48],cooldown:[27,27,22,22,22],
       power:wolf.map((hit,i) => hit * minHits[i]),hits:minHits,stealthHits:[2,4],
       extra:wolf.map((hit,i) => ({power:hit*maxHits[i],hits:maxHits[i]})),
       effect:i => '1発の威力は' + wolf[i] + (i === 0 ? '（推定）' : '') + '。魔属性の物理攻撃を' + minHits[i] + '～' + maxHits[i] +
-        '回繰り出します。' + (i === 4 ? '隠密中はさらに2～4回ヒットします。' : '') },
+        '回繰り出します。' + (i === 4 ? '隠密中はさらに2～4撃。追撃も1撃130で試算します。' : '') },
 
     // 左の速さから、器用とかまえ、HPと幽隔に分岐
     stat('speed','root',356,389,'速さ'),
@@ -3059,7 +3099,7 @@ const monk = (() => {
     stat('inheritHp','veil',515,732,'最大HP',true)
   ]
   return {
-    id:'monk',name:'モンク',english:'MONK',hitCondition:true,stealthCondition:true,
+    id:'monk',name:'モンク',english:'MONK',hitCondition:true,
     portrait:artwork["assets/monk-sketch.png"],atlas:artwork["assets/monk-ink.svg"],
     root:{id:'root',name:'モンク',x:500,y:307,icon:15},
     stats:['腕力','精神','速さ','最大HP','最大MP','攻撃力','器用','防御力','ガード値','物理耐性','物理以外の各属性耐性'],
@@ -3192,7 +3232,7 @@ const assassin = (() => {
       dpsNote:'上昇量が不明のためDPS対象外' }
   ]
   return {
-    id:'assassin',name:'アサシン',english:'ASSASSIN',stealthCondition:true,speedCondition:true,dpsModifiers,
+    id:'assassin',name:'アサシン',english:'ASSASSIN',speedCondition:true,dpsModifiers,
     portrait:artwork["assets/assassin-sketch.png"],atlas:artwork["assets/assassin-ink.svg"],
     root:{id:'root',name:'アサシン',x:500,y:365,icon:15},
     stats:['攻撃力','知力','器用','速さ','魔法威力'],
@@ -3640,8 +3680,8 @@ const warlock = (() => {
   const hp = [30,100,150,200,200], mind = [40,70,100,130,130]
   const defense = [200,200,400,400,500], darkness = [20,20,50,50,70]
   const cloakTime = [40,60,60,60,60], magic = [30,30,30,30,50], cost = [50,50,50,50,70]
-  function dpsModifiers(levels, speed, stealth) {
-    return {physical:0, magic:stealth && levels.cloak ? magic[levels.cloak-1] : 0, critical:0}
+  function dpsModifiers(levels, speed, stealthSkills) {
+    return {physical:0, magic:stealthSkills.includes('cloak') && levels.cloak ? magic[levels.cloak-1] : 0, critical:0}
   }
 
   // 継続攻撃は最終回まで当たったときの合計威力を別記し、連発のDPSと分ける。
@@ -3699,7 +3739,7 @@ const warlock = (() => {
     // 左上の強化。隠密はスキルを使う時点の条件。闇への回帰では発動後に隠密になる。
     stat('intellect','root',361,365,'知力'),
     { id:'gospel', parent:'intellect', x:224, y:306, icon:6, type:'強化魔法',
-      name:'闇の福音', finalName:'闇への回帰', strength:[1,1,2,2,2],
+      name:'闇の福音', finalName:'闇への回帰', strength:[1,1,2,2,2], stealthUntil:4,
       mp:[24,26,28,30,35], cast:2, cooldown:[0,0,0,0,30],
       effect:i => `10分間、最大HPが${hp[i]}、知力と精神が各${mind[i]}上がります。` +
         (i === 4 ? '使用後に隠密状態になります。' : '隠密時はさらに最大HPが10%、知力と精神が各20上がります。'),
@@ -3710,7 +3750,7 @@ const warlock = (() => {
           note:i === 4 ? '使用後に隠密状態になります。' : hidden ? '隠密時の追加効果込み。' : ''}
       } },
     { id:'cloak', parent:'gospel', x:242, y:190, icon:7, type:'強化魔法',
-      name:'死神の衣', finalName:'死神の法衣', strength:[1,1,2,2,2], modifiesDps:true,
+      name:'死神の衣', finalName:'死神の法衣', strength:[1,1,2,2,2], modifiesDps:true, stealthUntil:5,
       mp:[20,23,26,30,40], cooldown:60,
       effect:i => `${cloakTime[i]}秒間、防御力が${defense[i]}、闇耐性が${darkness[i]}上がります。闇属性で攻撃すると、時々HPを${i >= 3 ? '大きく' : ''}吸収します。隠密時は魔法威力が${magic[i]}%上がり、終了時にHPの${cost[i]}%を失います。`,
       statBonus:(i,lowHp,speed,stealth) => ({duration:cloakTime[i]+'秒',flat:{防御力:defense[i],闇耐性:darkness[i]},
@@ -3740,7 +3780,7 @@ const warlock = (() => {
         `毒が切れると威力${armsPower[i]}の土属性ダメージを与えます。` }
   ]
   return {
-    id:'warlock',name:'ウォーロック',english:'WARLOCK',dpsMode:'bestCast',stealthCondition:true,dpsModifiers,
+    id:'warlock',name:'ウォーロック',english:'WARLOCK',dpsMode:'bestCast',dpsModifiers,
     portrait:artwork["assets/warlock-sketch.png"],atlas:artwork["assets/warlock-ink.svg"],
     root:{id:'root',x:500,y:414,name:'ウォーロック',icon:15},
     stats:['知力','精神','最大HP','最大MP','防御力','闇耐性','魔法威力'],
@@ -3921,9 +3961,9 @@ const dragSaber = (({tree,stat,mixed}) => {
       effect:`${element}属性の物理攻撃に続き、同じ属性の魔法で${count}回攻撃します。`}
   }
   function dance(hits, perHit) {
-    return {type:'物理攻撃',hits,power:perHit.map(p=>p*hits),lowHpHits:hits*2,lowHpPower:perHit[4]*hits*2,
+    return {type:'物理攻撃',hits,power:perHit.map(p=>p*hits),lowHpBonusHits:hits,
       effect:i => `1発の威力が${perHit[i]}の物理属性攻撃を${hits}回繰り出します。` +
-        (i === 4 ? `自分のHPが50%未満（火事場）なら、さらに${hits}回攻撃します。` : '')}
+        (i === 4 ? `HP50%未満（火事場）ならさらに${hits}撃。追撃は本体と同じ1撃${perHit[i]}で試算します。` : '')}
   }
   const nodes = [
     stat('dex','root',363,361,'器用'),
@@ -4403,8 +4443,9 @@ function showInheritance({filter = '', key = '', scroll = 0, expanded = []} = {}
       <details data-skill="${n.id}" ${expanded.includes(n.id) ? 'open' : ''}>
         <summary>${art(n)}<span><b>${n.name}</b>${icon('down')}
           <small>${n.sourceName}　${hint ? `<em>${hint}</em>` : d.type}</small></span></summary>
-        <p>Lv.1　${cost}　${timing}<br>${d.effect}</p>
+        <p>Lv.1　${cost}　${timing}<br>${d.effect}${d.extraRecovery ? `<br>追加HP回復　与ダメージの${d.extraRecovery}%` : ''}</p>
       </details>
+      ${used ? stealthSwitch(n, 1) : ''}
       <button class="${learned && !used ? 'primary' : 'outlined'}" data-pick="${n.id}"
         aria-label="${n.name}　${action}" ${learned && !plan ? 'disabled' : ''}>${action}</button>
     </div>`
@@ -4432,6 +4473,10 @@ function showInheritance({filter = '', key = '', scroll = 0, expanded = []} = {}
     ${locked.length ? heading('未解放', '<small>継承元のツリーへ移動</small>') + locked.map(candidate).join('') : ''}
   </div>`, 'inherit-dialog')
   const box = $('#candidates')
+  bindStealthSwitches(modal, () => {
+    const open = [...box.querySelectorAll('details[open]')].map(el => el.dataset.skill)
+    showInheritance({filter, scroll:box.scrollTop, expanded:open})
+  })
   const picker = $('#sourceFilter')
   picker.value = filter
   picker.onchange = () => {
@@ -4512,6 +4557,7 @@ function showLinkedDps(report) {
     <div class="cast-sum"><span>継承前<b>${plain.toFixed(1)}</b></span><span>増減<b>${diff}</b></span>
       <span>継承込み<strong>${combinedDps.toFixed(1)}</strong></span></div>
     <button class="outlined manage-links" data-manage>${icon('inherit')} 継承スキル　${equipped.length} / ${Inheritance.limit} ${icon('right')}</button>
+    ${cloakSetting()}
     ${bestCast && instants.length ? setting('waitForCast','詠唱の終了を待つ') : ''}
     ${tree.job.optionalCasts && !instants ? setting('includeCasts','詠唱ありも使う') : ''}
     ${used.length ? heading('DPSに含めた攻撃スキル') + table(used,true) : '<p>加算する攻撃スキルはありません。</p>'}
@@ -5294,8 +5340,25 @@ $('#maxHits').onchange = e => {
   if (tree.setMaxHits(e.target.checked)) render()
 }
 
-$('#stealth').onchange = e => {
-  if (tree.setStealth(e.target.checked)) render()
+function stealthSwitch(node, level, compact = false) {
+  if (!SkillTree.supportsStealth(node, level)) return ''
+  const name = level === node.max && node.finalName || node.name
+  const checked = tree.stealthSkills.includes(node.id)
+  return `<label class="condition-setting skill-stealth">
+    <input type="checkbox" role="switch" data-stealth="${node.id}" aria-label="${name}を隠密で使用" ${checked ? 'checked' : ''}>
+    ${compact ? '隠密' : '隠密で使用'}</label>`
+}
+
+// 詳細・DPS内訳・継承のどこで変更しても同じ職業のスキル設定を使う。
+function bindStealthSwitches(container, redraw) {
+  for (const input of container.querySelectorAll('input[data-stealth]')) {
+    input.onchange = () => {
+      const id = input.dataset.stealth
+      if (!tree.setSkillStealth(id, input.checked)) return
+      refreshPanels(redraw)
+      container.querySelector(`[data-stealth="${id}"]`)?.focus({preventScroll:true})
+    }
+  }
 }
 
 function unlockHint(plan) {
@@ -5397,13 +5460,24 @@ function refreshTimings(inDialog) {
     updateAttackResult(content, report)
     return
   }
-  const scroll = $('#dialogBody').scrollTop
-  const detailScroll = $('.detail-scroll')?.scrollTop
-  render()
-  if (detailScroll) $('.detail-scroll').scrollTop = detailScroll
+  refreshPanels(redrawDps)
+}
+
+function redrawDps() {
   if (modal.classList.contains('linked-dps')) showLinkedDps(tree.dps())
   else showDps()
-  $('#dialogBody').scrollTop = scroll
+}
+
+function refreshPanels(redraw) {
+  const body = () => content.querySelector('.detail-scroll, .overview-body')
+  const scroll = body()?.scrollTop
+  const dialogScroll = $('#dialogBody').scrollTop
+  render()
+  if (scroll && body()) body().scrollTop = scroll
+  if (redraw) {
+    redraw()
+    $('#dialogBody').scrollTop = dialogScroll
+  }
 }
 
 // 速度・ダメージとも、フォーカス中の変更を「元に戻す」1回にまとめる。
@@ -5500,8 +5574,6 @@ function renderMetrics(report) {
   const { spent } = tree
   $('#lowHp').checked = tree.lowHp
   $('#maxHits').checked = tree.maxHits
-  $('#stealthSetting').hidden = !tree.canStealth
-  $('#stealth').checked = tree.stealth
   $('#mobileInherit').innerHTML = inheritLabel(true)
   $('#mobileCostume').innerHTML = icon('jewel') + 'オシャレ' + (tree.costumes.length ? '<b>' + tree.costumes.length + '</b>' : '')
   $('#spent').textContent = spent
@@ -5524,6 +5596,7 @@ function render(focusAction) {
   content.innerHTML = selected ? detail(report) : overview()
   if (selected) {
     updateLevelButtons(content.querySelector('.level-controls'), selected, tree.raisePlan(selected))
+    bindStealthSwitches(content)
   } else {
     bindTimings(content)
     bindDamageFields(content)
@@ -5696,15 +5769,16 @@ function detail(report) {
   if (n.extra?.[preview - 1]) {
     hitNote = tree.maxHits ? '最大ヒットを反映中' : n.stealthHits ? '最少ヒットで計算中' : '追加ヒットを除いて計算中'
   }
-  if (n.stealthHits && preview === n.max) {
-    hitNote = [hitNote, tree.stealth ? '隠密時の追撃あり' : '隠密時の追撃なし'].filter(Boolean).join('・')
+  const stealth = stealthSwitch(n, preview)
+  if (d.followUp && !stealth) {
+    hitNote = d.followUp.active ? `火事場の追撃 ＋${d.followUp.power}（合計威力${d.power}）` : 'HP50%以上・追撃なし'
   }
-  if (d.followUp) {
-    const condition = n.ambush ? '隠密' : '火事場'
-    hitNote = d.followUp.active ? `${condition}の追撃 ＋${d.followUp.power}（合計威力${d.power}）` : `${condition}の追撃なし`
-  }
-  if (tree.job.id === 'dragSaber' && n.lowHpPower && preview === n.max) {
-    hitNote = tree.lowHp ? `${lowHpLabel}の追撃込み` : 'HP50%以上・追撃なし'
+  let stealthNote = ''
+  if (stealth && d.followUp) {
+    const hits = n.stealthHits && n.extra ? (tree.maxHits ? '最大' : '最少') + d.hits + '撃' : ''
+    const bonus = d.followUp.active ? `追撃＋${d.followUp.power}` : '通常時'
+    stealthNote = `<button class="dps-bonus" data-action="dps">${hits} ${bonus}　威力${d.power} ${icon('info')}</button>`
+    hitNote = ''
   }
   const sharedNote = n.sharedGun && preview < n.max ? '使用すると他の魔導銃スキルも再使用待ちになります。' : ''
   const stanceNote = n.stance && tree.job.exclusiveAtMax
@@ -5713,7 +5787,7 @@ function detail(report) {
   const facts = isPassive ? `<div class="activation">${icon('star')} 常時発動</div>` :
     `<dl class="facts">${d.power ? `<div><dt>${icon('sword')} 威力${d.hits>1 ? `（${d.hits}撃合計）` : ''}</dt><dd>${d.power}</dd></div>
        ${d.followUp?.active ? `<div><dt>本体 ＋ 追撃</dt><dd>${d.power - d.followUp.power} ＋ ${d.followUp.power}</dd></div>` : ''}
-       ${(tree.job.optionalCasts || n.lowHpPower) && d.hits > 1 ? `<div><dt>1撃の威力 × 回数</dt><dd>${d.power / d.hits} × ${d.hits}</dd></div>` : ''}
+       ${(tree.job.optionalCasts || n.lowHpBonusHits) && d.hits > 1 ? `<div><dt>1撃の威力 × 回数</dt><dd>${d.power / d.hits} × ${d.hits}</dd></div>` : ''}
        ${d.magicPower && d.power > d.magicPower ? `<div><dt>物理 / 魔法</dt><dd>${d.power - d.magicPower} / ${n.magicHits > 1 ? `${d.magicPower / n.magicHits} × ${n.magicHits}` : d.magicPower}</dd></div>` : ''}
        ${d.defensePower ? `<div><dt>攻撃力 / 防御力参照</dt><dd>${d.power-d.defensePower} / ${d.defensePower}</dd></div>` : ''}
        ${d.defenseBased && tree.job.dragon ? '<div><dt>参照する能力</dt><dd>防御力</dd></div>' : ''}
@@ -5751,6 +5825,7 @@ function detail(report) {
     <section class="preview">
       ${heading(d.name, `<small>${d.type}</small>`)}
       <p class="effect">${d.effect}${stanceNote}${sharedNote}</p>
+      ${stealth ? `<div class="stealth-row">${stealth}${stealthNote}</div>` : ''}
       ${n.dpsBonus && preview === (n.dpsLevel || n.max) ? `<button class="dps-bonus" data-action="dps">${n.dpsRequiresLowHp ? lowHpLabel + 'で' : ''}DPS補正 +${n.dpsBonus * 100}% ${icon('info')}</button>` : ''}
       ${hitNote ? `<button class="dps-bonus" data-action="dps">${hitNote} ${icon('info')}</button>` : ''}
       ${damagePreview(d)}
@@ -5833,6 +5908,7 @@ function showDialog(title, body, className = '') {
   const report = modal.classList.contains('dps-dialog') ? tree.dps() : null
   updateTimingPanel(report)
   $('#dialogBody').innerHTML = (report ? costumeSummary(report) + attackSummary(report) : '') + body
+  if (report) bindStealthSwitches(modal, redrawDps)
   const costumeButton = modal.querySelector('[data-costume-open]')
   if (costumeButton) costumeButton.onclick = showCostumes
   $('#dialogBody').scrollTop = 0
@@ -5898,13 +5974,19 @@ function undo() {
 }
 $('#undo').onclick = undo
 $('#reset').onclick = () => confirmAction('振り分けをリセット',
-  `使用した ${tree.spent} SP をすべて戻します。${tree.equipped.length ? 'セットした継承スキルも外します。' : ''}${tree.costumes.length ? 'オシャレの選択も解除します。' : ''}保存済みの構成は残ります。`, () => {
+  `使用した ${tree.spent} SP をすべて戻します。${tree.stealthSkills.length ? '隠密の指定も解除します。' : ''}${tree.equipped.length ? 'セットした継承スキルも外します。' : ''}${tree.costumes.length ? 'オシャレの選択も解除します。' : ''}保存済みの構成は残ります。`, () => {
     tree.reset()
     modal.close()
     select(null)
     mapView.home(true)
     notify('スキルをリセットしました')
   }, 'リセット')
+
+function cloakSetting() {
+  const cloak = tree.byId.get('cloak')
+  if (tree.job.id !== 'warlock' || !tree.levels.cloak) return ''
+  return nameOf(cloak) + ' ' + stealthSwitch(cloak, tree.levels.cloak)
+}
 
 function showCastDps(report) {
   const {skills, bestCast, instants, sharedCast} = report
@@ -5929,7 +6011,7 @@ function showCastDps(report) {
         let label = r === bestCast ? '　採用' : r.sharedGun ? '　共有' : ''
         if (r.instant && r.useInterval > r.interval) label += '　再使用' + seconds(r.interval) + '秒'
         return `<tr${r === bestCast || r === sharedCast ? ' class="best-cast"' : ''}>
-          <th scope="row">${art(r.node)}${r.name}<small>Lv.${r.level}${label}</small></th>
+          <th scope="row">${art(r.node)}${r.name}<small>Lv.${r.level}${label}</small>${followUpNote(r)}</th>
           <td>${r.power}</td><td>${seconds(r.useInterval ?? r.interval)}秒</td><td>${(r.contribution ?? r.value).toFixed(1)}</td></tr>`
       }).join('')}</tbody></table>`
   }
@@ -5959,7 +6041,7 @@ function showCastDps(report) {
   }).filter(Boolean)
   showDialog(tree.job.name + 'DPSの内訳', `<section>
     <div class="cast-sum" aria-live="polite" aria-atomic="true">${summary(report)}</div>
-    ${isWarlock ? `<p>${tree.stealth ? '隠密時' : '通常時'}　魔法威力 +${bonus}%${bonus ? '（' + nameOf(tree.byId.get('cloak')) + 'の効果中）' : ''}</p>` : ''}
+    ${isWarlock ? `<p>魔法威力 +${bonus}%　${cloakSetting()}</p>` : ''}
     ${id === 'dragLancer' && tree.stance ? `<p>${nameOf(tree.byId.get(tree.stance))}　攻撃力 ${signed(report.modifiers.physical)}%　防御力 ${signed(report.modifiers.defense)}%　魔法威力 ${signed(bonus)}%</p>` : ''}
     ${dragon && !skills.length ? '<p>攻撃スキルを解放すると、ここにDPSの内訳が表示されます。</p>' : ''}
     ${sharedCast ? heading('魔導銃の共有枠', '<small>詠唱＋再使用</small>') + table([sharedCast], '周期') : ''}
@@ -5973,7 +6055,7 @@ function showCastDps(report) {
       ${heading(tree.job.hitCondition ? (tree.maxHits ? '最大ヒットで計算中' : '追加ヒットなしで計算中') : dragon ? '攻撃スキルの計算方法' : '攻撃魔法の計算方法')}
       <p>敵1体への威力を、連発するスキルは速度補正後の詠唱時間、詠唱なしのスキルは使用間隔で割ります。詠唱なしの発動による硬直は含めず、表示時に小数第1位に丸めます。</p>
       <p>${castNote}</p>
-      ${isWarlock ? '<p>「隠密時」は死神の衣を隠密状態で使った場合の魔法威力を反映します。表の威力は補正前の値です。回復量、能力の固定値、敵への弱体化、氷や毒の継続・終了時ダメージは加算しません。</p>' : ''}
+      ${isWarlock ? '<p>死神の衣の「隠密で使用」をオンにすると魔法威力が上がります。表の威力は補正前の値です。回復量、能力の固定値、敵への弱体化、氷や毒の継続・終了時ダメージは加算しません。</p>' : ''}
       ${secondary.length ? heading(isWarlock ? '氷・毒の合計威力（補正前）' : '毒・凍結の効果') + secondary.map(line => '<p>' + line + '</p>').join('') : ''}
     </div>`, dragon ? 'dps-dialog wizard-dps dragon-dps' : isWarlock ? 'dps-dialog wizard-dps warlock-dps' : 'dps-dialog wizard-dps')
   if (timingSwitch) $('#waitForCast').onchange = e => {
@@ -6030,7 +6112,7 @@ function showSplitDps({skills, skillTotal, modifiers}) {
   const empty = saber ? '「剣の舞」「サンダーカット」「フレイムカット」から攻撃を解放できます。' :
     '中央の下にある「エンゼルフロウ」を解放すると、攻撃スキルのDPSが表示されます。'
   const rows = skills.map(r => `<tr>
-    <th scope="row">${art(r.node)}${r.name} <small>Lv.${r.level}</small></th>
+    <th scope="row">${art(r.node)}${r.name} <small>Lv.${r.level}</small>${followUpNote(r)}</th>
     <td>${r.power - r.magicPower || '—'}</td><td>${r.magicPower || '—'}</td>
     <td>${seconds(r.interval)}秒</td><td>${r.value.toFixed(1)}</td></tr>`).join('')
   showDialog(tree.job.name + 'DPSの内訳', `<section>
@@ -6041,7 +6123,7 @@ function showSplitDps({skills, skillTotal, modifiers}) {
     </section>
     <div class="dps-notes">
       ${saber ? `<p>表は1回の発動で当たる全ヒット分の威力です。物理と魔法にそれぞれ強化中の倍率を掛け、再使用時間で割ります。</p>
-      <p>${lowHpLabel}では、活死剣舞が4撃、死地参刃舞が6撃、無我・狂剣舞踏が8撃になります。ドラゴンブラッドは物理分、Lv.5のドラゴンスピリットは魔法分に適用します。自傷や固定値は含めません。</p>` : `<p>攻撃3種はすべて詠唱なしです。敵1体への物理と魔法の威力を足し、各スキルの再使用時間で割って合計します。</p>
+      <p>${lowHpLabel}では、活死剣舞が4撃、死地参刃舞が6撃、無我・狂剣舞踏が8撃になります。追撃1発は本体1発と同威力で試算します。ドラゴンブラッドは物理分、Lv.5のドラゴンスピリットは魔法分に適用します。自傷や固定値は含めません。</p>` : `<p>攻撃3種はすべて詠唱なしです。敵1体への物理と魔法の威力を足し、各スキルの再使用時間で割って合計します。</p>
       <p>エンゼルブラストは威力130の3ヒット、正義の暴打は物理のみで計算します。</p>
       <p>回復や支援に使う時間、能力の固定値は計算に含めていません。</p>`}
     </div>`, saber ? 'dps-dialog cleric-dps dragon-dps' : 'dps-dialog cleric-dps')
@@ -6049,7 +6131,7 @@ function showSplitDps({skills, skillTotal, modifiers}) {
 
 function showMonkDps({skills, skillTotal}) {
   const rows = skills.map(r => `<tr>
-    <th scope="row">${art(r.node)}${r.name} <small>Lv.${r.level}</small></th>
+    <th scope="row">${art(r.node)}${r.name} <small>Lv.${r.level}</small>${followUpNote(r)}</th>
     <td>${r.power / r.hits} × ${r.hits}</td>
     <td>${seconds(r.interval)}秒</td><td>${r.value.toFixed(1)}</td></tr>`).join('')
   showDialog('モンクDPSの内訳', `<section>
@@ -6058,16 +6140,20 @@ function showMonkDps({skills, skillTotal}) {
       <tbody>${rows}</tbody></table>` : '<p>中央の右にある「鉄拳」を解放すると、攻撃スキルのDPSが表示されます。</p>'}
     </section>
     <div class="dps-notes">
-      ${heading((tree.maxHits ? '最大ヒット' : '最少ヒット') + (tree.stealth ? '・隠密時' : '・通常時'))}
+      ${heading(tree.maxHits ? '最大ヒット' : '最少ヒット')}
       <p>各スキルの威力にヒット数を掛け、再使用時間で割って合計します。聖魔群狼拳は「最大ヒット」で回数を切り替えられます。Lv.1の威力は1撃100と仮定しています。</p>
-      <p>「隠密時」は毎回隠密状態から放てると仮定し、猛虎砲に1撃、魔狼千牙拳に2〜4撃を加えます。幽隔の効果時間や再使用待ちは考慮していません。</p>
+      <p>隠密をオンにした技にだけ追撃を加えます。猛虎砲は1撃、魔狼千牙拳は2〜4撃で、1撃の威力は本体と同じと仮定します。幽隔の効果時間や再使用待ちは考慮していません。</p>
       <p>玄武の反撃、能力の固定値、回復や強化に使う時間は計算から除いています。</p>
     </div>`, 'dps-dialog monk-dps')
 }
 
 function followUpNote(row) {
-  if (!row.followUp?.active) return ''
-  return `<small class="follow-up">本体${row.power - row.followUp.power} ＋ <span>追撃${row.followUp.power}</span></small>`
+  const toggle = stealthSwitch(row.node, row.level, true)
+  if (row.node.stealthDrain && tree.stealthSkills.includes(row.node.id)) {
+    return toggle + `<small>追加HP回復　与ダメージの${row.node.stealthDrain}%</small>`
+  }
+  const note = row.followUp?.active ? `<small class="follow-up">本体${row.power - row.followUp.power} ＋ <span>追撃${row.followUp.power}</span></small>` : ''
+  return toggle + note
 }
 
 function showAssassinDps({skills, skillTotal, modifiers}) {
@@ -6084,7 +6170,7 @@ function showAssassinDps({skills, skillTotal, modifiers}) {
   const venom = tree.levels.venom
   const delayed = venom && SkillTree.details(tree.byId.get('venom'),venom).delayed
   showDialog('アサシンDPSの内訳', `<section>
-    ${heading(tree.stealth ? '隠密時の攻撃' : '通常時の攻撃', `<strong>${skillTotal.toFixed(1)}</strong>`)}
+    ${heading('解放した攻撃スキル', `<strong>${skillTotal.toFixed(1)}</strong>`)}
     ${rows ? `<table><thead><tr><th>スキル</th><th>物理</th><th>魔法</th><th>再使用</th><th>DPS</th></tr></thead>
       <tbody>${rows}</tbody></table>` : '<p>中央上の「黒龍閃」を解放すると、途中の「攻撃力+40」も同時に取得してDPSを表示します。</p>'}
     <p class="bonus-summary">${bonus || 'DPS補正なし'}</p>
@@ -6095,7 +6181,7 @@ function showAssassinDps({skills, skillTotal, modifiers}) {
       <p>速さ1,000につきクリティカル最大倍率が0.5上がる想定です。Lv.5で入力値に応じた補正を物理・魔法の両方に掛けます。空欄で適用すると補正を外せます。</p>
       ${heading('計算の前提')}
       <p>表の威力は1回の発動で当たる全ヒットの合計です。精神集中は物理分、魔導眼は魔法分を強化し、再使用秒数で割ります。</p>
-      <p>「隠密時」は毎回、隠密状態で使う想定です。エレナイの検証値を参考に、黒龍閃・黒龍滅波は各レベルで200、影斬りは150×2、大影切断は250×2＋150×2の物理追撃を加算します。</p>
+      <p>隠密をオンにした技だけ、毎回隠密状態から使う想定です。エレナイの検証値を参考に、黒龍閃・黒龍滅波は各レベルで200、影斬りは150×2、大影切断は250×2＋150×2の物理追撃を加算します。</p>
       <p>${delayed ? `毒手は全段で威力${delayed}です。` : ''}影斬りの毒などの継続ダメージ、割合ダメージ、死神の眼の補正、敵の耐性変化は集計に含めていません。</p>
     </div>`, 'dps-dialog assassin-dps')
   bindSpeedForm()
@@ -6195,6 +6281,12 @@ function showSaves() {
       const spent = valid && Object.values(value.levels).reduce((sum,v)=>sum+v,0)
       const report = valid && tree.dpsForBuild(value, true)
       const names = valid && report.equipped.map(n => n.name).join('・')
+      const stealth = valid && tree.stealthIds(value).map(id => {
+        const n = tree.byId.get(id) || inheritance.skills.get(id)
+        const level = n.source ? 1 : value.levels[id]
+        if (!level || !SkillTree.supportsStealth(n, level)) return ''
+        return level === n.max && n.finalName || n.name
+      }).filter(Boolean).join('・')
       const conditions = valid && [
         ...Object.entries(value.damageStats || {}).map(([key, v]) => SkillTree.damageLabels[key] + v + (key.endsWith('Crit') ? '%' : '')),
         (value.costumes?.length || value.costumeInterval != null) &&
@@ -6203,9 +6295,10 @@ function showSaves() {
         value.attackSpeed != null && '攻撃速度' + value.attackSpeed,
         value.castSpeed && '詠唱速度' + value.castSpeed, value.cooldownSpeed && 'クールダウン速度' + value.cooldownSpeed,
         value.lowHp && lowHpLabel, value.maxHits && '最大ヒット', value.waitForCast && '詠唱の合間', value.includeCasts && '詠唱ありも使用',
-        value.stealth && '隠密時', value.critSpeed && '速さ' + value.critSpeed, value.stance && tree.byId.get(value.stance).name].filter(Boolean)
+        value.critSpeed && '速さ' + value.critSpeed, value.stance && tree.byId.get(value.stance).name].filter(Boolean)
       return `<section><div><b>構成 ${i+1}</b>${valid ? `<em>${spent} SP</em>
         <small>${tree.job.name}DPS ${report.combinedDps.toFixed(1)}${conditions.length ? '（' + conditions.join('・') + '）' : ''}</small>
+        ${stealth ? `<small>隠密で使用　${stealth}</small>` : ''}
         ${report.costume.rows.length ? `<small>オシャレ　${report.costume.rows.map(r => r.node.item).join('・')}</small>` : ''}
         ${names ? `<small>継承　${names}</small>` : ''}` : '<small>未保存</small>'}</div>
         <button class="outlined" data-load="${i}" ${valid?'':'disabled'}>読込</button>
@@ -6271,13 +6364,14 @@ $('#help').onclick = () => showDialog('使い方', `
   <p>通常攻撃は威力100に物理攻撃とクリティカルの補正を掛け、攻撃間隔で割って計算します。詠唱中も通常攻撃が続く想定です。攻撃速度を変えても詠唱や再使用の秒数は変わりません。</p>
   <p>花火亭さんの検証を基に、攻速0・100・200・300の間隔をそれぞれ5秒・4秒・2.25秒・1.35秒とし、間の秒数は直線で補います。300を超える部分は<a href="https://genso-kishi.hatenablog.com/entry/%3Fp=2860" target="_blank" rel="noopener noreferrer">まそーさんの近似式</a>を300で1.35秒になるよう調整した推定値です。</p>
   ${heading('参考DPS')}
-  <p>アサシンは「隠密時」で黒龍と影斬りの追撃を試せます。精神集中は物理分を強化し、Lv.5の魔導眼は魔法分を強化します。「皆殺しの誓い」は左上のDPS内訳で発動時の速さを入力すると補正を反映します。</p>
-  <p>モンクの「最大ヒット」で聖魔群狼拳の手数を、「隠密時」で猛虎砲と魔狼千牙拳の追撃の有無を切り替えられます。</p>
+  <p>スキル詳細で「隠密で使用」をオンにした技は、毎回隠密状態から使う想定です。DPS内訳の「隠密」でも追撃を個別に切り替えられます。継承技はセットした職業ごとに設定できます。以前の構成で「隠密時」がオンの場合、対象の技すべてがオンで読み込まれます。</p>
+  <p>アサシンは黒龍閃、黒龍滅波、影斬りの追撃を別々に試せます。精神集中は物理分を強化し、Lv.5の魔導眼は魔法分を強化します。「皆殺しの誓い」は左上のDPS内訳で発動時の速さを入力すると補正を反映します。</p>
+  <p>モンクは猛虎砲と魔狼千牙拳で隠密を指定できます。「最大ヒット」で聖魔群狼拳の手数と魔狼千牙拳の追撃回数が変わります。</p>
   <p>スキルDPSは選択中の職業の攻撃スキルと、セットした継承スキルから計算します。オシャレを選ぶとその純増分も加算します。左上の数値を押すと、スキルごとのDPSと適用中の補正を確認できます。</p>
   <p>クレリックは詠唱なしの攻撃3種を再使用ごとに使う想定です。回復魔法の「回復」欄にはスキル固有の数値と回数を表示します。実際に回復するHPはキャラクターの能力などで変わります。</p>
   <p>ドラグランサーは連発できる突きのうちDPSの高い1つと、詠唱なしの攻撃を合算します。ドラグセイバーは「${lowHpLabel}」でLv.5の連撃3種の追撃を試せます。</p>
   <p>ドラグバスターの魔導銃はLv.1〜4で再使用待ちを共有するため、1種だけ採用します。Lv.5は個別に加算し、エレメントブラスターの詠唱中は他の詠唱攻撃を重ねません。</p>
-  <p>ウォーロックは「生命枯渇」を連発し、「サンダーブレイク」か「双雷爆」を加算します。詠唱と再使用待ちが両方あるドレイン系は内訳で単体DPSを確認できます。「隠密時」はスキルを使う時点の状態を指定します。闇の福音の追加効果、死神の衣の魔法威力上昇、吸収魔法の追加回復に反映されます。</p>
+  <p>ウォーロックは「生命枯渇」を連発し、「サンダーブレイク」か「双雷爆」を加算します。詠唱と再使用待ちが両方あるドレイン系は内訳で単体DPSを確認できます。闇の福音の追加効果、死神の衣の魔法威力上昇、吸収魔法の追加回復はそれぞれのスキルで隠密を指定します。</p>
   <p>ガーディアンはギガントクラッシュと弩級肉弾撃に防御力、それ以外の攻撃に攻撃力の上昇率を掛けます。反撃1回あたりの追加威力は内訳で確認できます。</p>
   <p>マジックナイトは詠唱なしのアロー3種とマジックスラストを計算します。DPS内訳で「詠唱ありも使う」をオンにすると、マジックウェイブとマジックサージも詠唱と再使用の合計時間ごとに使います（両速度100なら32秒ごと）。</p>
   <p>ビショップはホーリーアローとディバインアローのうち、連発できてDPSの高い方を使います。ホーリーアローはLv.5で詠唱なしになり、連発する魔法に加算されます。グリムケージのDPSは参考値です。</p>
@@ -6297,6 +6391,7 @@ $('#help').onclick = () => showDialog('使い方', `
   <p>マジックナイトの分岐は<a href="https://www.marcsimz.com/gensokishi-magicknight/" target="_blank" rel="noopener noreferrer">ゲーム画面</a>を参考にし、継承HPはGameWithの+300を採用しました。攻撃6種のLv.2以降には12月13日の威力修正表を使っています。</p>
   <p>アサシンのクリティカル補正は<a href="https://note.com/sulebox/n/nec5023d64563" target="_blank" rel="noopener noreferrer">SULEBOXの構成例</a>を参考にしています。Lv.2以降の本体威力は12月13日の修正表の数値欄を使っています。</p>
   <p>隠密追撃と影斬りの毒はエレナイ潜在禁書庫の<a href="https://sites.google.com/view/senzai-etigoya/ホーム/職業スキル/アサシン" target="_blank" rel="noopener noreferrer">アサシン</a>の参考値です。血獄撃の火事場追撃は同サイトの<a href="https://sites.google.com/view/senzai-etigoya/ホーム/職業スキル/ファイター" target="_blank" rel="noopener noreferrer">ファイター</a>でも確認しています。</p>
+  <p><a href="https://sites.google.com/view/senzai-etigoya/ホーム/職業スキル/ドラグセイバー" target="_blank" rel="noopener noreferrer">ドラグセイバー</a>と<a href="https://gamewith-nft.jp/genso-kishi/p6018" target="_blank" rel="noopener noreferrer">モンク</a>は発動条件と追撃回数を参照し、追撃1発の威力を修正表の本体1発分と同じと仮定しています。</p>
   <p>モンクの攻撃3種はLv.2以降に威力修正表の値を使用しています。聖魔群狼拳のLv.1は1撃100と仮定しています。</p>
   <p>クレリックの攻撃3種はLv.2以降に威力修正表の値を使用しています。「[継承]HP+300」の位置は資料から推定しています。</p>
   <p>シーフは検証用スプレッドシートの威力・再使用時間を使用しています。ファイター、ウィザード、ビショップはGameWithの2024年9月時点の値を使用しています。ヘルフレイムの1撃時の威力は<a href="https://universeandspirit.com/2022/12/07/aria-speed-gensokishi/" target="_blank" rel="noopener noreferrer">詠唱速度の解説</a>も参照しています。</p>
