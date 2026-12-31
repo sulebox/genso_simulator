@@ -127,6 +127,25 @@ test('大影切断は隠密オンで基礎DPSが12から52へ。クールダウ�
   near(shadow().value,12*1.08)
 })
 
+test('精神集中・魔導眼の全Lvで実機の強化画面と効果、持続時間、MP、解除への強度、詠唱、再使用が一致する', () => {
+  const t = new SkillTree(assassin)
+  for (const [lv,stat,rate,duration,mp,strength] of [
+    [1,'攻撃力',5,'3分20秒',9,1],
+    [2,'攻撃力',7,'3分20秒',11,1],
+    [3,'攻撃力',10,'5分',11,2],
+    [4,'攻撃力',13,'5分',14,2],
+    [5,'魔法威力',15,'5分',16,2]
+  ]) {
+    const d = detail('focus',lv)
+    assert.equal(d.name,lv === 5 ? '魔導眼' : '精神集中')
+    assert(d.effect.includes(duration) && d.effect.includes(stat+'が'+rate+'%'))
+    assert.deepEqual([d.mp,d.strength,d.cast,d.cooldown],[mp,strength,2,10])
+    up(t,'focus')
+    assert.deepEqual(t.bonuses().percent,{[stat]:rate})
+    assert.equal(t.statEffects().find(r=>r.node.id==='focus').duration,duration)
+  }
+})
+
 test('精神集中の攻撃力補正は物理だけ。Lv.5の魔導眼は魔法威力だけ', () => {
   const t = new SkillTree(assassin)
   up(t,'flash',4)
@@ -134,19 +153,19 @@ test('精神集中の攻撃力補正は物理だけ。Lv.5の魔導眼は魔法�
   t.setSkillStealth('flash',true)
   t.setSkillStealth('wave',true)
   const magic = 692/12 + 960/16, physical = 200/12 + 200/16
-  for (const rate of [5,7,7,10]) {
+  for (const rate of [5,7,10,13]) {
     up(t,'focus')
     near(t.dps().skillTotal, magic + physical*(1+rate/100))
     assert.equal(t.bonuses().percent.攻撃力,rate)
   }
   up(t,'focus')
-  near(t.dps().skillTotal, magic*1.13 + physical)
-  assert.deepEqual(t.bonuses().percent,{魔法威力:13})
+  near(t.dps().skillTotal, magic*1.15 + physical)
+  assert.deepEqual(t.bonuses().percent,{魔法威力:15})
   up(t,'flash')
-  near(t.dps().skillTotal, 608/9 + (960*1.13+200)/16)
+  near(t.dps().skillTotal, 608/9 + (960*1.15+200)/16)
   t.setSkillStealth('flash',false)
   t.setSkillStealth('wave',false)
-  near(t.dps().skillTotal, 408/9 + 960*1.13/16)
+  near(t.dps().skillTotal, 408/9 + 960*1.15/16)
 })
 
 test('皆殺しの誓いは速さを入力したときだけ物理と魔法にクリティカル補正。条件を保存・復元', () => {
@@ -245,14 +264,17 @@ test('全20マス最大で64 SP。隠密追撃を加算し、毒・割合・耐�
   for (const n of t.nodes) up(t,n.id,n.max)
   assert.equal(t.spent,64)
   assert.deepEqual(t.bonuses(),{
-    flat:{攻撃力:120,知力:80,器用:230,速さ:40}, percent:{魔法威力:13,器用:20}
+    flat:{攻撃力:120,知力:80,器用:230,速さ:40}, percent:{魔法威力:15,器用:20}
   })
   assert.deepEqual(t.dps().skills.map(r=>r.name),['黒龍牙撃','黒龍影伏波','大影切断','猛毒の吹き矢'])
-  assert.equal(t.dps().skillTotal.toFixed(1),'136.0')
-  for (const id of ['flash','wave','shadow']) t.setSkillStealth(id,true)
-  assert.equal(t.dps().skillTotal.toFixed(1),'210.7')
+  assert.equal(t.dps().skillTotal.toFixed(1),'137.4')
   t.setCritSpeed(3000)
-  assert.equal(t.dps().skillTotal.toFixed(1),'289.7')
+  assert.equal(t.dps().skillTotal.toFixed(1),'188.9')
+  t.setCritSpeed(0)
+  for (const id of ['flash','wave','shadow']) t.setSkillStealth(id,true)
+  assert.equal(t.dps().skillTotal.toFixed(1),'212.1')
+  t.setCritSpeed(3000)
+  assert.equal(t.dps().skillTotal.toFixed(1),'291.6')
   t.reset()
   assert.equal(t.spent,0)
   t.undo()
