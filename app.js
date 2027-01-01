@@ -483,10 +483,6 @@ function render(focusAction) {
     updateLevelButtons(content.querySelector('.level-controls'), selected, tree.raisePlan(selected))
     bindStealthSwitches(content)
   } else {
-    // スクロール量で外枠の高さを変えず、見えている範囲に絵全体を収める。
-    const body = content.querySelector('.overview-body')
-    const portrait = body.querySelector('.illustration')
-    body.onscroll = () => portrait.style.setProperty('--scrolled', Math.max(0, body.scrollTop) + 'px')
     bindTimings(content)
     bindDamageFields(content)
     updateAttackResult(content, report)
@@ -573,18 +569,16 @@ function hpNote() {
 
 function overview() {
   const { job } = tree
-  return `<div class="overview-body">
-      <div class="portrait-space" aria-hidden="true">
-        <div class="illustration">
-          <img src="${job.portrait}" alt="" draggable="false">
-          ${icon('star')}${icon('star')}${icon('star')}
-        </div>
-      </div>
-      <div class="hero-titles">
-        <h2>${job.name}</h2><span>${job.english}</span>
-        <button class="job-select" data-action="jobs">職業変更 ${icon('down')}</button>
-        <button data-action="close" class="sheet-x" aria-label="閉じる">${icon('close')}</button>
-      </div>
+  return `<div class="illustration" aria-hidden="true">
+      <img src="${job.portrait}" alt="" draggable="false">
+      ${icon('star')}${icon('star')}${icon('star')}
+    </div>
+    <div class="hero-titles">
+      <h2>${job.name}</h2><span>${job.english}</span>
+      <button class="job-select" data-action="jobs">職業変更 ${icon('down')}</button>
+      <button data-action="close" class="sheet-x" aria-label="閉じる">${icon('close')}</button>
+    </div>
+    <div class="overview-body">
       ${timingFields()}
       <section class="damage-section">
         ${heading('与ダメージ', damageButton('スキル別に見る'))}

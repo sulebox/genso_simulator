@@ -237,19 +237,15 @@ main[data-current-job=monk] #points {grid-column:1/-1}
   border-left:1px solid var(--tan);container-type:size;
 }
 #content {overflow:hidden;height:100%;display:flex;flex-direction:column}
-.overview {--title-height:clamp(48px,7cqh,74px);--overview-gap:clamp(10px,1.5cqh,20px)}
+/* 職業名と下部の操作ボタンの間だけをスクロールする。 */
 .overview-body {
+  --overview-gap:clamp(10px,1.5cqh,20px);
   flex:1;min-height:0;display:flex;flex-direction:column;padding:0 var(--pad) var(--overview-gap);
-  overflow-y:auto;scroll-padding-top:var(--title-height)
+  overflow-y:auto;scroll-padding-block:6px 16px
 }
 .overview-body > * {flex:none}
-/* 高さが足りない時はイラストごとスクロールし、職業名と下の操作ボタンを残す。 */
-.overview-body .portrait-space {
-  flex:0 1 31cqh;min-height:clamp(116px,25cqh,56cqw);max-height:56cqw;overflow-anchor:none;
-  display:flex;justify-content:center;align-items:flex-end
-}
 .illustration {
-  position:relative;height:max(0px,100% - var(--scrolled,0px));aspect-ratio:1.5;max-width:100%;min-width:0
+  flex:none;align-self:center;position:relative;height:min(25cqh,56cqw);aspect-ratio:1.5
 }
 .illustration img {display:block;width:100%;height:100%;object-fit:contain;mix-blend-mode:multiply}
 .illustration .icon {position:absolute;color:var(--tan)}
@@ -258,7 +254,7 @@ main[data-current-job=bishop] .illustration .icon:nth-of-type(1) {left:77%;top:1
 .illustration .icon:nth-of-type(2) {left:-3%;top:32%;width:4%;height:auto;transform:rotate(11deg)}
 .illustration .icon:nth-of-type(3) {right:3%;bottom:2%;width:5.5%;height:auto;transform:rotate(7deg)}
 .hero-titles {
-  position:sticky;top:0;z-index:1;background:var(--paper);min-height:var(--title-height);
+  flex:none;margin-inline:var(--pad);min-height:clamp(48px,7cqh,74px);border-bottom:1px solid var(--muted);
   display:flex;align-items:center;gap:12px;white-space:nowrap
 }
 .hero-titles h2 {font:400 clamp(28px,min(4.5cqh,9cqw),41px)/1.3 var(--display);letter-spacing:.04em}
@@ -997,7 +993,7 @@ main[data-current-job^=drag] #repeatSkill {font-size:clamp(10px,.8vw,13px)}
   display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;
   column-gap:5px;row-gap:4px;font-size:clamp(11px,3.15cqw,13px);
 }
-.overview-body > .timing-fields {padding:9px 0;border-block:1px solid var(--muted)}
+.overview-body > .timing-fields {padding:9px 0;border-bottom:1px solid var(--muted)}
 .timing-fields label {display:inline-flex;align-items:center;gap:clamp(4px,1.9cqw,10px);white-space:nowrap}
 .timing-fields input,.damage-fields input {
   width:clamp(45px,13.5cqw,59px);padding:4px 2px;min-height:29px;background:var(--light);
@@ -6007,10 +6003,6 @@ function render(focusAction) {
     updateLevelButtons(content.querySelector('.level-controls'), selected, tree.raisePlan(selected))
     bindStealthSwitches(content)
   } else {
-    // スクロール量で外枠の高さを変えず、見えている範囲に絵全体を収める。
-    const body = content.querySelector('.overview-body')
-    const portrait = body.querySelector('.illustration')
-    body.onscroll = () => portrait.style.setProperty('--scrolled', Math.max(0, body.scrollTop) + 'px')
     bindTimings(content)
     bindDamageFields(content)
     updateAttackResult(content, report)
@@ -6097,18 +6089,16 @@ function hpNote() {
 
 function overview() {
   const { job } = tree
-  return `<div class="overview-body">
-      <div class="portrait-space" aria-hidden="true">
-        <div class="illustration">
-          <img src="${job.portrait}" alt="" draggable="false">
-          ${icon('star')}${icon('star')}${icon('star')}
-        </div>
-      </div>
-      <div class="hero-titles">
-        <h2>${job.name}</h2><span>${job.english}</span>
-        <button class="job-select" data-action="jobs">職業変更 ${icon('down')}</button>
-        <button data-action="close" class="sheet-x" aria-label="閉じる">${icon('close')}</button>
-      </div>
+  return `<div class="illustration" aria-hidden="true">
+      <img src="${job.portrait}" alt="" draggable="false">
+      ${icon('star')}${icon('star')}${icon('star')}
+    </div>
+    <div class="hero-titles">
+      <h2>${job.name}</h2><span>${job.english}</span>
+      <button class="job-select" data-action="jobs">職業変更 ${icon('down')}</button>
+      <button data-action="close" class="sheet-x" aria-label="閉じる">${icon('close')}</button>
+    </div>
+    <div class="overview-body">
       ${timingFields()}
       <section class="damage-section">
         ${heading('与ダメージ', damageButton('スキル別に見る'))}
