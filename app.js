@@ -261,7 +261,7 @@ function timingFields(inDialog = false) {
       ${field('右手','rightAttackSpeed',0,'右手攻撃速度')}
     </div>
     <div class="attack-feedback">
-      <small>${attackSource}</small>
+      <small>計算式は${attackSource}</small>
       <output class="attack-result" aria-live="polite"></output>
       <button type="button" class="attack-clear" aria-label="攻撃速度を空欄にして通常攻撃を外す" title="通常攻撃を外す" hidden>${icon('close')}</button>
     </div>
