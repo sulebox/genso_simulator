@@ -197,27 +197,55 @@ function castSummary({ bestCast, instants, skills, sharedCast, fallback }) {
 }
 
 const attackSource = '<a href="https://note.com/genso_uni/n/n9b7bc70c6233" title="うにうにさん「攻撃間隔の計算方法」" target="_blank" rel="noopener noreferrer">うにうにさんのnote</a>'
-const attackGuide = `<p>攻撃速度 ＝ 基礎攻撃速度 ＋ 右手攻撃速度。ゲームの表示値が合計、武器固有の値が基礎です。装備やスキルによる上昇分は右手に含めます。2項目を入力すると、残りを自動計算して点線の枠に表示します。</p>
+const attackGuide = `<p>ゲームの「攻撃速度」を入力するか、スクショから読み込みます。ベースの右手武器とオシャレ右手を選び、攻速が付いた左手装備があれば追加します。武器がない場合は「なし」を選べます。</p>
+  <p>基礎 ＝ 右手武器 ＋ 左手装備 ＋ オシャレ右手<br>
+  右手攻撃速度 ＝ ステータスの攻撃速度 − 基礎<br>
+  「右手」には追加効果やギルドスキル、バトンなどの上昇分が含まれます。</p>
+  <p>候補は<a href="https://market.genso.game/ja/marketplace/equipments" target="_blank" rel="noopener noreferrer">公式マーケット</a>で固有値を確認した装備です。オシャレは同じレアリティでも数値が異なるため、代表値を使います。例外や店売り品は選択欄の横に固有値を直接入力してください。旧保存の基礎は右手武器の手入力欄に表示します。</p>
   <p>攻撃間隔（秒）＝（5 − 基礎 ÷ 100）÷（1 ＋ 右手 ÷ 100）<br>
-  マーダートラップ（基礎239）で攻撃速度358なら、右手は119で約1.192秒ごとに攻撃します。</p>
+  例えばマーダートラップ239、グリーダーロック9、オシャレSR30なら基礎は278。攻撃速度358から引くと右手は80で、攻撃間隔は約1.233秒です。</p>
   <p>攻撃速度の計算式は${attackSource}より。記事の検証対象は片手職のシーフとファイターです。他の職業では参考値としてお使いください。</p>
   <p>威力100に物理攻撃とクリティカルの補正を掛け、攻撃間隔で割って通常攻撃のDPSを加算します。詠唱中も通常攻撃が続く想定です。「速さ」とは別の値で、ラッシュなどの上昇分は自動加算しません。</p>
   <p>内訳が分からない間は通常攻撃を除いて計算します。合計0は5秒に1発です。「×」で攻撃速度をすべて消せます。</p>`
+
+function gearField(slot, label, name) {
+  const options = slot === 'costume'
+    ? Object.keys(AttackGear.costume).map(r => `<option value="${r}">${r}</option>`).join('')
+    : ['LR','SR','R'].map(rarity => {
+      const items = AttackGear[slot].filter(w => w.rarity === rarity && AttackGear.matches(w, tree.job.id))
+      if (!items.length) return ''
+      return `<optgroup label="${rarity}">${items.map(w => `<option value="${w.id}">${w.name}</option>`).join('')}</optgroup>`
+    }).join('')
+  return `<div class="gear-slot gear-${slot}">
+    <span>${label}${slot === 'costume' ? '<small hidden>目安</small>' : ''}</span>
+    <select data-gear="${slot}" aria-label="${name}">
+      <option value="none">なし</option><option value="manual">手入力</option>${options}
+    </select>
+    <input data-gear-speed="${slot}" type="number" inputmode="numeric" min="0" max="499" step="1"
+      aria-label="${name}の固有値" title="${slot === 'costume' ? 'レアリティごとの目安です。' : ''}装備の固有値を直接入力できます" placeholder="入力">
+  </div>`
+}
 
 // 詳細ステータスに表示される最終値。能力マスの詠唱速度を重ねて足さない。
 function timingFields(inDialog = false) {
   const field = (label, key, min, name = label) => {
     const id = inDialog ? 'dps' + key[0].toUpperCase() + key.slice(1) : key
     const optional = SkillTree.attackKeys.includes(key)
+    const calculated = key === 'baseAttackSpeed' || key === 'rightAttackSpeed'
     return `<label for="${id}">${label}<input type="number" inputmode="numeric" step="1" min="${min}"
       max="9007199254740991" ${optional ? '' : 'required'} id="${id}" data-speed="${key}" aria-label="${name}"
-      value="${tree[key] ?? ''}" placeholder="${optional ? '任意' : '100'}"></label>`
+      ${calculated ? 'readonly' : ''} value="${tree[key] ?? ''}" placeholder="${calculated ? '―' : optional ? '任意' : '100'}"></label>`
   }
   return `<div class="timing-fields" role="group" aria-label="${tree.job.name}の速度設定">
     ${field('詠唱速度','castSpeed',51)}
     ${field('クールダウン速度','cooldownSpeed',1)}
     ${inDialog ? '<button type="button" class="timing-reset" title="詠唱速度とクールダウン速度を100に戻す" aria-label="詠唱速度とクールダウン速度を100に戻す">' + icon('reset') + '等倍</button>' :
       '<button type="button" data-action="dps" aria-label="速度設定とDPSの内訳" title="速度設定とDPSの内訳">' + icon('info') + '</button>'}
+    <div class="attack-gear" role="group" aria-label="基礎攻撃速度の内訳">
+      ${gearField('weapon','右手','ベース右手武器')}
+      ${gearField('left','左手','左手装備')}
+      ${gearField('costume','オシャレ右手','オシャレ右手')}
+    </div>
     <div class="attack-timing">
       ${field('攻撃速度','attackSpeed',0,'攻撃速度（合計）')} ＝
       ${field('基礎','baseAttackSpeed',0,'基礎攻撃速度')} ＋
@@ -236,18 +264,33 @@ function updateAttackResult(container, report) {
   const result = container.querySelector('.attack-result')
   if (!result) return
   const {attackInterval, normalDps, attackSpeeds} = report
+  const gear = tree.attackEquipment
+  for (const select of container.querySelectorAll('[data-gear]')) {
+    const slot = select.dataset.gear
+    const choice = gear[slot]
+    select.value = typeof choice === 'string' ? choice : 'manual'
+    if (slot === 'weapon') select.querySelector('[value=manual]').textContent = choice === null ? '選択・手入力' : '手入力'
+    if (slot === 'costume') select.parentElement.querySelector('small').hidden = !Object.hasOwn(AttackGear.costume, choice)
+    select.title = select.selectedOptions[0].textContent
+    const input = select.nextElementSibling
+    if (document.activeElement !== input) input.value = AttackGear.speed(slot, choice) ?? ''
+  }
   for (const input of container.querySelectorAll('.attack-timing input')) {
     const key = input.dataset.speed
-    const auto = tree[key] === null && attackSpeeds[key] !== null
-    if (document.activeElement !== input) input.value = attackSpeeds[key] ?? ''
-    input.classList.toggle('calculated', auto)
-    input.title = input.getAttribute('aria-label') + (auto ? '（自動計算）' : '')
+    if (input.readOnly || document.activeElement !== input) input.value = attackSpeeds[key] ?? ''
+    input.title = input.getAttribute('aria-label') + (input.readOnly ? '（自動計算）' : '')
   }
-  const empty = SkillTree.attackKeys.every(key => tree[key] === null)
+  const empty = !tree.attackGear && SkillTree.attackKeys.every(key => tree[key] === null)
   container.querySelector('.attack-clear').hidden = empty
+  const {attackSpeed:total, baseAttackSpeed:base} = attackSpeeds
+  const conflict = base >= 500 || (total !== null && base > total)
+  result.classList.toggle('conflict', conflict)
   if (attackInterval === null) {
-    result.textContent = empty ? '2項目で通常攻撃を加算' :
-      tree.attackSpeed !== null ? '基礎か右手を入力' : tree.baseAttackSpeed !== null ? '合計か右手を入力' : '合計か基礎を入力'
+    if (conflict) result.textContent = base >= 500 ? '基礎は500未満にしてください' : '基礎が攻撃速度を超えています'
+    else if (empty) result.textContent = '装備と攻撃速度を入力'
+    else if (base === null && gear.weapon === null) result.textContent = '右手武器を選択・入力'
+    else if (base === null) result.textContent = '装備の固有値を入力'
+    else result.textContent = '攻撃速度を入力'
     return
   }
   result.innerHTML = `<span>約${seconds(attackInterval)}秒</span><b>+${normalDps.toFixed(1)} DPS</b>`
@@ -312,7 +355,8 @@ function bindNumericInput(input, warning, read, write, refresh, validate) {
     input.setAttribute('aria-invalid', String(invalid))
     if (invalid) {
       const label = input.getAttribute('aria-label') || input.labels[0].textContent
-      warning.textContent = error || label + 'は' + input.min + '以上の' + (input.step === 'any' ? '数値' : '整数') + 'で入力してください。'
+      const range = input.hasAttribute('data-gear-speed') ? input.min + '〜' + input.max : input.min + '以上'
+      warning.textContent = error || label + 'は' + range + 'の' + (input.step === 'any' ? '数値' : '整数') + 'で入力してください。'
       return
     }
     if (!write(value, checkpoint)) return
@@ -334,7 +378,18 @@ function bindTimings(container, inDialog = false) {
   const fields = container.querySelector('.timing-fields')
   if (!fields) return
   const warning = fields.querySelector('.timing-error')
-  for (const input of fields.querySelectorAll('[data-speed]')) {
+  for (const select of fields.querySelectorAll('[data-gear]')) {
+    const slot = select.dataset.gear
+    const input = select.nextElementSibling
+    select.onchange = () => {
+      const manual = select.value === 'manual'
+      if (tree.setAttackGear(slot, manual ? null : select.value)) refreshTimings(inDialog)
+      if (manual) input.focus({preventScroll:true})
+    }
+    bindNumericInput(input, warning, () => AttackGear.speed(slot, tree.attackEquipment[slot]),
+      (value, checkpoint) => tree.setAttackGear(slot, value, checkpoint), () => refreshTimings(inDialog))
+  }
+  for (const input of fields.querySelectorAll('[data-speed]:not([readonly])')) {
     const key = input.dataset.speed
     const attack = SkillTree.attackKeys.includes(key)
     const read = () => attack ? SkillTree.attackSpeeds(tree)[key] : tree[key]
@@ -360,7 +415,8 @@ function updateTimingPanel(report) {
   const panel = $('#timingPanel')
   panel.hidden = !report
   if (!report) return
-  if (!panel.hasChildNodes()) {
+  if (panel.dataset.job !== tree.job.id) {
+    panel.dataset.job = tree.job.id
     panel.innerHTML = timingFields(true) + `<details class="timing-guide">
       <summary><span></span>${icon('down')}</summary>
       <p>ゲームの詳細ステータスの値を入力します。能力上昇の詠唱速度は別に加算しません。</p>
@@ -1095,7 +1151,7 @@ $('#points').onclick = showDps
 function showSaves() {
   const canSave = tree.hasBuild || tree.costumeInterval !== CostumeSkills.defaultInterval ||
     tree.actionTime !== CostumeSkills.defaultTime || tree.swapTime !== CostumeSkills.defaultTime || tree.customSpeeds ||
-    SkillTree.attackKeys.some(key => tree[key] !== null) || Object.keys(tree.damageStats).length > 0
+    tree.attackGear || SkillTree.attackKeys.some(key => tree[key] !== null) || Object.keys(tree.damageStats).length > 0
   const key = 'genso.skills.v1.' + tree.job.id
   let slots
   try {
@@ -1125,7 +1181,8 @@ function showSaves() {
         (value.costumes?.length || value.costumeInterval != null) &&
           'オシャレ間隔' + (value.costumeInterval === 0 ? '制限なし' : (value.costumeInterval ?? CostumeSkills.defaultInterval) + '秒'),
         value.actionTime && '最短操作' + value.actionTime + '秒', value.swapTime != null && '持ち替え' + value.swapTime + '秒',
-        report.attackSpeeds.attackSpeed != null && '攻撃速度' + report.attackSpeeds.attackSpeed + (report.attackInterval === null ? '（内訳未入力）' : ''),
+        value.attackGear && AttackGear.summary(value.attackGear),
+        report.attackSpeeds.attackSpeed != null && '攻撃速度' + report.attackSpeeds.attackSpeed + (report.attackInterval === null ? '（内訳を確認）' : ''),
         report.attackSpeeds.baseAttackSpeed != null && '基礎' + report.attackSpeeds.baseAttackSpeed,
         report.attackSpeeds.rightAttackSpeed != null && '右手' + report.attackSpeeds.rightAttackSpeed,
         value.castSpeed && '詠唱速度' + value.castSpeed, value.cooldownSpeed && 'クールダウン速度' + value.cooldownSpeed,

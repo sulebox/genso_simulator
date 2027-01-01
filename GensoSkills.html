@@ -448,6 +448,7 @@ dialog header .icon,.sheet-x .icon {width:23px;height:23px}
   #viewport {inset:61px 0 98px}
   #panel {position:absolute;z-index:6;bottom:0;left:50%;transform:translateX(-50%);margin:0;width:min(100%,500px);height:min(90dvh,680px);display:none;background:var(--paper);border:none;border-radius:16px 16px 0 0;padding-block:18px 20px}
   #panel.open {display:block}
+  #panel:has(.overview-body) {height:min(92dvh,765px)}
   #shade {position:fixed;inset:0;z-index:5;background:#39271657;backdrop-filter:blur(3px)}
   .sheet-x {display:flex}
   .detail-head .sheet-x {margin-right:0}
@@ -993,9 +994,30 @@ main[data-current-job^=drag] #repeatSkill {font-size:clamp(10px,.8vw,13px)}
 :is(.timing-fields,.damage-fields) input:is(:focus,[aria-invalid=true]) {border-color:var(--red);color:var(--red)}
 .timing-fields button {color:var(--muted);min-height:28px;min-width:21px;gap:3px}
 .timing-fields button:enabled:hover {color:var(--red)}
+.attack-gear {
+  flex-basis:100%;min-width:0;display:grid;grid-template-columns:minmax(0,1.9fr) minmax(108px,1fr);
+  gap:4px clamp(7px,2.6cqw,14px);margin-block:2px;--gear-number:clamp(36px,11cqw,48px)
+}
+.gear-slot {
+  min-width:0;display:grid;grid-template-columns:auto minmax(0,1fr) var(--gear-number);
+  align-items:center;gap:clamp(3px,1cqw,6px)
+}
+.gear-slot select {
+  width:100%;min-width:0;height:100%;text-overflow:ellipsis;cursor:pointer;
+  background:var(--light);color:var(--ink);font:inherit;border-radius:4px;border:1px solid var(--tan)
+}
+.gear-slot select:is(:hover,:focus) {border-color:var(--red)}
+.gear-costume {
+  grid-column:2;grid-row:1/3;grid-template-columns:minmax(0,1fr) var(--gear-number);grid-template-rows:1fr 1fr;
+  padding-left:clamp(6px,2.4cqw,12px);border-left:1px solid var(--stroke)
+}
+.gear-costume span {grid-column:1/-1;text-align:center;white-space:nowrap}
+.gear-costume small {margin-left:3px;font-size:10px;color:var(--muted)}
+.timing-fields .gear-slot input,#timingPanel .gear-slot input {width:100%;min-width:0;padding-inline:1px}
+.gear-slot input::placeholder {color:var(--muted);font:400 12px sans-serif}
 .attack-timing,.attack-feedback {flex-basis:100%;display:flex;align-items:center;min-width:0;justify-content:space-between}
 .attack-timing {margin-top:2px;gap:2px}
-.attack-timing input.calculated:not(:focus) {background:transparent;border-style:dashed;color:var(--muted)}
+.attack-timing input[readonly] {background:transparent;border-style:dashed;color:var(--muted);cursor:default}
 .attack-feedback {gap:6px;min-height:24px;container-type:inline-size}
 .attack-feedback small {font-size:11px;color:var(--muted);line-height:1.5;white-space:nowrap}
 .attack-feedback a {margin-left:2px;color:inherit;text-decoration:underline;text-underline-offset:2px}
@@ -1005,6 +1027,7 @@ main[data-current-job^=drag] #repeatSkill {font-size:clamp(10px,.8vw,13px)}
   color:var(--muted);font-size:12px;font-variant-numeric:tabular-nums;line-height:1.4
 }
 .attack-result b {color:var(--red);font:600 14px/1.3 var(--number)}
+.attack-result.conflict {color:var(--red)}
 .attack-timing input::placeholder {font:400 12px/1.3 sans-serif;color:var(--muted)}
 .attack-feedback .attack-clear {width:21px;min-height:24px;flex:none}
 .attack-clear .icon {width:16px;height:16px}
@@ -1123,9 +1146,23 @@ main[data-current-job^=drag] #repeatSkill {font-size:clamp(10px,.8vw,13px)}
 .damage-dialog .damage-table th,.damage-dialog .damage-table td {padding-block:8px}
 .damage-dialog .timing-guide {margin-top:16px}
 .damage-dialog .timing-guide p {margin-top:7px}
-@container (max-height:850px) {
-  .illustration {height:clamp(100px,91cqh - 505px,min(25cqh,55cqw))}
+@container (max-height:1050px) {
+  .illustration {height:clamp(95px,91cqh - 607px,55cqw)}
   .overview-body {gap:10px}
+}
+@container (max-height:775px) {
+  .hero {display:flex;gap:10px;align-items:center;min-height:clamp(88px,100cqh - 576px,150px)}
+  .illustration {flex:none;width:40%;height:auto;margin:0;max-height:min(125px,max(76px,100cqh - 590px))}
+  .hero-titles {flex:1;display:grid;grid-template-columns:auto 1fr;gap:6px 10px;align-content:center}
+  .hero-titles span {display:none}
+  .hero .job-select {grid-column:1/-1;justify-self:start;margin:0}
+}
+@container (min-width:415px) and (max-height:775px) {
+  main[data-current-job=thief] .hero-titles span {display:block;justify-self:start}
+}
+@container (max-width:365px) and (max-height:775px) {
+  .illustration {width:34%}
+  .hero .sheet-x {top:-14px;margin-right:-15px}
 }
 @container (max-height:645px) {
   .overview-body {gap:8px}
@@ -1774,9 +1811,143 @@ if (typeof module !== 'undefined') module.exports = CostumeSkills
 
 </script>
 <script>
+'use strict'
+
+// 公式マーケットの右手・左手の固有値（statBreakdown.atkSpd.base）。
+// 出品のない武器は取引履歴のNFTアイテムIDから statProfile の weaponDelay.base ÷ -10 を確認。
+// https://market.genso.game/ja/marketplace/equipments
+// https://market.genso.game/view-api/statProfile?nftItemId=10000000887
+function makeWeapon([id, name, rarity, speed, jobs]) {
+  return {id, name, rarity, speed, jobs:jobs.split(' ')}
+}
+
+class AttackGear {
+  static weapon = [
+    ['10000001192','暁','LR',37,'all'],
+    ['177','ブーケソード','R',9,'all'],
+    ['547','悪魔の爪','R',0,'all'],
+    ['175','キングスアックス','SR',10,'all'],
+    ['10000001193','白薔薇','SR',37,'all'],
+    ['10000000888','レオパードクロー(右)','LR',8,'assassin'],
+    ['10000000954','狩人の爪（右）','R',12,'assassin'],
+    ['10000000999','アナザースタイルクロー','SR',12,'assassin'],
+    ['10000000898','ウラウストレンジ','SR',12,'assassin'],
+    ['10000000890','ロストエピソード','LR',14,'bishop'],
+    ['10000000956','古老の呪文書','R',9,'bishop'],
+    ['10000001001','アナザースタイルバイブル','SR',8,'bishop'],
+    ['10000000900','シュメッタリウム','SR',8,'bishop'],
+    ['10000000889','ディバインペタル','LR',8,'cleric'],
+    ['10000000951','ボーダーメイス','R',9,'cleric'],
+    ['10000001000','アナザースタイルメイス','SR',12,'cleric'],
+    ['10000000899','クラウドソラス','SR',12,'cleric'],
+    ['10000000969','ロストブルタリティ','LR',15,'dragBuster'],
+    ['10000000975','アイアンエイミング','SR',13,'dragBuster'],
+    ['10000001006','アナザースタイルマジックガン','SR',13,'dragBuster'],
+    ['10000000981','ドラゴンバースト','SR',13,'dragBuster'],
+    ['10000000970','ロストトラジック','LR',17,'dragLancer'],
+    ['10000001007','アナザースタイルランス','SR',15,'dragLancer'],
+    ['10000000982','ドラゴンバイト','SR',15,'dragLancer'],
+    ['10000000976','凶の衝撃の長槍','SR',15,'dragLancer'],
+    ['10000000971','ロストサベッジ(右)','LR',72,'dragSaber'],
+    ['10000001008','アナザースタイルマチェット','SR',72,'dragSaber'],
+    ['10000000977','グルカスラッシュ(右)','SR',72,'dragSaber'],
+    ['10000000983','ドラゴンスラッシャー(右)','SR',65,'dragSaber'],
+    ['10000000885','フルゾディック','LR',17,'fighter'],
+    ['10000000949','ボーダーソード','R',9,'fighter'],
+    ['10000000996','アナザースタイルブレイド','SR',18,'fighter'],
+    ['10000000895','エンヴィアブレイド','SR',15,'fighter'],
+    ['10000000962','ストリームレイダー','SR',13,'fighter thief guardian assassin monk'],
+    ['10000000908','士官のフルーレ','SR',10,'fighter thief guardian assassin monk'],
+    ['10000000886','三叉槍','LR',7,'guardian'],
+    ['10000000953','デビルスピア','R',9,'guardian'],
+    ['10000000997','アナザースタイルハルバード','SR',12,'guardian'],
+    ['10000000896','スロウスガロン','SR',12,'guardian'],
+    ['10000000894','ダフネメモリー','LR',49,'magicKnight'],
+    ['10000000957','霊葉のレイピア','R',24,'magicKnight'],
+    ['10000001005','アナザースタイルレイピア','SR',42,'magicKnight'],
+    ['10000000904','ラストストック','SR',42,'magicKnight'],
+    ['10000000893','アルギュルグローブ(右)','LR',21,'monk'],
+    ['10000000958','バトルナックル（右）','R',11,'monk'],
+    ['10000001004','アナザースタイルナックル','SR',18,'monk'],
+    ['10000000903','グラトニウス・破','SR',18,'monk'],
+    ['10000000887','マーダートラップ','LR',239,'thief'],
+    ['10000000950','ボーダーナイフ','R',126,'thief'],
+    ['10000000998','アナザースタイルダガー','SR',184,'thief'],
+    ['10000000897','グリーダースタイル','SR',204,'thief'],
+    ['10000000892','フェイスオブワンダー','LR',10,'warlock'],
+    ['10000000955','コープスカーズワンド','R',9,'warlock'],
+    ['10000001003','アナザースタイルワンド','SR',12,'warlock'],
+    ['10000000902','テラーサーチャー','SR',12,'warlock'],
+    ['10000000891','クレセントケイン','LR',7,'wizard'],
+    ['10000000952','ボーダースタッフ','R',9,'wizard'],
+    ['10000001002','アナザースタイルスタッフ','SR',15,'wizard'],
+    ['10000000901','ルキフスクリム','SR',15,'wizard'],
+    ['10000000967','知覚の杖','SR',3,'wizard cleric bishop warlock magicKnight'],
+    ['10000000913','知覚棒','SR',7,'wizard cleric bishop warlock magicKnight'],
+  ].map(makeWeapon)
+
+  static left = [
+    ['10000000343','密偵の鉤爪（左）','SR',10,'assassin'],
+    ['10000001020','アナザースタイルシャムシール','SR',64,'dragSaber'],
+    ['10000000984','ドラゴンスラッシャー(左)','SR',59,'dragSaber'],
+    ['10000000995','竜誓のマチェット','SR',62,'dragSaber'],
+    ['10000000946','グリーダーロック','SR',9,'thief assassin monk'],
+    ['10000000968','知識の経典','SR',1,'wizard cleric bishop warlock magicKnight'],
+  ].map(makeWeapon)
+
+  // 右手オシャレの代表値。ダンシングバトンは30、トールハンマーは50。例外は直接入力。
+  static costume = {N:10, R:20, SR:30, LR:50}
+  static slots = ['weapon','left','costume']
+
+  // 選択はIDまたはレアリティ、手入力は数値。空欄（null）と「なし」（0）を区別する。
+  static speed(slot, choice) {
+    if (choice === 'none') return 0
+    if (choice === null || typeof choice === 'number') return choice
+    if (slot === 'costume') return Object.hasOwn(this.costume, choice) ? this.costume[choice] : undefined
+    return this[slot].find(item => item.id === choice)?.speed
+  }
+
+  static matches(item, job) {
+    return item.jobs.includes('all') || item.jobs.includes(job)
+  }
+
+  static valid(gear, job) {
+    if (!gear || typeof gear !== 'object' || Array.isArray(gear)) return false
+    return this.slots.every(slot => {
+      const choice = gear[slot]
+      if (choice === null || choice === 'none') return true
+      if (typeof choice === 'number') return Number.isInteger(choice) && choice >= 0 && choice < 500
+      if (typeof choice !== 'string') return false
+      if (slot === 'costume') return Object.hasOwn(this.costume, choice)
+      return this[slot].some(item => item.id === choice && this.matches(item, job))
+    })
+  }
+
+  static base(gear) {
+    const parts = this.slots.map(slot => this.speed(slot, gear[slot]))
+    return parts.includes(null) ? null : parts.reduce((sum, speed) => sum + speed, 0)
+  }
+
+  static summary(gear) {
+    return this.slots.map(slot => {
+      const choice = gear[slot]
+      if (choice == null || choice === 'none') return ''
+      const label = {weapon:'右手',left:'左手',costume:'オシャレ'}[slot]
+      if (typeof choice === 'number') return label + choice
+      if (slot === 'costume') return label + choice
+      return this[slot].find(item => item.id === choice).name
+    }).filter(Boolean).join('・')
+  }
+}
+
+if (typeof module !== 'undefined') module.exports = AttackGear
+
+</script>
+<script>
 // UIから独立した、職業ごとの振り分けルール。起点は0 SPで常に有効。
 class SkillTree {
   static gear = typeof module !== 'undefined' ? require('./costume.js') : CostumeSkills
+  static equipment = typeof module !== 'undefined' ? require('./attack-gear.js') : AttackGear
   static attackKeys = ['attackSpeed', 'baseAttackSpeed', 'rightAttackSpeed']
 
   constructor(job, inheritance = null) {
@@ -1801,6 +1972,7 @@ class SkillTree {
     this.castSpeed = 100
     this.cooldownSpeed = 100
     for (const key of SkillTree.attackKeys) this[key] = null
+    this.attackGear = null
     this.damageStats = {}
     this.stances = this.nodes.filter(n => n.stance)
     this.stance = null
@@ -1966,6 +2138,7 @@ class SkillTree {
     if (this.castSpeed !== 100) build.castSpeed = this.castSpeed
     if (this.cooldownSpeed !== 100) build.cooldownSpeed = this.cooldownSpeed
     for (const key of SkillTree.attackKeys) if (this[key] !== null) build[key] = this[key]
+    if (this.attackGear) build.attackGear = {...this.attackGear}
     if (Object.keys(this.damageStats).length) build.damageStats = { ...this.damageStats }
     if (this.inheritance) {
       build.base = this.base
@@ -2006,8 +2179,14 @@ class SkillTree {
     return this.applyInput({ ...this.snapshot(), castSpeed, cooldownSpeed }, checkpoint)
   }
 
-  // ゲームの表示値は基礎＋右手。入力した項目だけを保存し、残りは都度算出する。
-  static attackSpeeds({attackSpeed:total = null, baseAttackSpeed:base = null, rightAttackSpeed:right = null}) {
+  // 装備を替えてもゲームのステータス表示値を保つ。矛盾がある間は通常攻撃を計算しない。
+  static attackSpeeds({attackSpeed:total = null, baseAttackSpeed:base = null, rightAttackSpeed:right = null, attackGear}) {
+    if (attackGear) {
+      base = SkillTree.equipment.base(attackGear)
+      right = total !== null && base !== null && base < 500 && total >= base ? total - base : null
+      return {attackSpeed:total, baseAttackSpeed:base, rightAttackSpeed:right}
+    }
+    // 旧形式では合計・基礎・右手のどの組み合わせでも保存できた。
     if (total === 0 && base === null && right === null) base = right = 0
     if (base !== null && right !== null) total = base + right
     else if (total !== null && base !== null) right = total - base
@@ -2019,6 +2198,8 @@ class SkillTree {
     const keys = SkillTree.attackKeys.filter(key => build[key] !== undefined)
     if (keys.length > 2) return '攻撃速度は3項目のうち2つを指定してください。'
     if (keys.some(key => !Number.isSafeInteger(build[key]) || build[key] < 0)) return '攻撃速度は0以上の整数で入力してください。'
+    if (build.attackGear) return build.baseAttackSpeed !== undefined || build.rightAttackSpeed !== undefined
+      ? '装備と旧形式の内訳は併用できません。' : ''
     const {attackSpeed, baseAttackSpeed, rightAttackSpeed} = SkillTree.attackSpeeds(build)
     if (baseAttackSpeed < 0 || rightAttackSpeed < 0) return '基礎と右手はそれぞれ攻撃速度の合計以下にしてください。'
     if (baseAttackSpeed >= 500) return '基礎攻撃速度は500未満で入力してください。'
@@ -2026,12 +2207,39 @@ class SkillTree {
     return ''
   }
 
+  get attackEquipment() {
+    // 旧データの基礎値は武器を推測せず手入力として表示する。
+    if (this.attackGear) return this.attackGear
+    const weapon = this.rightAttackSpeed === null ? this.baseAttackSpeed : SkillTree.attackSpeeds(this).baseAttackSpeed
+    return {weapon, left:'none', costume:'none'}
+  }
+
+  setAttackGear(slot, choice, checkpoint = null) {
+    const gear = this.attackEquipment
+    if (!SkillTree.equipment.slots.includes(slot) || gear[slot] === choice) return false
+    const build = this.snapshot()
+    const total = SkillTree.attackSpeeds(build).attackSpeed
+    if (total !== null) build.attackSpeed = total
+    delete build.baseAttackSpeed
+    delete build.rightAttackSpeed
+    build.attackGear = {...gear, [slot]:choice}
+    if (build.attackGear.weapon === null && build.attackGear.left === 'none' && build.attackGear.costume === 'none') {
+      delete build.attackGear
+    }
+    return this.applyInput(build, checkpoint)
+  }
+
   attackPlan(key, value) {
     const build = this.snapshot()
+    // 旧形式の「右手」から復元した基礎値も、次に合計を編集したときに固定する。
+    if (key === 'attackSpeed' && build.rightAttackSpeed !== undefined && this.attackEquipment.weapon !== null) {
+      build.baseAttackSpeed = this.attackEquipment.weapon
+      delete build.rightAttackSpeed
+    }
     if (value === null) delete build[key]
     else {
       build[key] = value
-      // 自動計算欄も編集可能。合計や右手を変えるときは武器の基礎値を優先する。
+      // 旧形式での更新は武器の基礎値を優先する。
       if (SkillTree.attackKeys.every(k => build[k] !== undefined)) {
         if (key === 'rightAttackSpeed') delete build.attackSpeed
         else delete build.rightAttackSpeed
@@ -2041,14 +2249,16 @@ class SkillTree {
   }
 
   setAttackSpeed(value, checkpoint = null, key = 'attackSpeed') {
-    if (!SkillTree.attackKeys.includes(key) || value === undefined || value === this[key]) return false
+    if (!SkillTree.attackKeys.includes(key) || value === undefined) return false
+    if (value === (key === 'attackSpeed' ? SkillTree.attackSpeeds(this).attackSpeed : this[key])) return false
     return this.applyInput(this.attackPlan(key, value), checkpoint)
   }
 
   clearAttackSpeeds() {
-    if (SkillTree.attackKeys.every(key => this[key] === null)) return false
+    if (!this.attackGear && SkillTree.attackKeys.every(key => this[key] === null)) return false
     const build = this.snapshot()
     for (const key of SkillTree.attackKeys) delete build[key]
+    delete build.attackGear
     return this.apply(build)
   }
 
@@ -2072,11 +2282,15 @@ class SkillTree {
         build.damageStats ??= {}
         build.damageStats[key] = value
       } else if (key === 'attackSpeed') {
-        // 画像から読めるのは合計のみ。新しい合計と両立しない内訳は引き継がない。
+        // 画像から読めるのは合計のみ。選択中の装備は残し、旧形式の内訳は両立する場合に引き継ぐ。
         if (!Number.isSafeInteger(value) || value < 0) return false
         if (SkillTree.attackSpeeds(build).attackSpeed === value) continue
+        const base = this.attackEquipment.weapon
         build.attackSpeed = value
-        if (build.baseAttackSpeed !== undefined) delete build.rightAttackSpeed
+        if (!build.attackGear && base !== null) {
+          build.baseAttackSpeed = base
+          delete build.rightAttackSpeed
+        }
         if (SkillTree.attackSpeedError(build)) {
           delete build.baseAttackSpeed
           delete build.rightAttackSpeed
@@ -2106,6 +2320,7 @@ class SkillTree {
       this.history.pop()
       if (this.castSpeed === (checkpoint.castSpeed ?? 100) && this.cooldownSpeed === (checkpoint.cooldownSpeed ?? 100)
         && SkillTree.attackKeys.every(key => this[key] === (checkpoint[key] ?? null))
+        && SkillTree.equipment.slots.every(slot => this.attackGear?.[slot] === checkpoint.attackGear?.[slot])
         && Object.keys(SkillTree.damageLabels).every(key => this.damageStats[key] === checkpoint.damageStats?.[key])) this.history.pop()
     }
     return true
@@ -2134,6 +2349,7 @@ class SkillTree {
     if (this.inheritance && !this.inheritance.valid(this, build)) return false
     if (build.castSpeed !== undefined && (!Number.isSafeInteger(build.castSpeed) || build.castSpeed <= 50)) return false
     if (build.cooldownSpeed !== undefined && (!Number.isSafeInteger(build.cooldownSpeed) || build.cooldownSpeed <= 0)) return false
+    if (build.attackGear !== undefined && !SkillTree.equipment.valid(build.attackGear, this.job.id)) return false
     if (SkillTree.attackSpeedError(build)) return false
     if (build.damageStats !== undefined) {
       const stats = build.damageStats
@@ -2178,6 +2394,7 @@ class SkillTree {
     this.castSpeed = build.castSpeed ?? 100
     this.cooldownSpeed = build.cooldownSpeed ?? 100
     for (const key of SkillTree.attackKeys) this[key] = build[key] ?? null
+    this.attackGear = build.attackGear ? {...build.attackGear} : null
     this.costumes = [...(build.costumes || [])]
     this.actionTime = build.actionTime ?? SkillTree.gear.defaultTime
     this.swapTime = build.swapTime ?? SkillTree.gear.defaultTime
@@ -2194,7 +2411,7 @@ class SkillTree {
   undo() {
     const previous = this.history.pop()
     if (previous) Object.assign(this, {
-      castSpeed:100, cooldownSpeed:100, attackSpeed:null, baseAttackSpeed:null, rightAttackSpeed:null,
+      castSpeed:100, cooldownSpeed:100, attackSpeed:null, baseAttackSpeed:null, rightAttackSpeed:null, attackGear:null,
       damageStats:{}, costumes:[], stealthSkills:[],
       actionTime:SkillTree.gear.defaultTime, swapTime:SkillTree.gear.defaultTime, costumeInterval:SkillTree.gear.defaultInterval
     }, previous)
@@ -4894,7 +5111,7 @@ function showStatImport() {
     review.innerHTML = `<form>
       <div class="shot-row shot-heading"><span>項目</span><span>元の画像</span><span>反映する値</span></div>
       ${rows}
-      <p>画像の攻撃速度は合計です。反映後に速度欄で基礎か右手を確認してください。</p>
+      <p>画像の攻撃速度は合計です。装備は変わらないので、武器を替えたときは反映後に選び直してください。</p>
       <div class="dialog-actions">
         <button type="button" class="outlined" data-close>キャンセル</button>
         <button class="primary" type="submit">${icon('check')} 反映する</button>
@@ -5482,27 +5699,55 @@ function castSummary({ bestCast, instants, skills, sharedCast, fallback }) {
 }
 
 const attackSource = '<a href="https://note.com/genso_uni/n/n9b7bc70c6233" title="うにうにさん「攻撃間隔の計算方法」" target="_blank" rel="noopener noreferrer">うにうにさんのnote</a>'
-const attackGuide = `<p>攻撃速度 ＝ 基礎攻撃速度 ＋ 右手攻撃速度。ゲームの表示値が合計、武器固有の値が基礎です。装備やスキルによる上昇分は右手に含めます。2項目を入力すると、残りを自動計算して点線の枠に表示します。</p>
+const attackGuide = `<p>ゲームの「攻撃速度」を入力するか、スクショから読み込みます。ベースの右手武器とオシャレ右手を選び、攻速が付いた左手装備があれば追加します。武器がない場合は「なし」を選べます。</p>
+  <p>基礎 ＝ 右手武器 ＋ 左手装備 ＋ オシャレ右手<br>
+  右手攻撃速度 ＝ ステータスの攻撃速度 − 基礎<br>
+  「右手」には追加効果やギルドスキル、バトンなどの上昇分が含まれます。</p>
+  <p>候補は<a href="https://market.genso.game/ja/marketplace/equipments" target="_blank" rel="noopener noreferrer">公式マーケット</a>で固有値を確認した装備です。オシャレは同じレアリティでも数値が異なるため、代表値を使います。例外や店売り品は選択欄の横に固有値を直接入力してください。旧保存の基礎は右手武器の手入力欄に表示します。</p>
   <p>攻撃間隔（秒）＝（5 − 基礎 ÷ 100）÷（1 ＋ 右手 ÷ 100）<br>
-  マーダートラップ（基礎239）で攻撃速度358なら、右手は119で約1.192秒ごとに攻撃します。</p>
+  例えばマーダートラップ239、グリーダーロック9、オシャレSR30なら基礎は278。攻撃速度358から引くと右手は80で、攻撃間隔は約1.233秒です。</p>
   <p>攻撃速度の計算式は${attackSource}より。記事の検証対象は片手職のシーフとファイターです。他の職業では参考値としてお使いください。</p>
   <p>威力100に物理攻撃とクリティカルの補正を掛け、攻撃間隔で割って通常攻撃のDPSを加算します。詠唱中も通常攻撃が続く想定です。「速さ」とは別の値で、ラッシュなどの上昇分は自動加算しません。</p>
   <p>内訳が分からない間は通常攻撃を除いて計算します。合計0は5秒に1発です。「×」で攻撃速度をすべて消せます。</p>`
+
+function gearField(slot, label, name) {
+  const options = slot === 'costume'
+    ? Object.keys(AttackGear.costume).map(r => `<option value="${r}">${r}</option>`).join('')
+    : ['LR','SR','R'].map(rarity => {
+      const items = AttackGear[slot].filter(w => w.rarity === rarity && AttackGear.matches(w, tree.job.id))
+      if (!items.length) return ''
+      return `<optgroup label="${rarity}">${items.map(w => `<option value="${w.id}">${w.name}</option>`).join('')}</optgroup>`
+    }).join('')
+  return `<div class="gear-slot gear-${slot}">
+    <span>${label}${slot === 'costume' ? '<small hidden>目安</small>' : ''}</span>
+    <select data-gear="${slot}" aria-label="${name}">
+      <option value="none">なし</option><option value="manual">手入力</option>${options}
+    </select>
+    <input data-gear-speed="${slot}" type="number" inputmode="numeric" min="0" max="499" step="1"
+      aria-label="${name}の固有値" title="${slot === 'costume' ? 'レアリティごとの目安です。' : ''}装備の固有値を直接入力できます" placeholder="入力">
+  </div>`
+}
 
 // 詳細ステータスに表示される最終値。能力マスの詠唱速度を重ねて足さない。
 function timingFields(inDialog = false) {
   const field = (label, key, min, name = label) => {
     const id = inDialog ? 'dps' + key[0].toUpperCase() + key.slice(1) : key
     const optional = SkillTree.attackKeys.includes(key)
+    const calculated = key === 'baseAttackSpeed' || key === 'rightAttackSpeed'
     return `<label for="${id}">${label}<input type="number" inputmode="numeric" step="1" min="${min}"
       max="9007199254740991" ${optional ? '' : 'required'} id="${id}" data-speed="${key}" aria-label="${name}"
-      value="${tree[key] ?? ''}" placeholder="${optional ? '任意' : '100'}"></label>`
+      ${calculated ? 'readonly' : ''} value="${tree[key] ?? ''}" placeholder="${calculated ? '―' : optional ? '任意' : '100'}"></label>`
   }
   return `<div class="timing-fields" role="group" aria-label="${tree.job.name}の速度設定">
     ${field('詠唱速度','castSpeed',51)}
     ${field('クールダウン速度','cooldownSpeed',1)}
     ${inDialog ? '<button type="button" class="timing-reset" title="詠唱速度とクールダウン速度を100に戻す" aria-label="詠唱速度とクールダウン速度を100に戻す">' + icon('reset') + '等倍</button>' :
       '<button type="button" data-action="dps" aria-label="速度設定とDPSの内訳" title="速度設定とDPSの内訳">' + icon('info') + '</button>'}
+    <div class="attack-gear" role="group" aria-label="基礎攻撃速度の内訳">
+      ${gearField('weapon','右手','ベース右手武器')}
+      ${gearField('left','左手','左手装備')}
+      ${gearField('costume','オシャレ右手','オシャレ右手')}
+    </div>
     <div class="attack-timing">
       ${field('攻撃速度','attackSpeed',0,'攻撃速度（合計）')} ＝
       ${field('基礎','baseAttackSpeed',0,'基礎攻撃速度')} ＋
@@ -5521,18 +5766,33 @@ function updateAttackResult(container, report) {
   const result = container.querySelector('.attack-result')
   if (!result) return
   const {attackInterval, normalDps, attackSpeeds} = report
+  const gear = tree.attackEquipment
+  for (const select of container.querySelectorAll('[data-gear]')) {
+    const slot = select.dataset.gear
+    const choice = gear[slot]
+    select.value = typeof choice === 'string' ? choice : 'manual'
+    if (slot === 'weapon') select.querySelector('[value=manual]').textContent = choice === null ? '選択・手入力' : '手入力'
+    if (slot === 'costume') select.parentElement.querySelector('small').hidden = !Object.hasOwn(AttackGear.costume, choice)
+    select.title = select.selectedOptions[0].textContent
+    const input = select.nextElementSibling
+    if (document.activeElement !== input) input.value = AttackGear.speed(slot, choice) ?? ''
+  }
   for (const input of container.querySelectorAll('.attack-timing input')) {
     const key = input.dataset.speed
-    const auto = tree[key] === null && attackSpeeds[key] !== null
-    if (document.activeElement !== input) input.value = attackSpeeds[key] ?? ''
-    input.classList.toggle('calculated', auto)
-    input.title = input.getAttribute('aria-label') + (auto ? '（自動計算）' : '')
+    if (input.readOnly || document.activeElement !== input) input.value = attackSpeeds[key] ?? ''
+    input.title = input.getAttribute('aria-label') + (input.readOnly ? '（自動計算）' : '')
   }
-  const empty = SkillTree.attackKeys.every(key => tree[key] === null)
+  const empty = !tree.attackGear && SkillTree.attackKeys.every(key => tree[key] === null)
   container.querySelector('.attack-clear').hidden = empty
+  const {attackSpeed:total, baseAttackSpeed:base} = attackSpeeds
+  const conflict = base >= 500 || (total !== null && base > total)
+  result.classList.toggle('conflict', conflict)
   if (attackInterval === null) {
-    result.textContent = empty ? '2項目で通常攻撃を加算' :
-      tree.attackSpeed !== null ? '基礎か右手を入力' : tree.baseAttackSpeed !== null ? '合計か右手を入力' : '合計か基礎を入力'
+    if (conflict) result.textContent = base >= 500 ? '基礎は500未満にしてください' : '基礎が攻撃速度を超えています'
+    else if (empty) result.textContent = '装備と攻撃速度を入力'
+    else if (base === null && gear.weapon === null) result.textContent = '右手武器を選択・入力'
+    else if (base === null) result.textContent = '装備の固有値を入力'
+    else result.textContent = '攻撃速度を入力'
     return
   }
   result.innerHTML = `<span>約${seconds(attackInterval)}秒</span><b>+${normalDps.toFixed(1)} DPS</b>`
@@ -5597,7 +5857,8 @@ function bindNumericInput(input, warning, read, write, refresh, validate) {
     input.setAttribute('aria-invalid', String(invalid))
     if (invalid) {
       const label = input.getAttribute('aria-label') || input.labels[0].textContent
-      warning.textContent = error || label + 'は' + input.min + '以上の' + (input.step === 'any' ? '数値' : '整数') + 'で入力してください。'
+      const range = input.hasAttribute('data-gear-speed') ? input.min + '〜' + input.max : input.min + '以上'
+      warning.textContent = error || label + 'は' + range + 'の' + (input.step === 'any' ? '数値' : '整数') + 'で入力してください。'
       return
     }
     if (!write(value, checkpoint)) return
@@ -5619,7 +5880,18 @@ function bindTimings(container, inDialog = false) {
   const fields = container.querySelector('.timing-fields')
   if (!fields) return
   const warning = fields.querySelector('.timing-error')
-  for (const input of fields.querySelectorAll('[data-speed]')) {
+  for (const select of fields.querySelectorAll('[data-gear]')) {
+    const slot = select.dataset.gear
+    const input = select.nextElementSibling
+    select.onchange = () => {
+      const manual = select.value === 'manual'
+      if (tree.setAttackGear(slot, manual ? null : select.value)) refreshTimings(inDialog)
+      if (manual) input.focus({preventScroll:true})
+    }
+    bindNumericInput(input, warning, () => AttackGear.speed(slot, tree.attackEquipment[slot]),
+      (value, checkpoint) => tree.setAttackGear(slot, value, checkpoint), () => refreshTimings(inDialog))
+  }
+  for (const input of fields.querySelectorAll('[data-speed]:not([readonly])')) {
     const key = input.dataset.speed
     const attack = SkillTree.attackKeys.includes(key)
     const read = () => attack ? SkillTree.attackSpeeds(tree)[key] : tree[key]
@@ -5645,7 +5917,8 @@ function updateTimingPanel(report) {
   const panel = $('#timingPanel')
   panel.hidden = !report
   if (!report) return
-  if (!panel.hasChildNodes()) {
+  if (panel.dataset.job !== tree.job.id) {
+    panel.dataset.job = tree.job.id
     panel.innerHTML = timingFields(true) + `<details class="timing-guide">
       <summary><span></span>${icon('down')}</summary>
       <p>ゲームの詳細ステータスの値を入力します。能力上昇の詠唱速度は別に加算しません。</p>
@@ -6380,7 +6653,7 @@ $('#points').onclick = showDps
 function showSaves() {
   const canSave = tree.hasBuild || tree.costumeInterval !== CostumeSkills.defaultInterval ||
     tree.actionTime !== CostumeSkills.defaultTime || tree.swapTime !== CostumeSkills.defaultTime || tree.customSpeeds ||
-    SkillTree.attackKeys.some(key => tree[key] !== null) || Object.keys(tree.damageStats).length > 0
+    tree.attackGear || SkillTree.attackKeys.some(key => tree[key] !== null) || Object.keys(tree.damageStats).length > 0
   const key = 'genso.skills.v1.' + tree.job.id
   let slots
   try {
@@ -6410,7 +6683,8 @@ function showSaves() {
         (value.costumes?.length || value.costumeInterval != null) &&
           'オシャレ間隔' + (value.costumeInterval === 0 ? '制限なし' : (value.costumeInterval ?? CostumeSkills.defaultInterval) + '秒'),
         value.actionTime && '最短操作' + value.actionTime + '秒', value.swapTime != null && '持ち替え' + value.swapTime + '秒',
-        report.attackSpeeds.attackSpeed != null && '攻撃速度' + report.attackSpeeds.attackSpeed + (report.attackInterval === null ? '（内訳未入力）' : ''),
+        value.attackGear && AttackGear.summary(value.attackGear),
+        report.attackSpeeds.attackSpeed != null && '攻撃速度' + report.attackSpeeds.attackSpeed + (report.attackInterval === null ? '（内訳を確認）' : ''),
         report.attackSpeeds.baseAttackSpeed != null && '基礎' + report.attackSpeeds.baseAttackSpeed,
         report.attackSpeeds.rightAttackSpeed != null && '右手' + report.attackSpeeds.rightAttackSpeed,
         value.castSpeed && '詠唱速度' + value.castSpeed, value.cooldownSpeed && 'クールダウン速度' + value.cooldownSpeed,
