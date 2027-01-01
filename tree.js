@@ -1,6 +1,7 @@
 // UIから独立した、職業ごとの振り分けルール。起点は0 SPで常に有効。
 class SkillTree {
   static gear = typeof module !== 'undefined' ? require('./costume.js') : CostumeSkills
+  static attackKeys = ['attackSpeed', 'baseAttackSpeed', 'rightAttackSpeed']
 
   constructor(job, inheritance = null) {
     this.inheritance = inheritance
@@ -23,7 +24,7 @@ class SkillTree {
     this.critSpeed = 0
     this.castSpeed = 100
     this.cooldownSpeed = 100
-    this.attackSpeed = null // 未入力はスキルのみ。攻撃速度0は5秒に1回。
+    for (const key of SkillTree.attackKeys) this[key] = null
     this.damageStats = {}
     this.stances = this.nodes.filter(n => n.stance)
     this.stance = null
@@ -188,7 +189,7 @@ class SkillTree {
     // 等倍のときは旧形式のまま。保存スロットごとに個別の速度を保持する。
     if (this.castSpeed !== 100) build.castSpeed = this.castSpeed
     if (this.cooldownSpeed !== 100) build.cooldownSpeed = this.cooldownSpeed
-    if (this.attackSpeed !== null) build.attackSpeed = this.attackSpeed
+    for (const key of SkillTree.attackKeys) if (this[key] !== null) build[key] = this[key]
     if (Object.keys(this.damageStats).length) build.damageStats = { ...this.damageStats }
     if (this.inheritance) {
       build.base = this.base
@@ -229,12 +230,50 @@ class SkillTree {
     return this.applyInput({ ...this.snapshot(), castSpeed, cooldownSpeed }, checkpoint)
   }
 
-  setAttackSpeed(attackSpeed, checkpoint = null) {
-    if (attackSpeed === undefined || attackSpeed === this.attackSpeed) return false
+  // ゲームの表示値は基礎＋右手。入力した項目だけを保存し、残りは都度算出する。
+  static attackSpeeds({attackSpeed:total = null, baseAttackSpeed:base = null, rightAttackSpeed:right = null}) {
+    if (total === 0 && base === null && right === null) base = right = 0
+    if (base !== null && right !== null) total = base + right
+    else if (total !== null && base !== null) right = total - base
+    else if (total !== null && right !== null) base = total - right
+    return {attackSpeed:total, baseAttackSpeed:base, rightAttackSpeed:right}
+  }
+
+  static attackSpeedError(build) {
+    const keys = SkillTree.attackKeys.filter(key => build[key] !== undefined)
+    if (keys.length > 2) return '攻撃速度は3項目のうち2つを指定してください。'
+    if (keys.some(key => !Number.isSafeInteger(build[key]) || build[key] < 0)) return '攻撃速度は0以上の整数で入力してください。'
+    const {attackSpeed, baseAttackSpeed, rightAttackSpeed} = SkillTree.attackSpeeds(build)
+    if (baseAttackSpeed < 0 || rightAttackSpeed < 0) return '基礎と右手はそれぞれ攻撃速度の合計以下にしてください。'
+    if (baseAttackSpeed >= 500) return '基礎攻撃速度は500未満で入力してください。'
+    if (attackSpeed > Number.MAX_SAFE_INTEGER) return '攻撃速度の合計が大きすぎます。'
+    return ''
+  }
+
+  attackPlan(key, value) {
     const build = this.snapshot()
-    if (attackSpeed === null) delete build.attackSpeed
-    else build.attackSpeed = attackSpeed
-    return this.applyInput(build, checkpoint)
+    if (value === null) delete build[key]
+    else {
+      build[key] = value
+      // 自動計算欄も編集可能。合計や右手を変えるときは武器の基礎値を優先する。
+      if (SkillTree.attackKeys.every(k => build[k] !== undefined)) {
+        if (key === 'rightAttackSpeed') delete build.attackSpeed
+        else delete build.rightAttackSpeed
+      }
+    }
+    return build
+  }
+
+  setAttackSpeed(value, checkpoint = null, key = 'attackSpeed') {
+    if (!SkillTree.attackKeys.includes(key) || value === undefined || value === this[key]) return false
+    return this.applyInput(this.attackPlan(key, value), checkpoint)
+  }
+
+  clearAttackSpeeds() {
+    if (SkillTree.attackKeys.every(key => this[key] === null)) return false
+    const build = this.snapshot()
+    for (const key of SkillTree.attackKeys) delete build[key]
+    return this.apply(build)
   }
 
   static magicDivisor = 25.5
@@ -256,7 +295,17 @@ class SkillTree {
         if (this.damageStats[key] === value) continue
         build.damageStats ??= {}
         build.damageStats[key] = value
-      } else if (['castSpeed','cooldownSpeed','attackSpeed'].includes(key)) {
+      } else if (key === 'attackSpeed') {
+        // 画像から読めるのは合計のみ。新しい合計と両立しない内訳は引き継がない。
+        if (!Number.isSafeInteger(value) || value < 0) return false
+        if (SkillTree.attackSpeeds(build).attackSpeed === value) continue
+        build.attackSpeed = value
+        if (build.baseAttackSpeed !== undefined) delete build.rightAttackSpeed
+        if (SkillTree.attackSpeedError(build)) {
+          delete build.baseAttackSpeed
+          delete build.rightAttackSpeed
+        }
+      } else if (['castSpeed','cooldownSpeed'].includes(key)) {
         if (this[key] === value) continue
         build[key] = value
       } else return false
@@ -280,7 +329,7 @@ class SkillTree {
     if (merge) {
       this.history.pop()
       if (this.castSpeed === (checkpoint.castSpeed ?? 100) && this.cooldownSpeed === (checkpoint.cooldownSpeed ?? 100)
-        && this.attackSpeed === (checkpoint.attackSpeed ?? null)
+        && SkillTree.attackKeys.every(key => this[key] === (checkpoint[key] ?? null))
         && Object.keys(SkillTree.damageLabels).every(key => this.damageStats[key] === checkpoint.damageStats?.[key])) this.history.pop()
     }
     return true
@@ -309,7 +358,7 @@ class SkillTree {
     if (this.inheritance && !this.inheritance.valid(this, build)) return false
     if (build.castSpeed !== undefined && (!Number.isSafeInteger(build.castSpeed) || build.castSpeed <= 50)) return false
     if (build.cooldownSpeed !== undefined && (!Number.isSafeInteger(build.cooldownSpeed) || build.cooldownSpeed <= 0)) return false
-    if (build.attackSpeed !== undefined && (!Number.isSafeInteger(build.attackSpeed) || build.attackSpeed < 0)) return false
+    if (SkillTree.attackSpeedError(build)) return false
     if (build.damageStats !== undefined) {
       const stats = build.damageStats
       if (!stats || typeof stats !== 'object' || Array.isArray(stats)) return false
@@ -352,7 +401,7 @@ class SkillTree {
     this.stealthSkills = [...this.stealthIds(build)]
     this.castSpeed = build.castSpeed ?? 100
     this.cooldownSpeed = build.cooldownSpeed ?? 100
-    this.attackSpeed = build.attackSpeed ?? null
+    for (const key of SkillTree.attackKeys) this[key] = build[key] ?? null
     this.costumes = [...(build.costumes || [])]
     this.actionTime = build.actionTime ?? SkillTree.gear.defaultTime
     this.swapTime = build.swapTime ?? SkillTree.gear.defaultTime
@@ -369,7 +418,8 @@ class SkillTree {
   undo() {
     const previous = this.history.pop()
     if (previous) Object.assign(this, {
-      castSpeed:100, cooldownSpeed:100, attackSpeed:null, damageStats:{}, costumes:[], stealthSkills:[],
+      castSpeed:100, cooldownSpeed:100, attackSpeed:null, baseAttackSpeed:null, rightAttackSpeed:null,
+      damageStats:{}, costumes:[], stealthSkills:[],
       actionTime:SkillTree.gear.defaultTime, swapTime:SkillTree.gear.defaultTime, costumeInterval:SkillTree.gear.defaultInterval
     }, previous)
   }
@@ -443,29 +493,24 @@ class SkillTree {
 
   normalAttack() { return this.damage({ power:100, hits:1 }) }
 
-  // 花火亭の比較動画とDPS2!B60:C63。区間内は秒数を直線で補間する。
-  static attackInterval(speed) {
-    if (!Number.isSafeInteger(speed) || speed < 0) throw new RangeError('攻撃速度は0以上の整数です')
-    const seconds = [5, 4, 2.25, 1.35]
-    if (speed <= 300) {
-      const i = Math.floor(speed / 100)
-      const offset = speed % 100
-      if (!offset) return seconds[i]
-      return (seconds[i] * (100 - offset) + seconds[i+1] * offset) / 100
-    }
-    // 300超はROND教団の近似式の比率を使用。300で1.35秒になるようにつなぐ。
-    return seconds[3] * (300 ** 2 + 33333) / (speed ** 2 + 33333)
+  // うにうにさん「攻撃間隔の計算方法」 https://note.com/genso_uni/n/n9b7bc70c6233
+  static attackInterval(base, right) {
+    const error = SkillTree.attackSpeedError({baseAttackSpeed:base, rightAttackSpeed:right})
+    if (error || base == null || right == null) throw new RangeError(error || '基礎と右手の攻撃速度が必要です')
+    return (5 - base / 100) / (1 + right / 100)
   }
 
   // 通常攻撃はスキルの採否・詠唱・再使用に干渉しないものとして、集計後に1回だけ加える。
   dpsForBuild(build, previewSaved = false) {
     const report = this.skillDpsForBuild(build, previewSaved)
-    const attackInterval = build.attackSpeed == null ? null : SkillTree.attackInterval(build.attackSpeed)
+    const attackSpeeds = SkillTree.attackSpeeds(build)
+    const {baseAttackSpeed:base, rightAttackSpeed:right} = attackSpeeds
+    const attackInterval = base === null || right === null ? null : SkillTree.attackInterval(base, right)
     const normalFactor = report.factor * (1 + (this.job.normalAttackBonus?.(build.levels) ?? 0) / 100)
     const normalDps = attackInterval === null ? 0 : 100 * normalFactor / attackInterval
     const costume = SkillTree.gear.rotation(SkillTree, report, build)
     const baseDps = report.skillTotal + normalDps
-    return { ...report, attackInterval, normalFactor, normalDps, costume, baseDps, combinedDps:baseDps + costume.gain }
+    return { ...report, attackSpeeds, attackInterval, normalFactor, normalDps, costume, baseDps, combinedDps:baseDps + costume.gain }
   }
 
   // 保存スロットの試算にも、その構成で選んだ条件だけを使う。

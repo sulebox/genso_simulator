@@ -196,13 +196,21 @@ function castSummary({ bestCast, instants, skills, sharedCast, fallback }) {
   return `${spell}＋<span class="timing">${timing}</span>${instants.length}種`
 }
 
+const attackSource = '<a href="https://note.com/genso_uni/n/n9b7bc70c6233" title="うにうにさん「攻撃間隔の計算方法」" target="_blank" rel="noopener noreferrer">うにうにさんのnote</a>'
+const attackGuide = `<p>攻撃速度 ＝ 基礎攻撃速度 ＋ 右手攻撃速度。ゲームの表示値が合計、武器固有の値が基礎です。装備やスキルによる上昇分は右手に含めます。2項目を入力すると、残りを自動計算して点線の枠に表示します。</p>
+  <p>攻撃間隔（秒）＝（5 − 基礎 ÷ 100）÷（1 ＋ 右手 ÷ 100）<br>
+  マーダートラップ（基礎239）で攻撃速度358なら、右手は119で約1.192秒ごとに攻撃します。</p>
+  <p>攻撃速度の計算式は${attackSource}より。記事の検証対象は片手職のシーフとファイターです。他の職業では参考値としてお使いください。</p>
+  <p>威力100に物理攻撃とクリティカルの補正を掛け、攻撃間隔で割って通常攻撃のDPSを加算します。詠唱中も通常攻撃が続く想定です。「速さ」とは別の値で、ラッシュなどの上昇分は自動加算しません。</p>
+  <p>内訳が分からない間は通常攻撃を除いて計算します。合計0は5秒に1発です。「×」で攻撃速度をすべて消せます。</p>`
+
 // 詳細ステータスに表示される最終値。能力マスの詠唱速度を重ねて足さない。
 function timingFields(inDialog = false) {
-  const field = (label, key, min) => {
+  const field = (label, key, min, name = label) => {
     const id = inDialog ? 'dps' + key[0].toUpperCase() + key.slice(1) : key
-    const optional = key === 'attackSpeed'
+    const optional = SkillTree.attackKeys.includes(key)
     return `<label for="${id}">${label}<input type="number" inputmode="numeric" step="1" min="${min}"
-      max="9007199254740991" ${optional ? '' : 'required'} id="${id}" data-speed="${key}"
+      max="9007199254740991" ${optional ? '' : 'required'} id="${id}" data-speed="${key}" aria-label="${name}"
       value="${tree[key] ?? ''}" placeholder="${optional ? '任意' : '100'}"></label>`
   }
   return `<div class="timing-fields" role="group" aria-label="${tree.job.name}の速度設定">
@@ -211,7 +219,12 @@ function timingFields(inDialog = false) {
     ${inDialog ? '<button type="button" class="timing-reset" title="詠唱速度とクールダウン速度を100に戻す" aria-label="詠唱速度とクールダウン速度を100に戻す">' + icon('reset') + '等倍</button>' :
       '<button type="button" data-action="dps" aria-label="速度設定とDPSの内訳" title="速度設定とDPSの内訳">' + icon('info') + '</button>'}
     <div class="attack-timing">
-      ${field('攻撃速度','attackSpeed',0)}
+      ${field('攻撃速度','attackSpeed',0,'攻撃速度（合計）')} ＝
+      ${field('基礎','baseAttackSpeed',0,'基礎攻撃速度')} ＋
+      ${field('右手','rightAttackSpeed',0,'右手攻撃速度')}
+    </div>
+    <div class="attack-feedback">
+      <small><span class="credit-subject">攻速の</span><span>計算式</span> ${attackSource}</small>
       <output class="attack-result" aria-live="polite"></output>
       <button type="button" class="attack-clear" aria-label="攻撃速度を空欄にして通常攻撃を外す" title="通常攻撃を外す" hidden>${icon('close')}</button>
     </div>
@@ -222,21 +235,33 @@ function timingFields(inDialog = false) {
 function updateAttackResult(container, report) {
   const result = container.querySelector('.attack-result')
   if (!result) return
-  const {attackInterval, normalDps} = report
-  container.querySelector('.attack-clear').hidden = attackInterval === null
-  result.innerHTML = attackInterval === null ? '入力で通常攻撃を加算' :
-    `<span>${tree.attackSpeed > 300 ? '推定' : '約'}${seconds(attackInterval)}秒ごと</span><b>+${normalDps.toFixed(1)} DPS</b>`
+  const {attackInterval, normalDps, attackSpeeds} = report
+  for (const input of container.querySelectorAll('.attack-timing input')) {
+    const key = input.dataset.speed
+    const auto = tree[key] === null && attackSpeeds[key] !== null
+    if (document.activeElement !== input) input.value = attackSpeeds[key] ?? ''
+    input.classList.toggle('calculated', auto)
+    input.title = input.getAttribute('aria-label') + (auto ? '（自動計算）' : '')
+  }
+  const empty = SkillTree.attackKeys.every(key => tree[key] === null)
+  container.querySelector('.attack-clear').hidden = empty
+  if (attackInterval === null) {
+    result.textContent = empty ? '2項目で通常攻撃を加算' :
+      tree.attackSpeed !== null ? '基礎か右手を入力' : tree.baseAttackSpeed !== null ? '合計か右手を入力' : '合計か基礎を入力'
+    return
+  }
+  result.innerHTML = `<span>約${seconds(attackInterval)}秒</span><b>+${normalDps.toFixed(1)} DPS</b>`
 }
 
-function attackSummary({attackInterval, skillTotal, normalDps, baseDps, normalFactor, costume}) {
+function attackSummary({attackSpeeds, attackInterval, skillTotal, normalDps, baseDps, normalFactor, costume}) {
   if (attackInterval === null) return ''
   const value = n => n.toFixed(1)
   const sign = value(Number(value(skillTotal)) + Number(value(normalDps))) === value(baseDps) ? '＝' : '≒'
   return `<section class="attack-summary" aria-label="通常攻撃を含むDPSの内訳">
     <div><span>スキル<b>${value(skillTotal)}</b></span>＋<span>通常攻撃<b>${value(normalDps)}</b></span>${sign}
       <span>${costume.rows.length ? 'オシャレ前' : tree.job.name + 'DPS'}<b>${value(baseDps)}</b></span></div>
-    <small>威力100${normalFactor === 1 ? '' : ' × 物理補正' + Number(normalFactor.toFixed(4))} ÷ 約${seconds(attackInterval)}秒
-      ${tree.attackSpeed > 300 ? '（攻速300超は推定）' : ''}</small>
+    <small>攻撃間隔　(5 − ${attackSpeeds.baseAttackSpeed}/100) ÷ (1 ＋ ${attackSpeeds.rightAttackSpeed}/100) ≈ ${seconds(attackInterval)}秒<br>
+      威力100${normalFactor === 1 ? '' : ' × 物理補正' + Number(normalFactor.toFixed(4))} ÷ 約${seconds(attackInterval)}秒</small>
   </section>`
 }
 
@@ -273,22 +298,24 @@ function refreshPanels(redraw) {
 }
 
 // 速度・ダメージとも、フォーカス中の変更を「元に戻す」1回にまとめる。
-function bindNumericInput(input, warning, read, write, refresh) {
+function bindNumericInput(input, warning, read, write, refresh, validate) {
   let checkpoint = null
   input.onfocus = () => {
     checkpoint = null
     input.select()
   }
   input.oninput = () => {
-    const invalid = !input.validity.valid
+    const value = input.value === '' ? null : input.valueAsNumber
+    const error = input.validity.valid && validate?.(value)
+    const invalid = !input.validity.valid || !!error
     warning.hidden = !invalid
     input.setAttribute('aria-invalid', String(invalid))
     if (invalid) {
       const label = input.getAttribute('aria-label') || input.labels[0].textContent
-      warning.textContent = label + 'は' + input.min + '以上の' + (input.step === 'any' ? '数値' : '整数') + 'で入力してください。'
+      warning.textContent = error || label + 'は' + input.min + '以上の' + (input.step === 'any' ? '数値' : '整数') + 'で入力してください。'
       return
     }
-    if (!write(input.value === '' ? null : input.valueAsNumber, checkpoint)) return
+    if (!write(value, checkpoint)) return
     checkpoint = checkpoint && tree.history.at(-1) !== checkpoint ? null : tree.history.at(-1)
     refresh()
   }
@@ -309,16 +336,18 @@ function bindTimings(container, inDialog = false) {
   const warning = fields.querySelector('.timing-error')
   for (const input of fields.querySelectorAll('[data-speed]')) {
     const key = input.dataset.speed
-    const write = (value, checkpoint) => key === 'attackSpeed'
-      ? tree.setAttackSpeed(value, checkpoint)
+    const attack = SkillTree.attackKeys.includes(key)
+    const read = () => attack ? SkillTree.attackSpeeds(tree)[key] : tree[key]
+    const write = (value, checkpoint) => attack
+      ? tree.setAttackSpeed(value, checkpoint, key)
       : tree.setSpeeds(key === 'castSpeed' ? value : tree.castSpeed,
           key === 'cooldownSpeed' ? value : tree.cooldownSpeed, checkpoint)
-    bindNumericInput(input, warning, () => tree[key], write, () => refreshTimings(inDialog))
+    bindNumericInput(input, warning, read, write, () => refreshTimings(inDialog),
+      attack ? value => SkillTree.attackSpeedError(tree.attackPlan(key, value)) : null)
   }
   fields.querySelector('.attack-clear').onclick = () => {
     const input = fields.querySelector('[data-speed="attackSpeed"]')
-    input.value = ''
-    if (tree.setAttackSpeed(null)) refreshTimings(inDialog)
+    if (tree.clearAttackSpeeds()) refreshTimings(inDialog)
     input.focus({preventScroll:true})
   }
   if (inDialog) fields.querySelector('.timing-reset').onclick = () => {
@@ -337,8 +366,7 @@ function updateTimingPanel(report) {
       <p>ゲームの詳細ステータスの値を入力します。能力上昇の詠唱速度は別に加算しません。</p>
       <p>詠唱時間 ＝ 基本詠唱時間 × 50 ÷（詠唱速度 − 50）<br>
       再使用時間 ＝ 基本再使用時間 × 100 ÷ クールダウン速度（仮の計算式）</p>
-      <p>攻撃速度が空欄ならスキルだけを計算します。入力すると詠唱中も通常攻撃が続くと仮定し、威力100に物理補正を掛けて攻撃間隔で割ります。「速さ」とは別の値です。</p>
-      <p>攻速0・100・200・300で約5・4・2.25・1.35秒です。間の秒数は直線で補い、300超は近似式で推定します。</p>
+      ${attackGuide}
     </details>`
     bindTimings(panel, true)
   }
@@ -349,7 +377,7 @@ function updateTimingPanel(report) {
   panel.querySelector('summary span').innerHTML = timingSummary()
   panel.querySelector('.timing-fields').setAttribute('aria-label',tree.job.name + 'の速度設定')
   updateAttackResult(panel, report)
-  for (const input of panel.querySelectorAll('[data-speed]')) {
+  for (const input of panel.querySelectorAll('.timing-fields > label input')) {
     if (document.activeElement !== input) input.value = tree[input.dataset.speed] ?? ''
   }
 }
@@ -1066,7 +1094,8 @@ $('#points').onclick = showDps
 // 読み込み操作を行うまでは必ず0 SPから開始する。職業別に3件までローカル保存。
 function showSaves() {
   const canSave = tree.hasBuild || tree.costumeInterval !== CostumeSkills.defaultInterval ||
-    tree.actionTime !== CostumeSkills.defaultTime || tree.swapTime !== CostumeSkills.defaultTime || tree.customSpeeds || tree.attackSpeed !== null || Object.keys(tree.damageStats).length > 0
+    tree.actionTime !== CostumeSkills.defaultTime || tree.swapTime !== CostumeSkills.defaultTime || tree.customSpeeds ||
+    SkillTree.attackKeys.some(key => tree[key] !== null) || Object.keys(tree.damageStats).length > 0
   const key = 'genso.skills.v1.' + tree.job.id
   let slots
   try {
@@ -1096,7 +1125,9 @@ function showSaves() {
         (value.costumes?.length || value.costumeInterval != null) &&
           'オシャレ間隔' + (value.costumeInterval === 0 ? '制限なし' : (value.costumeInterval ?? CostumeSkills.defaultInterval) + '秒'),
         value.actionTime && '最短操作' + value.actionTime + '秒', value.swapTime != null && '持ち替え' + value.swapTime + '秒',
-        value.attackSpeed != null && '攻撃速度' + value.attackSpeed,
+        report.attackSpeeds.attackSpeed != null && '攻撃速度' + report.attackSpeeds.attackSpeed + (report.attackInterval === null ? '（内訳未入力）' : ''),
+        report.attackSpeeds.baseAttackSpeed != null && '基礎' + report.attackSpeeds.baseAttackSpeed,
+        report.attackSpeeds.rightAttackSpeed != null && '右手' + report.attackSpeeds.rightAttackSpeed,
         value.castSpeed && '詠唱速度' + value.castSpeed, value.cooldownSpeed && 'クールダウン速度' + value.cooldownSpeed,
         value.lowHp && lowHpLabel, value.maxHits && '最大ヒット', value.waitForCast && '詠唱の合間', value.includeCasts && '詠唱ありも使用',
         value.critSpeed && '速さ' + value.critSpeed, value.stance && tree.byId.get(value.stance).name].filter(Boolean)
@@ -1164,9 +1195,7 @@ $('#help').onclick = () => showDialog('使い方', `
   <p>職業情報か左上のDPS内訳で、詳細ステータスの最終値を入力します。入力中に再計算され、職業ごとに保存できます。継承技にも使用中の職業の速度を適用します。「等倍」で両方100に戻せます。</p>
   <p>詠唱時間は基本の 50 ÷（詠唱速度 − 50）倍です。再使用時間は基本の 100 ÷ クールダウン速度 倍と仮定しています。ツリーの詠唱速度上昇は入力値に含めてください。</p>
   ${heading('攻撃速度と通常攻撃')}
-  <p>「攻撃速度」にゲーム内の最終値を入力すると、左上のDPSに通常攻撃を加算します。空欄や「×」でスキルだけの表示に戻せます。0は5秒に1発です。「速さ」やラッシュなどの速度上昇は自動で加算しません。</p>
-  <p>通常攻撃は威力100に物理攻撃とクリティカルの補正を掛け、攻撃間隔で割って計算します。詠唱中も通常攻撃が続く想定です。攻撃速度を変えても詠唱や再使用の秒数は変わりません。</p>
-  <p>花火亭さんの検証を基に、攻速0・100・200・300の間隔をそれぞれ5秒・4秒・2.25秒・1.35秒とし、間の秒数は直線で補います。300を超える部分は<a href="https://genso-kishi.hatenablog.com/entry/%3Fp=2860" target="_blank" rel="noopener noreferrer">まそーさんの近似式</a>を300で1.35秒になるよう調整した推定値です。</p>
+  ${attackGuide}
   ${heading('参考DPS')}
   <p>スキル詳細で「隠密で使用」をオンにした技は、毎回隠密状態から使う想定です。DPS内訳の「隠密」でも追撃を個別に切り替えられます。継承技はセットした職業ごとに設定できます。以前の構成で「隠密時」がオンの場合、対象の技すべてがオンで読み込まれます。</p>
   <p>アサシンは黒龍閃、黒龍滅波、影斬りの追撃を別々に試せます。精神集中は物理分を強化し、Lv.5の魔導眼は魔法分を強化します。「皆殺しの誓い」は左上のDPS内訳で発動時の速さを入力すると補正を反映します。</p>

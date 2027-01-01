@@ -77,6 +77,7 @@ function showStatImport() {
     review.innerHTML = `<form>
       <div class="shot-row shot-heading"><span>項目</span><span>元の画像</span><span>反映する値</span></div>
       ${rows}
+      <p>画像の攻撃速度は合計です。反映後に速度欄で基礎か右手を確認してください。</p>
       <div class="dialog-actions">
         <button type="button" class="outlined" data-close>キャンセル</button>
         <button class="primary" type="submit">${icon('check')} 反映する</button>

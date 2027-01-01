@@ -33,7 +33,7 @@ test('職業と継承の攻撃に時間を確保。通常攻撃は1回だけ加�
   const t = new SkillTree(thief,net)
   const m = new SkillTree(monk,net)
   assert(m.apply({levels:{fist:1}}))
-  assert(t.apply({levels:{feint:1,insight:5},links:['monk:fist'],costumes:['shining','cursed'],attackSpeed:100}))
+  assert(t.apply({levels:{feint:1,insight:5},links:['monk:fist'],costumes:['shining','cursed'],attackSpeed:100,rightAttackSpeed:0}))
   const report = t.dps()
   near(report.baseDps, (200/10+190/10+100/4)*1.08)
   near(report.costume.available, 1-1/10-1/10)
@@ -133,11 +133,11 @@ test('シーフ31 SPで5本が収まり、11本では使い切れない。持ち
   const t = new SkillTree(thief)
   const levels = {feint:5,shadow:1,seal:4,attackUpper:1,attackLeft:1,vital:4,sleep:4,snare:1,insight:5,gale:5}
   const five = ['shining','thrust','purge','cursed','rebellion']
-  assert(t.apply({levels,attackSpeed:358,castSpeed:114,cooldownSpeed:108,costumes:five}))
+  assert(t.apply({levels,attackSpeed:358,baseAttackSpeed:239,castSpeed:114,cooldownSpeed:108,costumes:five}))
   const r = t.dps()
   assert.equal(t.spent,31)
-  assert.equal(r.baseDps.toFixed(1),'343.5')
-  assert.equal(r.combinedDps.toFixed(1),'445.8')
+  assert.equal(r.baseDps.toFixed(1),'327.6')
+  assert.equal(r.combinedDps.toFixed(1),'429.9')
   assert(r.costume.used < r.costume.available)
   const all = {...t.snapshot(),costumes:ids}
   const capped = t.dpsForBuild(all).costume
