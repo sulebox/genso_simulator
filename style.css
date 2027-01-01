@@ -1011,7 +1011,7 @@ main[data-current-job^=drag] #repeatSkill {font-size:clamp(10px,.8vw,13px)}
 .attack-timing input[readonly] {background:transparent;border-style:dashed;color:var(--muted);cursor:default}
 .attack-feedback {gap:6px;min-height:24px;container-type:inline-size}
 .attack-feedback small {font-size:11px;color:var(--muted);line-height:1.5;white-space:nowrap}
-.attack-feedback a {margin-left:2px;color:inherit;text-decoration:underline;text-underline-offset:2px}
+.attack-feedback a {color:inherit;text-decoration:underline;text-underline-offset:2px}
 .attack-feedback a:hover {color:var(--red)}
 .attack-result {
   flex:1;display:flex;justify-content:flex-end;align-items:baseline;gap:2px clamp(5px,2cqw,12px);flex-wrap:wrap;
@@ -1029,9 +1029,6 @@ main[data-current-job^=drag] #repeatSkill {font-size:clamp(10px,.8vw,13px)}
 .attack-summary span:last-child,.attack-summary span:last-child b {color:var(--red)}
 .attack-summary small {display:block;margin-top:6px;font-size:12px;line-height:1.5}
 .attack-summary+section>h3:first-child {margin-top:0}
-@container (max-width:390px) {
-  .attack-feedback a {display:block;width:fit-content;margin-left:0}
-}
 @container (max-width:375px) {
   .attack-result {font-size:11px;gap:4px}
   .attack-result b {font-size:12px}
