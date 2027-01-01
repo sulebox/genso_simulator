@@ -98,6 +98,7 @@ test('クリ値自体はDPSに掛けず、死神の殺意と皆殺しの誓い�
   up(t,'mastery',5)
   up(t,'cloak')
   t.setAttackSpeed(100)
+  t.setAttackSpeed(0,null,'rightAttackSpeed')
   const stats = {magicAttack:900,intellect:500,attack:1500,physicalCrit:180,magicCrit:160}
   for (const [key,value] of Object.entries(stats)) assert(t.setDamageStat(key,value))
   const expected = (400 + 200*1.05)/15
