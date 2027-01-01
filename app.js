@@ -483,6 +483,10 @@ function render(focusAction) {
     updateLevelButtons(content.querySelector('.level-controls'), selected, tree.raisePlan(selected))
     bindStealthSwitches(content)
   } else {
+    // スクロール量で外枠の高さを変えず、見えている範囲に絵全体を収める。
+    const body = content.querySelector('.overview-body')
+    const portrait = body.querySelector('.illustration')
+    body.onscroll = () => portrait.style.setProperty('--scrolled', Math.max(0, body.scrollTop) + 'px')
     bindTimings(content)
     bindDamageFields(content)
     updateAttackResult(content, report)
@@ -569,18 +573,18 @@ function hpNote() {
 
 function overview() {
   const { job } = tree
-  return `<div class="hero">
-    <button data-action="close" class="sheet-x" aria-label="閉じる">${icon('close')}</button>
-    <div class="illustration" aria-hidden="true">
-      <img src="${job.portrait}" alt="" draggable="false">
-      ${icon('star')}${icon('star')}${icon('star')}
-    </div>
-    <div class="hero-titles">
-      <h2>${job.name}</h2><span>${job.english}</span>
-      <button class="job-select" data-action="jobs">職業変更 ${icon('down')}</button>
-    </div>
-  </div>
-    <div class="overview-body">
+  return `<div class="overview-body">
+      <div class="portrait-space" aria-hidden="true">
+        <div class="illustration">
+          <img src="${job.portrait}" alt="" draggable="false">
+          ${icon('star')}${icon('star')}${icon('star')}
+        </div>
+      </div>
+      <div class="hero-titles">
+        <h2>${job.name}</h2><span>${job.english}</span>
+        <button class="job-select" data-action="jobs">職業変更 ${icon('down')}</button>
+        <button data-action="close" class="sheet-x" aria-label="閉じる">${icon('close')}</button>
+      </div>
       ${timingFields()}
       <section class="damage-section">
         ${heading('与ダメージ', damageButton('スキル別に見る'))}
@@ -589,11 +593,11 @@ function overview() {
         <output class="normal-damage" aria-live="polite">${normalDamage()}</output>
       </section>
       ${statSummary()}
-      <div class="panel-actions">
-        <button class="outlined book" data-action="list">${icon('list')} スキル一覧</button>
-        <button class="outlined book inherit-open" data-action="inherit" aria-haspopup="dialog" title="継承スキル">${inheritLabel(true)}</button>
-        <button class="outlined book costume-open" data-action="costume" aria-haspopup="dialog" title="オシャレスキル（SR・LR）">${icon('jewel')} オシャレ <b>${tree.costumes.length || ''}</b></button>
-      </div>
+    </div>
+    <div class="panel-actions">
+      <button class="outlined book" data-action="list">${icon('list')} スキル一覧</button>
+      <button class="outlined book inherit-open" data-action="inherit" aria-haspopup="dialog" title="継承スキル">${inheritLabel(true)}</button>
+      <button class="outlined book costume-open" data-action="costume" aria-haspopup="dialog" title="オシャレスキル（SR・LR）">${icon('jewel')} オシャレ <b>${tree.costumes.length || ''}</b></button>
     </div>`
 }
 
