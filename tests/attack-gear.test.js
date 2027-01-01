@@ -3,10 +3,48 @@ const assert = require('node:assert/strict')
 const SkillTree = require('../tree')
 const AttackGear = require('../attack-gear')
 const thief = require('../jobs/thief')
+const fighter = require('../jobs/fighter')
+const wizard = require('../jobs/wizard')
 const saber = require('../jobs/dragSaber')
 
 const gear = {weapon:'10000000887', left:'10000000946', costume:'SR'}
 const build = {levels:{feint:1}, attackSpeed:358, attackGear:gear}
+
+test('攻速＋0の左手装備は計算結果を変えず、装備名を保存・復元できる', () => {
+  for (const [job,id,name] of [[fighter,'10000000945','ジャルグダイア'],[wizard,'10000000948','伝記の写本']]) {
+    const t = new SkillTree(job)
+    assert(t.apply({levels:{},attackSpeed:150,attackGear:{weapon:50,left:'none',costume:'none'}}))
+    const initial = t.dps()
+    assert(t.setAttackGear('left',id))
+    const saved = JSON.parse(JSON.stringify(t.snapshot()))
+    assert.equal(saved.attackGear.left,id)
+    assert.equal(AttackGear.summary(saved.attackGear),'右手50・' + name)
+    t.undo()
+    assert.equal(t.attackEquipment.left,'none')
+    const restored = new SkillTree(job)
+    assert(restored.apply(saved))
+    assert.equal(restored.attackEquipment.left,id)
+    assert.deepEqual(restored.dps().attackSpeeds,initial.attackSpeeds)
+    assert.equal(restored.dps().combinedDps,initial.combinedDps)
+    assert(!new SkillTree(job === fighter ? wizard : fighter).apply(saved))
+  }
+})
+
+test('伝記の写本から知識の経典に替えると基礎は1増え、全職共通の紫魂の書は9加算する', () => {
+  const t = new SkillTree(wizard)
+  assert(t.setAttackGear('weapon',50))
+  assert(t.setAttackSpeed(150))
+  assert(t.setAttackGear('left','10000000948'))
+  assert.equal(t.dps().attackSpeeds.baseAttackSpeed,50)
+  assert(t.setAttackGear('left','10000000968'))
+  assert.deepEqual(t.dps().attackSpeeds,{attackSpeed:150,baseAttackSpeed:51,rightAttackSpeed:99})
+  assert(t.setAttackGear('left','331'))
+  assert.deepEqual(t.dps().attackSpeeds,{attackSpeed:150,baseAttackSpeed:59,rightAttackSpeed:91})
+  const f = new SkillTree(fighter)
+  assert(!f.setAttackGear('left','10000000968'))
+  assert(f.setAttackGear('left','331'))
+  assert.equal(AttackGear.summary(f.attackGear),'紫魂の書')
+})
 
 test('マーダートラップとグリーダーロックとSRの固有値を合計し、上昇分を差し引きで求める', () => {
   const t = new SkillTree(thief)
