@@ -1505,12 +1505,12 @@ const dragonJobs = ['dragLancer','dragSaber','dragBuster']
 // 職業別スキル表の選択継承（金色の鎖マーク）。能力マスの自動継承は別に扱う。
 const selectable = {
   thief:['shadow','seal','sleep','snare','vital','gale'],
-  fighter:['stance','taunt','valor','cleave','shield'],
+  fighter:['stance','taunt','valor','cleave','shield','counter','physique'],
   cleric:['selfHeal','angel','cure','groupHeal','mercy','bubble','silence'],
   wizard:['fire','thunder','frost','firebolt','thunderBlast','frostStrike','guidance'],
   monk:['fist','tiger','meditate','qigong'],
   assassin:['flash','wave','venom','helm','cloak'],
-  bishop:['selfRecover','protection','holyArrow','divineArrow'],
+  bishop:['selfRecover','protection','holyArrow','divineArrow','cureSilence'],
   magicKnight:['fireArrow','thunderArrow','frostArrow','thrust','wave'],
   guardian:['charge','roar','heavy','cover','wall','focus'],
   warlock:['iceBreath','iceBlaze','thunder','drain','armor','sword'],
@@ -2530,6 +2530,7 @@ class SkillTree {
       const level = n.source ? 1 : levels[n.id]
       if (!level || !n.power) continue
       const d = SkillTree.details(n, level, lowHp, maxHits, stealthSkills.includes(n.id), {castSpeed, cooldownSpeed})
+      if (!d.power) continue // フリーズブレスはLv.5で初めて攻撃になる
       const base = d.baseInterval ? d.power / d.baseInterval : 0
       skills.push({ node:n, name:d.name, level, power:d.power, hits:d.hits, magicPower:d.magicPower, followUp:d.followUp,
         baseCast:d.baseCast, cast:d.cast, cooldown:d.cooldown, interval:d.interval,
@@ -2634,10 +2635,12 @@ class SkillTree {
     const extra = maxHits && at(node.extra)
     const basePower = extra?.power || at(node.power)
     const baseHits = extra?.hits || at(node.hits) || 1
-    // モンク・ドラグセイバーは追加回数のみ判明しているため、1撃を本体と同威力で試算。
+    // 追撃の威力が明記されていない連撃だけ、本体と同じ1撃分で試算。
     const bonusHits = final && (node.stealthHits?.[maxHits ? 1 : 0] || node.lowHpBonusHits)
     const ambush = (final && node.finalAmbush) || node.ambush
-    const groups = bonusHits ? [{perHit:basePower / baseHits,hits:bonusHits}] : ambush || (final && node.lowHpExtra)
+    const groups = ambush ? [{perHit:ambush,hits:1}]
+      : bonusHits ? [{perHit:node.stealthPower ?? basePower / baseHits,hits:bonusHits}]
+      : final && node.lowHpExtra
     const followUp = groups ? {
       active:ambush || node.stealthHits ? stealth : lowHp,
       hits:groups.reduce((sum, g) => sum + g.hits, 0),
@@ -2658,7 +2661,7 @@ class SkillTree {
       name: final && node.finalName ? node.finalName : node.name,
       type, level, power, magicPower:node.magical ? basePower : at(node.magicPower) || 0, followUp,
       poison:poison && { ...poison, power:poison.perHit * poison.hits, magicPower:poison.perHit * poison.hits },
-      hits, mp: at(node.mp), hpCost:at(node.hpCost), defensePower:at(node.defensePower) || 0, defenseBased:final && !!node.finalDefense,
+      hits, mp: at(node.mp), hpCostPercent:at(node.hpCostPercent), defensePower:at(node.defensePower) || 0, defenseBased:final && !!node.finalDefense,
       threat:at(node.threat), counterPower:at(node.counterPower),
       recovery: at(node.recovery), recoveryTicks: at(node.recoveryTicks) || 1,
       baseCast, baseCooldown, baseInterval, cast, strength: at(node.strength), cooldown, interval, delayed:at(node.delayed), delayedHits:at(node.delayedHits) || 1,
@@ -2666,8 +2669,7 @@ class SkillTree {
       instant:power > 0 && cast === 0 && cooldown > 0,
       dps: power && interval ? (power / interval).toFixed(1) : null,
       effect: (typeof effect === 'function' ? effect(index) : effect) +
-        (ambush ? '隠密時は闇属性の物理追撃（推定威力' +
-          ambush.map(g => g.perHit + '×' + g.hits).join('＋') + '）が入ります。' : '') +
+        (ambush ? '隠密時は威力' + ambush + 'の闇属性物理追撃が1回入ります。' : '') +
         (node.stealthDrain ? '隠密時は与えたダメージの' + node.stealthDrain + '%分のHPを追加で回復します。' : ''),
       extraRecovery:stealth && node.stealthDrain ? node.stealthDrain : 0
     }
@@ -2715,7 +2717,7 @@ function jobMark(id) {
 
 </script>
 <script>
-// 配列の順は Lv.1 → Lv.5。威力は DPS2 の1回発動あたりの合計値。
+// 配列の順は Lv.1 → Lv.5。威力は1回の発動の合計値。影歩撃はRe:birthのゲーム画面を参照。
 // parent は「シーフ」からたどった時に、直前に必要になるマス。
 const thief = (() => {
   const attack = { type: '物理攻撃', cast: 0 }
@@ -2757,7 +2759,7 @@ const thief = (() => {
     },
     { id: 'shadow', parent: 'feint', x: 216, y: 375, icon: 2,
       name: '影歩撃', finalName: '影没', ...attack,
-      power: [126, 150, 150, 180, 200], mp: [9, 11, 11, 13, 20], cooldown: [8, 8, 6.5, 6.5, 16],
+      power: [126, 165, 180, 234, 260], mp: [9, 11, 11, 13, 20], cooldown: [8, 8, 6.5, 6.5, 16],
       effect: '命中補正+20の闇属性攻撃。隠密中に使うと、一定の確率で敵を麻痺させます。',
       finalEffect: '命中補正+20の闇属性攻撃のあと、隠密状態に入ります。すでに隠密中なら、一定の確率で敵を麻痺させます。'
     },
@@ -3066,8 +3068,8 @@ const wizard = (() => {
     { id:'blizzard', parent:'frostStrike', x:94, y:325, icon:8, ...spell,
       name:'ブリザード', finalName:'アバランチ', power:[393,550,770,1078,2188],
       hits:[1,1,1,1,2], cast:[6,7,8,9,10.5], cooldown:area, mp:[66,80,94,108,139],
-      effect:i => '吹雪で' + (i > 1 ? '広い' : '') + '範囲の敵に水属性ダメージを与え、30秒間、移動速度と速さを半分にします。',
-      finalEffect:'自分の周囲を広く攻撃します。敵1体につき水属性の威力1509と土属性の威力679です。' },
+      effect:i => '吹雪で' + (i > 1 ? '広い' : '') + '範囲の敵を最大8体まで巻き込み、水属性ダメージを与え、30秒間、移動速度と速さを半分にします。',
+      finalEffect:'周囲の敵を最大8体まで攻撃します。敵1体につき水属性の威力1509と土属性の威力679です。' },
     { id:'explosion', parent:'blizzard', x:94, y:437, icon:9, ...spell,
       name:'エクスプロージョン', finalName:'イグニス・レイジ',
       power:blast, cast:[7,8,9,10,12], cooldown:area, mp:[135,149,149,164,172],
@@ -3234,11 +3236,10 @@ const cleric = (() => {
       name:'ホーリースマイト', finalName:'正義の暴打', finalType:'物理攻撃',
       power:smite.map((v,i) => v + smiteMagic[i]), magicPower:smiteMagic, mp:[21,25,28,31,30], cooldown:10,
       finalEffect:'命中補正+20。敵1体に光属性の物理ダメージを与えます。' },
-    stat('inheritHp','smite',647,661,'最大HP',300,true),
     { id:'illusion', parent:'angel', x:347, y:473, icon:13, type:'弱体化',
       name:'まやかしの光', finalName:'堕落の光', mp:[21,24,26,28,28], cooldown:10,
-      effect:i => '1分間、範囲内の敵のリンクを切り、知力を' + intDown[i] + 'と' + intDown[i] + '%' +
-        (i >= 2 ? '、器用を' + (i === 2 ? 10 : 20) + 'と20%' : '') + '下げます。',
+      effect:i => '1分間、範囲内の最大30体の敵のリンクを切り、知力を' + intDown[i] + 'と' + intDown[i] + '%' +
+        (i >= 2 ? '、器用を' + (i === 2 ? '10と10%' : '20と20%') : '') + '下げます。',
       finalEffect:'15秒間、範囲内の最大30体の敵のリンクを切り、知力・器用・速さを各23%下げます。' },
     stat('intellect','illusion',214,557,'知力',40),
     { id:'silence', parent:'intellect', x:347, y:652, icon:14, type:'沈黙',
@@ -3247,14 +3248,21 @@ const cleric = (() => {
     { id:'peace', parent:'silence', x:497, y:726, icon:15, type:'毒',
       name:'平和な心', finalName:'悔根の心', mp:[11,11,11,11,22], cooldown:[18,14,14,11,20],
       effect:i => '敵のヘイトを' + (i >= 2 ? '大きく' : '') + '下げ、攻撃速度' + (i >= 2 ? 'と攻撃力' : '') + 'を下げる毒を付与します。',
-      finalEffect:'敵のヘイトをさらに大きく下げます。攻撃速度と攻撃力を下げる毒に加え、一定の確率で沈黙も与えます。' }
+      finalEffect:'敵のヘイトをさらに大きく下げます。攻撃速度と攻撃力を下げる毒に加え、一定の確率で沈黙も与えます。' },
+    stat('inheritHp','peace',666,707,'最大HP',300,true)
   ]
   return {
     id:'cleric', name:'クレリック', english:'CLERIC',
-    // 旧版の未実装マスだけを読込時に除外する。以前の保存スロットは上書きしない。
+    // 旧版では継承HPがホーリースマイトの先にあった。元の保存スロットは変更しない。
     migrateSave(build) {
-      if (!Object.hasOwn(build?.levels ?? {}, 'crusade')) return build
-      const { crusade, ...levels } = build.levels
+      const old = build?.levels
+      if (!old) return build
+      const movedHp = old.inheritHp && old.smite && !old.peace
+      if (!movedHp && !Object.hasOwn(old,'crusade')) return build
+      const { crusade, ...levels } = old
+      if (movedHp) {
+        for (const id of ['illusion','intellect','silence','peace']) levels[id] ??= 1
+      }
       return { ...build, levels }
     },
     portrait:artwork["assets/cleric-sketch.png"], atlas:artwork["assets/cleric-ink.svg"],
@@ -3327,16 +3335,16 @@ const monk = (() => {
     stat('attack','fist',778,451,'攻撃力'),
     stat('mp','attack',915,386,'最大MP'),
     { id:'tiger',parent:'mp',x:909,y:531,icon:4,...attack,
-      name:'虎砲',finalName:'猛虎砲',power:[196,243,299,365,410],stealthHits:[1,1],
+      name:'虎砲',finalName:'猛虎砲',power:[196,243,299,365,410],stealthHits:[1,1],stealthPower:378,
       cooldown:8,mp:[16,19,22,27,33],
       effect:'命中補正+10。敵1体に強烈な物理属性の一撃を放ちます。',
-      finalEffect:'威力410の物理属性攻撃です。隠密中はさらに1撃。追撃も威力410で試算します。' },
+      finalEffect:'威力410の物理属性攻撃です。隠密中は威力378の物理追撃が1回入ります。' },
     stat('inheritMp','tiger',785,600,'最大MP',true),
     { id:'wolf',parent:'inheritMp',x:663,y:688,icon:5,...attack,
       name:'聖魔群狼拳',finalName:'魔狼千牙拳',mp:[32,36,39,42,48],cooldown:[27,27,22,22,22],
       power:wolf.map((hit,i) => hit * minHits[i]),hits:minHits,stealthHits:[2,4],
       extra:wolf.map((hit,i) => ({power:hit*maxHits[i],hits:maxHits[i]})),
-      effect:i => '1発の威力は' + wolf[i] + (i === 0 ? '（推定）' : '') + '。魔属性の物理攻撃を' + minHits[i] + '～' + maxHits[i] +
+      effect:i => '1発の威力は' + wolf[i] + '。魔属性の物理攻撃を' + minHits[i] + '～' + maxHits[i] +
         '回繰り出します。' + (i === 4 ? '隠密中はさらに2～4撃。追撃も1撃130で試算します。' : '') },
 
     // 左の速さから、器用とかまえ、HPと幽隔に分岐
@@ -3407,9 +3415,7 @@ const assassin = (() => {
       effect:key + 'が' + amount + '上がります。' + (inherited ? '転職後も効果が続きます。' : 'アサシンの間は常に有効です。')}
   }
   const flash = [200,252,264,346,204], wave = [250,315,330,432,480], waveHits = [3,3,3,3,2]
-  // エレナイ潜在禁書庫の参考値。12/13の威力修正は本体のみに適用する。
-  const dragonAmbush = [{perHit:200,hits:1}]
-  const shadowAmbush = [{perHit:150,hits:2}]
+  // 隠密追撃はRe:birthの表示値。毒の回数と間隔はエレナイの参考値。
   const poison = {perHit:50,hits:6,seconds:10}, strongPoison = {perHit:100,hits:4,seconds:3}
   // 実機の強化画面で全5段階を確認。魔導眼では攻撃力補正がなくなり、魔法威力が上がる。
   const durations = ['3分20秒','3分20秒','5分','5分','5分']
@@ -3445,20 +3451,20 @@ const assassin = (() => {
     stat('attackTop','root',500,250,'攻撃力'),
     { id:'flash',parent:'attackTop',x:500,y:140,icon:0,
       name:'黒龍閃',finalName:'黒龍牙撃',type:'魔法攻撃',finalType:'物理攻撃',
-      power:flash.map(p=>p*2),hits:2,magicPower:flash.map((p,i)=>i===4?0:p*2),ambush:dragonAmbush,
+      power:flash.map(p=>p*2),hits:2,magicPower:flash.map((p,i)=>i===4?0:p*2),ambush:260,
       cooldown:[15,15,12,12,9],mp:[27,31,31,36,26],
       effect:i => '威力' + flash[i] + 'の闇属性' + (i === 4 ? '物理' : '魔法') + '攻撃を2回放ちます。' },
     stat('mindTop','flash',500,42,'知力'),
     { id:'wave',parent:'mindTop',x:311,y:153,icon:1,
       name:'黒龍滅波',finalName:'黒龍影伏波',type:'魔法攻撃',
-      power:wave.map((p,i)=>p*waveHits[i]),hits:waveHits,magicPower:wave.map((p,i)=>p*waveHits[i]),ambush:dragonAmbush,
+      power:wave.map((p,i)=>p*waveHits[i]),hits:waveHits,magicPower:wave.map((p,i)=>p*waveHits[i]),ambush:260,finalAmbush:234,
       cooldown:[20,20,16,16,16],mp:[55,62,62,70,58],
       effect:i => '威力' + wave[i] + 'の闇属性魔法攻撃を' + waveHits[i] + '回放ちます。' +
         (i === 4 ? '隠密中に使うと、攻撃後に再び隠密状態になります。' : '') },
     stat('inheritAttack','mindTop',689,150,'攻撃力',true),
     { id:'shadow',parent:'inheritAttack',x:815,y:255,icon:2,
       name:'影斬り',finalName:'大影切断',type:'物理攻撃',power:[120,189,198,216,240],
-      ambush:shadowAmbush,finalAmbush:[{perHit:250,hits:2},...shadowAmbush],
+      ambush:180,finalAmbush:312,
       poison:[poison,poison,poison,strongPoison,strongPoison],
       cooldown:[25,25,20,16,20],mp:[30,32,35,37,39],
       effect:i => '闇属性の一撃で、一定確率で' + (i < 3 ? '毒' : '麻痺を誘発しやすい強い毒') +
@@ -3579,8 +3585,9 @@ const bishop = (() => {
       effect:'自分を含むパーティ全員のHPを回復します。' },
     { id:'flashHeal', parent:'wideHeal', x:724, y:143, icon:3, type:'回復',
       name:'フラッシュヒール', finalName:'破戒 インスタントラブ', recovery:[5,7,9,11,14],
-      mp:[60,64,69,73,90], cooldown:[30,30,30,30,15],
-      effect:'詠唱なしで味方1人のHPをすぐに回復します。' },
+      mp:[60,64,69,73,90], cast:[0,0,0,0,5], cooldown:[30,30,30,30,0],
+      effect:'詠唱なしで味方1人のHPをすぐに回復します。',
+      finalEffect:'5秒間の詠唱で味方1人のHPを回復します。再使用待ちはありません。' },
     { id:'wind', parent:'flashHeal', x:806, y:310, icon:4, type:'回復', strength:1,
       name:'再生の風', finalName:'ライフストリーム', recovery:[1,2,3,4,5], recoveryTicks:windTicks,
       mp:[99,110,121,132,138], cast:[4,4.4,4.8,5.2,5], cooldown:60,
@@ -3690,8 +3697,8 @@ const magicKnight = (() => {
     const damage = element + '属性の矢で物理と魔法のダメージを与え、'
     return { id, parent, x, y, icon, name, finalName, ...arrows,
       mp:[24,27,30,33,39], cooldown:[10,10,10,10,12],
-      effect:i => damage + (15 + 5*i) + '秒間、敵の' + weakness + '耐性を' + (50 + 10*i) + '下げます。',
-      finalEffect:damage + '20秒間、敵の' + last + '下げます。' }
+      effect:i => damage + [15,10,15,15][i] + '秒間、敵の' + weakness + '耐性を' + [50,50,70,70][i] + '下げます。',
+      finalEffect:damage + '15秒間、敵の' + last + '下げます。' }
   }
   function wave(hitPower, hits) {
     return { type:'魔法攻撃', magical:true, cast:2, cooldown:30, hits,
@@ -3723,7 +3730,7 @@ const magicKnight = (() => {
   const guard = [10,15,20,25,20]
   const nodes = [
     // 左上の火属性と魔波
-    arrow('fireArrow','root',362,350,0,'ファイアーアロー','メルトアロー','火','水','物理耐性を60'),
+    arrow('fireArrow','root',362,350,0,'ファイアーアロー','メルトアロー','火','水','物理耐性を50'),
     ward('fireWard','fireArrow',213,289,1,'炎','火',{知力:elementalBoost}),
     stat('attack','fireWard',87,351,'攻撃力',40),
     stat('intellect','attack',87,236,'知力',40),
@@ -3735,7 +3742,7 @@ const magicKnight = (() => {
 
     // 右上の風属性とマジックスラスト
     stat('mp','root',621,352,'最大MP',40),
-    arrow('thunderArrow','mp',772,257,3,'サンダーアロー','インパルスアロー','風','火','クリティカル耐性を40%'),
+    arrow('thunderArrow','mp',772,257,3,'サンダーアロー','インパルスアロー','風','火','クリティカル耐性を30%'),
     ward('windWard','thunderArrow',923,342,4,'風','風',{速さ:elementalBoost}),
     { id:'surge', parent:'windWard', x:877, y:140, icon:5, name:'マジックサージ', finalName:'マジックサイフォン',
       ...wave([48,64,70,91,200],[7,7,9,9,5]), mp:[29,33,38,42,45],
@@ -3769,7 +3776,7 @@ const magicKnight = (() => {
       effect:i => (i < 2 ? 40 : 60) + '秒間、敵のリンクを切り、ガード値・速さ' + (i ? '・器用' : '') +
         'を各' + (i === 3 ? 40 : 20) + '下げます。' + (i >= 2 ? 'より遠くの敵にも届きます。' : ''),
       finalEffect:'自分の周囲にいる最大50体の敵のリンクを切り、40秒間、ガード値・速さ・器用を各40下げます。' },
-    arrow('frostArrow','vision',914,469,11,'フロストアロー','アシッドアロー','水','風','速さを40'),
+    arrow('frostArrow','vision',914,469,11,'フロストアロー','アシッドアロー','水','風','速さを30'),
     ward('waterWard','frostArrow',846,674,12,'水','水',{精神:bodyBoost,沈黙耐性:[0,0,50,50,70]}),
     stat('intellectRight','waterWard',679,715,'知力',40)
   ]
@@ -4020,7 +4027,7 @@ const warlock = (() => {
       ...ice([42,53,54,68,74],[6,6,8,8,8]) },
     { id:'iceBlaze', parent:'iceBreath', x:355, y:62, icon:4,
       name:'アイスブレイズ', finalName:'アイスヘックス', mp:[28,32,37,41,49],
-      ...ice([80,99,102,128,132],[7,7,9,9,5],154) },
+      ...ice([80,99,102,128,154],[7,7,9,9,5],132) },
     stat('inheritMp','iceBreath',500,45,'最大MP',true),
     { id:'thunder', parent:'iceBreath', x:672, y:65, icon:5, ...spell,
       name:'サンダーブレイク', finalName:'双雷爆', power:[340,350,440,457,548*2], hits:[1,1,1,1,2],
@@ -4100,12 +4107,11 @@ const dragonSkills = (() => {
     最大MP:[artwork["assets/wizard-stats.svg"],0],知力:[artwork["assets/wizard-stats.svg"],1],
     攻撃力:[artwork["assets/skills-ink.svg"],12],速さ:[artwork["assets/skills-ink.svg"],13],器用:[artwork["assets/monk-ink.svg"],12]
   }
-  function stat(id, parent, x, y, key, amount = 40, inherited = false, estimated = false) {
+  function stat(id, parent, x, y, key, amount = 40, inherited = false) {
     const [atlas,icon] = inherited ? [artwork["assets/skills-ink.svg"],14] : art[key]
-    return {id,parent,x,y,atlas,icon,max:1,stat:key,amount,inherited,estimated,type:'パッシブ',
+    return {id,parent,x,y,atlas,icon,max:1,stat:key,amount,inherited,type:'パッシブ',
       name:(inherited ? '[継承]' : '') + key.replace('最大','') + '+' + amount,
-      effect:key + 'が' + amount + '上がります。' + (inherited ? '転職後も効果が続きます。' : 'この職業の間は常に有効です。') +
-        (estimated ? '「骨までしゃぶって」の報酬値は、他職の同じ能力を参考にした仮の値です。' : '')}
+      effect:key + 'が' + amount + '上がります。' + (inherited ? '転職後も効果が続きます。' : 'この職業の間は常に有効です。')}
   }
   function mixed(physical, magic, magicHits = 1) {
     const magicPower = magic.map(p => p * magicHits)
@@ -4123,11 +4129,11 @@ if (typeof module !== 'undefined') module.exports = dragonSkills
 
 </script>
 <script>
-// エレナイR skill-draglancer。12月13日の威力修正表にはランサーの行なし。
+// Re:birthの各レベルのスキル画面に合わせた値。
 // 朱雀のかまえはモンクのスキル。ツリーにないため収録しない。
 const dragLancer = (({tree,stat,mixed}) => {
   const physical = {type:'物理攻撃'}
-  const first = [15,14,13,12,12], next = [20,18,16,14,15]
+  const first = [15,14,13,12,12], next = [20,18,16,14,12]
   const arm = [100,150,200,300,250]
   const rage = [10,13,16,20,10], penalty = [30,30,30,40,40], armor = [10,20,30,40,0]
   function rates(id,i) {
@@ -4153,25 +4159,25 @@ const dragLancer = (({tree,stat,mixed}) => {
       effect:'力をためて土属性の突きを放ちます。',
       finalEffect:'自分の防御力を使って物理属性の一撃を放ちます。'},
     {id:'overstrike',parent:'groundCharge',x:501,y:46,icon:2,...physical,
-      name:'オーバーストライク',finalName:'拝光邪滅突',mp:[36,42,42,49,55],
-      cast:[6,6,6,6,7],cooldown:[1,1,1,1,0],power:[500,600,700,800,800],
+      name:'オーバーストライク',finalName:'拝光邪滅突',mp:[36,42,45,49,52],
+      cast:[6,6,6,6,7],cooldown:[1,1,1,1,0],power:[500,600,700,800,900],
       effect:'槍に光を集め、光属性のダメージを与えます。',
       finalEffect:'命中補正+300の光属性攻撃です。詠唱が終わると続けて使えます。'},
     {id:'chargeBreak',parent:'overstrike',x:686,y:54,icon:3,...physical,
       name:'チャージブレイク',finalName:'地竜宿し・昇脈割山撃',mp:[50,58,58,64,73],
-      cast:[7,7,7,7,11],cooldown:[10,10,8,8,0],power:[700,850,950,1100,1250],
+      cast:[7,7,7,7,11],cooldown:[10,10,8,8,10],power:[700,850,950,1100,1250],
       effect:'力をため、土属性で敵を貫きます。',
       finalEffect:'土属性の大技です。自動攻撃中に使うとバーストゲージが大きく増えます。'},
     {id:'tornado',parent:'attackLeft',x:105,y:427,icon:4,...physical,
       name:'ランサートルネード',finalName:'巨槍大嵐',mp:[17,19,21,24,27],
       cooldown:10,power:[100,120,140,160,200],defensePower:[0,0,0,0,100],hits:[1,1,1,1,2],
-      effect:'槍を振り回し、周囲の敵全員に物理属性ダメージを与えます。',
-      finalEffect:'範囲内の敵に、攻撃力を使う威力100の一撃と防御力を使う威力100の一撃を与えます。'},
+      effect:i => `槍を振り回し、周囲の敵を最大${4+i}体まで物理属性で攻撃します。`,
+      finalEffect:'範囲内の最大8体に、攻撃力を使う威力100の一撃と防御力を使う威力100の一撃を与えます。'},
     {id:'tail',parent:'tornado',x:131,y:577,icon:5,...physical,
       name:'ドラゴンテイル',finalName:'無残薙ぎ',mp:[39,44,44,50,55],
       cooldown:[30,30,24,24,24],power:[250,300,300,350,400],
-      effect:'周囲をなぎ払い、範囲内の敵全員を土属性で攻撃します。',
-      finalEffect:'周囲の敵全員を土属性で攻撃します。確率で自分と敵が麻痺します。'},
+      effect:i => `周囲の敵を最大${4+i}体まで土属性で攻撃します。`,
+      finalEffect:'周囲の敵を最大8体まで土属性で攻撃します。確率で自分と敵が麻痺します。'},
 
     // 右から中央へ戻る属性槍。MPの先の継承HPが「骨までしゃぶって」。
     {id:'wind',parent:'root',x:706,y:417,icon:6,name:'ウィンドインペイル',finalName:'禍風一閃',
@@ -4191,21 +4197,21 @@ const dragLancer = (({tree,stat,mixed}) => {
         (i === 2 || i === 3 ? '50%と10下げます。' : '半減させます。')},
     stat('mpInner','pole',658,165,'最大MP'),
     {id:'sonic',parent:'mpInner',x:504,y:156,icon:9,name:'ソニックインペイル',finalName:'逆旋風絡め貫き',
-      mp:[27,32,38,43,44],cooldown:next,...mixed([180,230,280,330,450],[213,245,282,324,0]),finalType:'物理攻撃',
+      mp:[27,32,38,43,43],cooldown:next,...mixed([180,230,280,330,600],[213,245,282,324,0]),finalType:'物理攻撃',
       effect:'風属性の物理と魔法で攻撃し、敵の攻撃力を10秒間100下げます。',
       finalEffect:'風属性の物理攻撃に変わり、敵の攻撃力を10秒間100下げます。'},
     {id:'blaze',parent:'sonic',x:364,y:271,icon:10,name:'ブレイズスラスト',finalName:'大竜鱗落とし',
-      mp:[28,33,39,44,47],cooldown:next,...mixed([183,236,289,342,462],[220,253,291,335,0]),finalType:'物理攻撃',
+      mp:[28,33,39,44,44],cooldown:next,...mixed([183,236,289,342,600],[220,253,291,335,0]),finalType:'物理攻撃',
       effect:'火属性の物理と魔法で攻撃し、敵の防御力を10秒間400下げます。',
       finalEffect:'火属性の物理攻撃に変わり、敵の防御力を10秒間400下げます。'},
-    stat('inheritHp','mpInner',553,304,'最大HP',300,true,true),
+    stat('inheritHp','mpInner',553,304,'最大HP',300,true),
 
     // 右下の強化。レイジとスタンスのうち選択中の1つを使用。
     stat('hp','root',618,519,'最大HP'),
     {id:'tusk',parent:'hp',x:742,y:591,icon:11,type:'強化魔法',
       name:'ドラゴンタスク',finalName:'ドラゴン・モー',mp:24,cast:2,cooldown:10,strength:1,
       effect:i => `10分間、対象の腕力が${arm[i]}上がります。` +
-        (i === 4 ? '物理属性でダメージを与えると、その3%分のHPを回復します。回復は30秒に1回までです。' : ''),
+        (i === 4 ? '物理属性でダメージを与えると、その5%分のHPを回復します。回復は15秒に1回までです。' : ''),
       statBonus:i => ({duration:'10分',flat:{腕力:arm[i]}})},
     stat('hpRight','tusk',904,546,'最大HP'),
     {id:'rage',parent:'hpRight',x:891,y:686,icon:12,type:'強化魔法',stance:true,modifiesDps:true,
@@ -4240,10 +4246,10 @@ if (typeof module !== 'undefined') module.exports = dragLancer
 
 </script>
 <script>
-// エレナイR skill-dragsaber と、12月13日修正表「日本語」161〜188行。
+// Re:birthの各スキル画面と、12月13日修正表「日本語」161〜188行。
 // 魔法欄は1ヒットの威力。連撃の追加はLv.5かつHP50%未満のみ。
 const dragSaber = (({tree,stat,mixed}) => {
-  const attack = [20,25,25,30,0], duration = [20,20,30,30,30], dex = [150,200,200,250]
+  const attack = [20,25,25,30,0], duration = [20,20,30,30,30], dex = [200,250,250,300]
   function dpsModifiers(levels) {
     const lv = levels.blood
     return {physical:lv ? attack[lv-1] : 0,magic:lv === 5 ? 20 : 0,critical:0}
@@ -4260,35 +4266,35 @@ const dragSaber = (({tree,stat,mixed}) => {
   const nodes = [
     stat('dex','root',363,361,'器用'),
     {id:'thunderCut',parent:'dex',x:444,y:234,icon:0,name:'サンダーカット',finalName:'突攻・サンダーカット',
-      ...blade('風',[160,231,252,273,338],[131,144,181,196,196],4),cooldown:[24,24,24,19,16],mp:[32,35,39,39,0],hpCost:[0,0,0,0,37]},
+      ...blade('風',[160,231,252,273,338],[131,144,181,196,196],4),cooldown:[24,24,24,19,16],mp:[32,35,39,39,0],hpCostPercent:[0,0,0,0,3]},
     stat('mp','thunderCut',316,166,'最大MP'),
     {id:'thunderSaber',parent:'mp',x:443,y:45,icon:1,name:'サンダーセイバー',finalName:'突攻・サンダーセイバー',
-      ...blade('風',[200,286,312,338,429],[175,193,241,261,300],5),cooldown:[30,30,30,24,20],mp:[55,59,69,69,0],hpCost:[0,0,0,0,72]},
+      ...blade('風',[200,286,312,338,429],[175,193,241,261,300],5),cooldown:[30,30,30,24,20],mp:[55,59,69,69,0],hpCostPercent:[0,0,0,0,4]},
     {id:'flameCut',parent:'dex',x:252,y:323,icon:2,name:'フレイムカット',finalName:'突攻・フレイムカット',
-      ...blade('火',[150,220,240,260,325],[113,124,156,169,169],4),cooldown:[23,23,23,18,16],mp:[30,32,37,37,0],hpCost:[0,0,0,0,35]},
+      ...blade('火',[150,220,240,260,325],[113,124,156,169,169],4),cooldown:[23,23,23,18,16],mp:[30,32,37,37,0],hpCostPercent:[0,0,0,0,3]},
     stat('mpLeft','flameCut',164,165,'最大MP'),
     {id:'flameSaber',parent:'mpLeft',x:105,y:269,icon:3,name:'フレイムセイバー',finalName:'突攻・フレイムセイバー',
-      ...blade('火',[200,286,312,338,429],[160,176,221,239,276],5),cooldown:[30,30,30,24,20],mp:[53,57,66,66,0],hpCost:[0,0,0,0,70]},
+      ...blade('火',[200,286,312,338,429],[160,176,221,239,276],5),cooldown:[30,30,30,24,20],mp:[53,57,66,66,0],hpCostPercent:[0,0,0,0,4]},
 
     stat('speed','root',640,320,'速さ'),
     {id:'dance',parent:'speed',x:743,y:235,icon:4,name:'剣の舞',finalName:'活死剣舞',
-      ...dance(2,[100,110,144,156,169]),mp:0,hpCost:[8,8,12,12,20],cooldown:[15,15,12,9,10]},
+      ...dance(2,[100,110,144,156,169]),mp:0,hpCostPercent:[1,2,2,2,3],cooldown:[18,15,12,9,10]},
     {id:'flash',parent:'dance',x:905,y:226,icon:5,name:'フラッシュサミング',finalName:'一瞬之隙',
       type:'弱体化',mp:33,cast:[2,2,2,1,1],cooldown:[40,32,32,32,26],
       effect:i => `敵の注意を引きつけ、30秒間、防御力を${i ? 40 : 20}%下げます。` +
         (i >= 2 ? 'ガード値も半減します。' : '') + (i === 3 ? 'さらに器用が30%下がります。' : ''),
       finalEffect:'敵の注意を引きつけ、5秒間、防御力をほぼゼロにします。'},
     {id:'strike',parent:'flash',x:737,y:105,icon:6,name:'ストライクスリー',finalName:'死地参刃舞',
-      ...dance(3,[100,110,138,150,159]),mp:0,hpCost:[17,17,22,29,32],cooldown:[18,15,15,12,12]},
+      ...dance(3,[100,110,138,150,159]),mp:0,hpCostPercent:[1,1,2,2,3],cooldown:[18,15,15,12,12]},
     {id:'frenzy',parent:'strike',x:598,y:54,icon:7,name:'狂剣の舞',finalName:'無我・狂剣舞踏',
-      ...dance(4,[100,110,132,143,150]),mp:0,hpCost:[24,24,34,34,48],cooldown:[21,19,14,12,10]},
+      ...dance(4,[100,110,132,143,150]),mp:0,hpCostPercent:[2,2,2,2,4],cooldown:[21,19,14,12,10]},
 
     stat('hp','root',500,516,'最大HP'),
     stat('inheritHp','hp',360,548,'最大HP',40,true),
     {id:'blood',parent:'inheritHp',x:324,y:674,icon:8,name:'ドラゴンブラッド',finalName:'ドラゴンスピリット',
-      type:'強化魔法',modifiesDps:true,cooldown:60,mp:[44,49,49,53,66],strength:1,
+      type:'強化魔法',modifiesDps:true,cooldown:60,mp:[44,49,49,53,62],strength:1,
       effect:i => `${duration[i]}秒間、自分の攻撃力が${attack[i]}%上がります。5秒ごとに20ダメージを受けます。`,
-      finalEffect:'30秒間、自分の魔法威力が20%上がります。5秒ごとに20ダメージを受け、MPが2%回復します。',
+      finalEffect:'30秒間、自分の魔法威力が20%上がります。5秒ごとに物理属性の20ダメージを計6回受け、そのたびに最大MPの1%を回復します。',
       statBonus:i => ({duration:duration[i]+'秒',percent:i === 4 ? {魔法威力:20} : {攻撃力:attack[i]}})},
     stat('inheritDex','blood',166,606,'器用',150,true),
     {id:'oath',parent:'hp',x:500,y:717,icon:9,name:'血の誓い',finalName:'命を闘志に',
@@ -4300,7 +4306,7 @@ const dragSaber = (({tree,stat,mixed}) => {
     {id:'impact',parent:'inheritMp',x:686,y:665,icon:10,name:'ブラッドインパクト',finalName:'ブラッドフレンジー',
       type:'挑発',threat:[-5,-10,-15,-20,0],mp:0,cooldown:30,
       effect:i => `敵の戦意を削り、自分は${5-i}ダメージを${[4,5,7,11][i]}回受けます。自動攻撃中はそのたびにバーストゲージが少し増えます。`,
-      finalEffect:'自分を傷つけます。受けたダメージに応じてMPを回復し、敵の戦意を削ります。'},
+      finalEffect:'自分の最大HPの20%分のダメージを受けます。受けたダメージに応じてMPを回復し、敵の戦意を削ります。'},
     stat('hpRight','impact',846,580,'最大HP')
   ]
   return tree({
@@ -4323,18 +4329,18 @@ if (typeof module !== 'undefined') module.exports = dragSaber
 
 </script>
 <script>
-// エレナイR skill-dragbuster と、12月13日修正表「日本語」128〜159行。
+// Re:birthの各スキル画面と、12月13日修正表「日本語」128〜159行。
 // 共有の再使用待ちが記載されるのはLv.1〜4。Lv.5は個別に扱う。
 const dragBuster = (({tree,stat}) => {
   const gun = {type:'魔法攻撃',magical:true,sharedGun:true}
-  const bulletCD = [4,6,6,6,16]
+  const bulletCD = [6,6,6,6,16]
   const buster = {...gun,cast:[1,.8,.6,.4,0],cooldown:[4.5,4.7,4.9,5.1,20]}
   const chance = i => i < 2 ? '低確率' : '一定の確率'
   const frost = i => `水属性で攻撃します。${chance(i)}で11秒間、移動速度を下げ、速さを半減させます。`
   const shock = seconds => i => `風属性で攻撃します。${chance(i)}で敵を${seconds}秒間麻痺させます。`
   const slow = [50,70,70,80,90], resistance = [0,0,50,100,100]
   const shield = [5,10,15,20,30], element = [30,45,60,75,80], mystic = [30,40,50,60,65]
-  const huntAttack = [10,13,13,16,15], huntInt = [200,230,230,260,250]
+  const huntAttack = [5,6,7,8,7], huntInt = [200,210,230,260,250]
   function barrier(elements, values, extra) {
     return {type:'強化魔法',stance:true,cooldown:5,strength:1,mp:[9,13,16,19,22],
       effect:i => `3分間、対象の${elements.join('・')}耐性がそれぞれ${values[i]}上がります。` +
@@ -4345,19 +4351,19 @@ const dragBuster = (({tree,stat}) => {
   const nodes = [
     {id:'frostBullet',parent:'root',x:375,y:312,icon:0,...gun,
       name:'フロストバレット',finalName:'フリーズショット',power:[137,169,174,217,260],
-      cooldown:bulletCD,mp:[10,13,15,17,20],effect:frost,
+      cooldown:bulletCD,mp:[11,13,13,17,18],effect:frost,
       finalEffect:'水属性で攻撃します。続く攻撃も水属性なら「ブラッドフリーズショット」で敵の現在HPを1%削ります。'},
     {id:'voltecBullet',parent:'frostBullet',x:234,y:254,icon:1,...gun,
       name:'ボルテクバレット',finalName:'エナジーパルスショット',power:[166,205,211,262,315],
-      cooldown:bulletCD,mp:[13,16,19,22,28],effect:i => shock(i ? 5 : 7)(i),
+      cooldown:bulletCD,mp:[13,15,15,17,20],effect:shock(5),
       finalEffect:'風属性で攻撃します。次のスキルか通常攻撃も風属性なら「ボルテクチャージ」で与えたダメージの1%分のMPを回復します。'},
     stat('int','voltecBullet',281,150,'知力'),
     {id:'frostBuster',parent:'int',x:406,y:142,icon:2,...buster,
       name:'フロストバスター',finalName:'サブ-ゼロショット',power:[520,643,661,824,989],
-      mp:[40,47,53,61,70],effect:frost},
+      mp:[40,47,47,53,60],effect:frost},
     {id:'voltecBuster',parent:'frostBuster',x:666,y:91,icon:3,...buster,
       name:'ボルテクバスター',finalName:'ラジアータショット',power:[680,840,865,1077,1293],
-      mp:[53,60,66,74,83],effect:shock(7)},
+      mp:[53,60,60,66,74],effect:shock(7)},
     {id:'voltecBlast',parent:'voltecBuster',x:547,y:46,icon:4,...gun,
       name:'ボルテクブラスト',finalName:'ニンブルテック',power:[676,835,860,1070,1102],
       cast:[4,5,6,7,0],cooldown:[6,5,3,2,19],mp:[54,64,64,74,90],
@@ -4376,21 +4382,22 @@ const dragBuster = (({tree,stat}) => {
     stat('inheritMp','magiBlaze',574,222,'最大MP',40,true),
     {id:'chaos',parent:'mpRight',x:906,y:390,icon:7,...gun,
       name:'カオティックブラスト',finalName:'エレメントブラスター',power:[840,1038,1068,1331,1597],
-      cast:[6,7,8,9,12],cooldown:[6,5,4,3,0],mp:[66,77,88,99,110],
+      cast:[6,7,8,9,12],cooldown:[6,5,4,3,0],mp:[66,77,77,88,110],
       effect:i => `闇属性で攻撃します。毒、沈黙、風・闇耐性の低下がそれぞれ${chance(i)}で発生します。`,
       finalEffect:'闇属性で攻撃し、10秒間、物理・魔・火・水・風・土・光・闇の耐性を各50下げます。'},
 
     stat('spirit','root',241,395,'精神'),
     {id:'vital',parent:'spirit',x:85,y:395,icon:8,type:'回復',sharedGun:true,
       name:'バイタルブレス',finalName:'バイタルショット',recovery:[2,4,6,8,10],
-      cooldown:[4,5,6,7,20],mp:[26,29,32,36,41],effect:'対象のHPを即座に回復します。'},
-    {id:'freeze',parent:'vital',x:76,y:243,icon:9,type:'弱体化',sharedGun:true,
+      cooldown:[4,5,6,7,10],mp:[14,18,22,24,26],effect:'対象のHPを即座に回復します。'},
+    {id:'freeze',parent:'vital',x:76,y:243,icon:9,type:'弱体化',finalType:'魔法攻撃',
       name:'フリーズブレス',finalName:'モータルフリーズ',cooldown:[2,2,2,2,8],mp:[8,10,14,16,22],
-      delayed:[0,0,0,0,200],
-      effect:i => `${i ? 20 : 15}秒間、敵を足止めし、速さとガード値を${slow[i]}%下げます。` +
+      magical:true,power:[0,0,0,0,200],
+      effect:i => (i === 4 ? '威力200の水属性魔法で攻撃します。' : '') +
+        `${i ? 20 : 15}秒間、敵を足止めし、速さとガード値を${slow[i]}%下げます。` +
         (resistance[i] ? `物理耐性も${resistance[i]}下げます。` : '') +
-        '攻撃を受けると解除されます。' + (i === 4 ? '解除時に威力200のダメージを与えます。' : '')},
-    stat('inheritInt','vital',90,498,'知力',150,true,true),
+        '弱体効果は攻撃を受けると解除されます。'},
+    stat('inheritInt','vital',90,498,'知力',150,true),
 
     stat('hp','root',377,467,'最大HP'),
     {id:'armor',parent:'hp',x:255,y:529,icon:10,name:'バスターシールド',finalName:'レストアシールド',
@@ -4730,7 +4737,7 @@ function showInheritance({filter = '', key = '', scroll = 0, expanded = []} = {}
       const delta = difference(tree.dpsForBuild(plan).combinedDps, report.combinedDps)
       if (d.power || delta !== '±0.0') hint = 'DPS ' + delta
     }
-    const cost = d.hpCost ? 'HP ' + d.hpCost : 'MP ' + d.mp
+    const cost = d.hpCostPercent ? 'HP ' + d.hpCostPercent + '%' : 'MP ' + d.mp
     return `<div class="candidate${used ? ' using' : ''}${learned ? '' : ' unavailable'}">
       <details data-skill="${n.id}" ${expanded.includes(n.id) ? 'open' : ''}>
         <summary>${art(n)}<span><b>${n.name}</b>${icon('down')}
@@ -6031,7 +6038,7 @@ function showStatEffects() {
   const rows = tree.statEffects().map(effect => {
     const {node, level, duration} = effect
     return `<section>${art(node)}<div><b>${nameOf(node)}${node.stat ? '' : ' Lv.'+level}</b>
-      <small>${node.source ? node.sourceName + (node.inherited ? 'から自動継承・' : 'から継承・') : ''}${node.estimated ? '常時・仮値' : duration || '常時'}</small><p>${amounts(effect,statNames(effect))}${effect.note || ''}</p></div></section>`
+      <small>${node.source ? node.sourceName + (node.inherited ? 'から自動継承・' : 'から継承・') : ''}${duration || '常時'}</small><p>${amounts(effect,statNames(effect))}${effect.note || ''}</p></div></section>`
   }).join('')
   const total = tree.bonuses()
   const totals = amounts(total, statNames(total))
@@ -6180,7 +6187,7 @@ function detail(report) {
     ${d.delayed ? `<div><dt>効果終了までの合計威力</dt><dd>${d.delayed}</dd></div>` : ''}
     ${d.poison ? `<div><dt>毒の威力<small>土属性魔法・${d.poison.seconds}秒ごと</small></dt>
       <dd>${d.poison.perHit} × ${d.poison.hits} ＝ ${d.poison.power}</dd></div>` : ''}
-    ${d.hpCost ? `<div><dt>${icon('heart')} 消費HP<small>エレナイR参考値</small></dt><dd>${d.hpCost}</dd></div>` :
+    ${d.hpCostPercent ? `<div><dt>${icon('heart')} 消費HP</dt><dd>${d.hpCostPercent}%</dd></div>` :
       `<div><dt>${icon('drop')} 消費MP</dt><dd>${d.mp}</dd></div>`}
     ${timeFact('再使用', d.cooldown, d.baseCooldown, icon('clock') + ' ')}
     ${timeFact('詠唱', d.cast, d.baseCast)}
@@ -6510,17 +6517,17 @@ function showSplitDps({skills, skillTotal, modifiers}) {
 function showMonkDps({skills, skillTotal}) {
   const rows = skills.map(r => `<tr>
     <th scope="row">${art(r.node)}${r.name} <small>Lv.${r.level}</small>${followUpNote(r)}</th>
-    <td>${r.power / r.hits} × ${r.hits}</td>
+    <td>${r.followUp?.active && r.node.stealthPower ? (r.power - r.followUp.power) + ' ＋ ' + r.followUp.power : (r.power / r.hits) + ' × ' + r.hits}</td>
     <td>${seconds(r.interval)}秒</td><td>${r.value.toFixed(1)}</td></tr>`).join('')
   showDialog('モンクDPSの内訳', `<section>
     ${heading('解放した攻撃スキル', `<strong>${skillTotal.toFixed(1)}</strong>`)}
-    ${rows ? `<table><thead><tr><th>スキル</th><th>威力 × 回数</th><th>再使用</th><th>DPS</th></tr></thead>
+    ${rows ? `<table><thead><tr><th>スキル</th><th>威力の内訳</th><th>再使用</th><th>DPS</th></tr></thead>
       <tbody>${rows}</tbody></table>` : '<p>中央の右にある「鉄拳」を解放すると、攻撃スキルのDPSが表示されます。</p>'}
     </section>
     <div class="dps-notes">
       ${heading(tree.maxHits ? '最大ヒット' : '最少ヒット')}
-      <p>各スキルの威力にヒット数を掛け、再使用時間で割って合計します。聖魔群狼拳は「最大ヒット」で回数を切り替えられます。Lv.1の威力は1撃100と仮定しています。</p>
-      <p>隠密をオンにした技にだけ追撃を加えます。猛虎砲は1撃、魔狼千牙拳は2〜4撃で、1撃の威力は本体と同じと仮定します。幽隔の効果時間や再使用待ちは考慮していません。</p>
+      <p>各スキルの全ヒットの合計威力を再使用時間で割って合算します。聖魔群狼拳は「最大ヒット」で回数を切り替えられます。</p>
+      <p>隠密をオンにした技にだけ追撃を加えます。猛虎砲は威力378の追撃が1回入ります。魔狼千牙拳の追撃は2〜4撃で、威力は1撃130と仮定します。幽隔の効果時間や再使用待ちは考慮していません。</p>
       <p>玄武の反撃、能力の固定値、回復や強化に使う時間は計算から除いています。</p>
     </div>`, 'dps-dialog monk-dps')
 }
@@ -6571,7 +6578,7 @@ function showAssassinDps({skills, skillTotal, modifiers}) {
       ${assassinEyeNote(modifiers)}
       ${heading('計算の前提')}
       <p>表の威力は1回の発動で当たる全ヒットの合計です。精神集中は物理分、魔導眼は魔法分を強化し、再使用秒数で割ります。</p>
-      <p>隠密をオンにした技だけ、毎回隠密状態から使う想定です。エレナイの検証値を参考に、黒龍閃・黒龍滅波は各レベルで200、影斬りは150×2、大影切断は250×2＋150×2の物理追撃を加算します。</p>
+      <p>隠密をオンにした技だけ、毎回隠密状態から使う想定です。黒龍閃・黒龍牙撃・黒龍滅波には威力260、黒龍影伏波には234、影斬りには180、大影切断には312の闇属性物理追撃を1回加算します。</p>
       <p>${delayed ? `毒手は全段で威力${delayed}です。` : ''}影斬りの毒などの継続ダメージ、割合ダメージ、敵の耐性変化は集計に含めていません。</p>
     </div>`, 'dps-dialog assassin-dps')
   bindSpeedForm()
@@ -6644,7 +6651,7 @@ function showDps() {
     </div>`).join('')}</div>
     <div class="dps-notes"><p>${tree.job.name}の各攻撃スキルの威力を再使用秒数で割り、適用中の倍率を掛け合わせます。攻撃力+40などの固定値は除き、表示時に小数第1位へ丸めています。</p>
     ${tree.job.hpCondition ? `<p>${hpNote()} 血獄撃は${lowHpLabel}のとき、本体200に物理追撃400を加えて威力600で計算します。渾身薙ぎは敵1体分、魂震練気斬は物理と魔法の両方を数え、物理分にだけ補正を掛けます。</p>
-      <p>熾烈なる報復の物理クリティカル倍率+1は「1 ÷ 2 × 0.5」で換算します。発動回数が敵に左右される反撃は含めません。威力はGameWithの2024年9月時点の参考値です。</p>` :
+      <p>熾烈なる報復の物理クリティカル倍率+1は「1 ÷ 2 × 0.5」で換算します。発動回数が敵に左右される反撃は含めません。</p>` :
       '<p>砂嵐の陣はクリティカル倍率+0.5を「0.5 ÷ 2 × 0.5」で換算します。</p>'}</div>`, 'dps-dialog')
 }
 $('#points').onclick = showDps
@@ -6666,7 +6673,7 @@ function showSaves() {
   // 旧版の構成もプレビューと読込を揃え、別のスロットへの保存では原本を維持する。
   const builds = tree.job.migrateSave ? slots.map(tree.job.migrateSave) : slots
   showDialog('保存・読込', `<p>${tree.job.name}の振り分けをこのブラウザに保存します。次回はここから読み込めます。</p>
-    ${builds.some((build,i) => build !== slots[i]) ? '<p>以前の構成は、現在使えるスキルだけで使用SPを再計算しています。</p>' : ''}
+    ${builds.some((build,i) => build !== slots[i]) ? '<p>旧版の構成では、未実装のマスを除き、[継承]HP+300に必要な「平和な心」までの未取得マスを補って使用SPを再計算します。元の保存データはそのままです。</p>' : ''}
     <div class="slots">${builds.map((value,i) => {
       const valid = tree.valid(value)
       const spent = valid && Object.values(value.levels).reduce((sum,v)=>sum+v,0)
@@ -6729,6 +6736,12 @@ function showSaves() {
   })
 }
 $('#saves').onclick = showSaves
+const rebirthArticles = {
+  thief:'ndba82befe172', fighter:'n6d685098d4d2', wizard:'n96a381d59b48', cleric:'n89cfa39a2ccd',
+  monk:'nf0dae845e1c6', assassin:'n1dfb7fe36b23', bishop:'n43e8a6926e92',
+  magicKnight:'n64144e3c4c65', guardian:'n4e08137b03fe', warlock:'nb419a77c8eb0',
+  dragLancer:'nc991586e2b05', dragSaber:'ndbb32b8a8b2a', dragBuster:'n1b45e1d22c7e'
+}
 $('#help').onclick = () => showDialog('使い方', `
   ${heading('スキルを選ぶ')}
   <p>上部のアイコンで${jobs.map(job => job.name).join('、')}を切り替えられます。振り分けと「元に戻す」の履歴は職業ごとに残ります。中央の職業マスが起点です。朱色の輪が付いたマスの横の「▲」でスキルを解放し、もう一度押すとレベルが上がります。PCでは操作したスキルの詳細が右欄に表示されます。アイコンを選ぶと、鍵が付いていても詳細を確認できます。</p>
@@ -6773,21 +6786,12 @@ $('#help').onclick = () => showDialog('使い方', `
   ${heading('マップ操作')}
   <p>ドラッグで移動、ホイールやピンチで拡大・縮小できます。左下の枠のボタンで全体に戻ります。中央の職業マスを選ぶと、職業情報に戻ります。</p>
   ${heading('データについて')}
-  <p>非公式のシミュレーターです。スキルの説明・消費MPは
-    GameWith NFTの<a href="https://gamewith-nft.jp/genso-kishi/p5939" target="_blank" rel="noopener noreferrer">シーフ</a>、<a href="https://gamewith-nft.jp/genso-kishi/p5679" target="_blank" rel="noopener noreferrer">ファイター</a>、<a href="https://gamewith-nft.jp/genso-kishi/p5961" target="_blank" rel="noopener noreferrer">ウィザード</a>、<a href="https://gamewith-nft.jp/genso-kishi/p5986" target="_blank" rel="noopener noreferrer">クレリック</a>、<a href="https://gamewith-nft.jp/genso-kishi/p6018" target="_blank" rel="noopener noreferrer">モンク</a>、<a href="https://gamewith-nft.jp/genso-kishi/p6697" target="_blank" rel="noopener noreferrer">アサシン</a>、<a href="https://gamewith-nft.jp/genso-kishi/p6007" target="_blank" rel="noopener noreferrer">ビショップ</a>、<a href="https://gamewith-nft.jp/genso-kishi/p6750" target="_blank" rel="noopener noreferrer">マジックナイト</a>、<a href="https://gamewith-nft.jp/genso-kishi/p6778" target="_blank" rel="noopener noreferrer">ガーディアン</a>、<a href="https://gamewith-nft.jp/genso-kishi/p6673" target="_blank" rel="noopener noreferrer">ウォーロック</a>の一覧を参考にしています。</p>
-  <p>選択継承の対象はエレナイRの職業別スキル表の継承印を参考にしています。元素騎士の実際の継承対象とは異なる場合があります。威力と再使用時間は各職業のツリーのLv.1と共通です。</p>
-  <p>各職業のクエスト報酬は「骨までしゃぶって」「美味しく飲むコツ」「最強目指してコツコツと」までを収録しています。</p>
-  <p>竜職はエレナイRの<a href="https://genso-kouryaku.com/skill-draglancer/" target="_blank" rel="noopener noreferrer">ドラグランサー</a>、<a href="https://genso-kouryaku.com/skill-dragsaber/" target="_blank" rel="noopener noreferrer">ドラグセイバー</a>、<a href="https://genso-kouryaku.com/skill-dragbuster/" target="_blank" rel="noopener noreferrer">ドラグバスター</a>を参照しました。セイバー7系統、バスター8系統のLv.2以降は12月13日の修正表の威力と説明欄に合わせました。ランサーの継承HP+300とバスターの継承知力+150は、同じクエストの他職の報酬から推定した値です。</p>
-  <p>ウォーロックの分岐は<a href="https://www.marcsimz.com/gensokishi-warlock/" target="_blank" rel="noopener noreferrer">ゲーム画面</a>を参考にし、継承知力はGameWithの+150に合わせました。攻撃6種のLv.2以降は12月13日の威力修正表を参照しています。</p>
-  <p>ガーディアンの分岐は<a href="https://www.marcsimz.com/gensokishi-guardian/" target="_blank" rel="noopener noreferrer">ゲーム画面</a>を参考にしています。パイルバンカーの先の継承HPはクエスト報酬の+300、一心盾の先は旧画面の+40として計算しています。攻撃4種のLv.2以降は12月13日の威力修正表に合わせました。</p>
-  <p>マジックナイトの分岐は<a href="https://www.marcsimz.com/gensokishi-magicknight/" target="_blank" rel="noopener noreferrer">ゲーム画面</a>を参考にし、継承HPはGameWithの+300を採用しました。攻撃6種のLv.2以降には12月13日の威力修正表を使っています。</p>
-  <p>皆殺しの誓いの速さによる補正は<a href="https://note.com/sulebox/n/nec5023d64563" target="_blank" rel="noopener noreferrer">SULEBOXの構成例</a>を参考にしています。Lv.2以降の本体威力は12月13日の修正表の数値欄を使っています。</p>
-  <p>死神の眼・死神の殺意のクリ値と倍率、隠密追撃、影斬りの毒はエレナイ潜在禁書庫の<a href="https://sites.google.com/view/senzai-etigoya/ホーム/職業スキル/アサシン" target="_blank" rel="noopener noreferrer">アサシン</a>の参考値です。血獄撃の火事場追撃は同サイトの<a href="https://sites.google.com/view/senzai-etigoya/ホーム/職業スキル/ファイター" target="_blank" rel="noopener noreferrer">ファイター</a>でも確認しています。</p>
-  <p><a href="https://sites.google.com/view/senzai-etigoya/ホーム/職業スキル/ドラグセイバー" target="_blank" rel="noopener noreferrer">ドラグセイバー</a>と<a href="https://gamewith-nft.jp/genso-kishi/p6018" target="_blank" rel="noopener noreferrer">モンク</a>は発動条件と追撃回数を参照し、追撃1発の威力を修正表の本体1発分と同じと仮定しています。</p>
-  <p>モンクの攻撃3種はLv.2以降に威力修正表の値を使用しています。聖魔群狼拳のLv.1は1撃100と仮定しています。</p>
-  <p>クレリックの攻撃3種はLv.2以降に威力修正表の値を使用しています。「[継承]HP+300」の位置は資料から推定しています。</p>
-  <p>シーフは検証用スプレッドシートの威力・再使用時間を使用しています。ファイター、ウィザード、ビショップはGameWithの2024年9月時点の値を使用しています。ヘルフレイムの1撃時の威力は<a href="https://universeandspirit.com/2022/12/07/aria-speed-gensokishi/" target="_blank" rel="noopener noreferrer">詠唱速度の解説</a>も参照しています。</p>
-  <p>マスの位置と接続はゲーム画面を基にしています。ビショップの分岐と継承値は<a href="https://note.com/genso_uni/n/n43e8a6926e92" target="_blank" rel="noopener noreferrer">ビショップのツリー画像</a>で確認しています。ゲーム本体とは連携していません。</p>`, 'help-dialog')
+  <p>非公式のシミュレーターです。ゲーム本体とは連携していません。</p>
+  <p>スキルの威力、強化効果、消費量、詠唱・再使用時間は、うにうにさんのnoteにある全13職の「Re:birth」スキル一覧と照合しました。<a href="https://note.com/genso_uni/n/${rebirthArticles[tree.job.id]}" target="_blank" rel="noopener noreferrer">${tree.job.name}のスキル一覧を見る</a></p>
+  <p>選択継承は<a href="https://note.com/genso_uni/n/na5cfa8f75624" target="_blank" rel="noopener noreferrer">継承スキル一覧</a>とツリーの印を参照し、各職業のLv.1の値を使います。クエスト報酬は「骨までしゃぶって」「美味しく飲むコツ」「最強目指してコツコツと」までです。</p>
+  <p>GameWith NFT、エレナイRの職業別スキル表、威力修正表と検証用シートも参考にしています。ゲーム画面に記載のない効果には以下の推定を含みます。</p>
+  <p>死神の眼・死神の殺意のクリ値と倍率、影斬りの毒の威力や回数は<a href="https://sites.google.com/view/senzai-etigoya/ホーム/職業スキル/アサシン" target="_blank" rel="noopener noreferrer">エレナイ潜在禁書庫</a>の参考値です。皆殺しの誓いの速さによる補正は<a href="https://note.com/sulebox/n/nec5023d64563" target="_blank" rel="noopener noreferrer">SULEBOXの構成例</a>を参照しました。</p>
+  <p>魔狼千牙拳とドラグセイバーの火事場での追撃は、本体の1撃と同じ威力で試算します。ヘルフレイムの1撃時の威力は<a href="https://universeandspirit.com/2022/12/07/aria-speed-gensokishi/" target="_blank" rel="noopener noreferrer">詠唱速度の解説</a>を参考にしました。</p>`, 'help-dialog')
 document.addEventListener('keydown', e => {
   if (modal.open || e.target.matches?.('input')) return
   if (e.key === 'Escape') select(null)

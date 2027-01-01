@@ -128,6 +128,30 @@ test('神官の永誓と深き慈悲の保護はLv.4の効果を置き換える�
   assert.equal(t.dps().factor,1)
 })
 
+test('まやかしの光は最大30体。Lv.3と4では器用の固定値と割合がともに変わる', () => {
+  for (let lv = 1; lv <= 5; lv++) assert.match(detail('illusion',lv).effect,/最大30体/)
+  assert.match(detail('illusion',3).effect,/器用を10と10%/)
+  assert.match(detail('illusion',4).effect,/器用を20と20%/)
+})
+
+test('継承HPは平和な心の先。旧版で取得済みなら未取得の前提だけを補い、元データは残す', () => {
+  const t = new SkillTree(cleric)
+  assert.deepEqual(t.path(node('inheritHp')).map(n => n.id),
+    ['angel','illusion','intellect','silence','peace','inheritHp'])
+  const old = {levels:{angel:1,blow:1,attack:1,smite:3,inheritHp:1,illusion:4},castSpeed:150}
+  assert(!t.valid(old))
+  const converted = cleric.migrateSave(old)
+  assert.deepEqual(converted.levels,{...old.levels,intellect:1,silence:1,peace:1})
+  assert.equal(old.levels.peace,undefined)
+  assert.equal(cleric.migrateSave(converted),converted)
+  assert(t.apply(converted))
+  assert.equal(t.castSpeed,150)
+  assert.equal(t.spent,14)
+  assert(!t.canLower(node('peace')))
+  assert(t.canLower(node('smite')))
+  assert(!t.valid(cleric.migrateSave({levels:{inheritHp:1}})))
+})
+
 test('旧版のクレリックの読込では廃止したマスだけを除き、元の構成と経路チェックを保つ', () => {
   const t = new SkillTree(cleric)
   for (const n of t.nodes) up(t,n.id,n.max)

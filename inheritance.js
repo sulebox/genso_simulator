@@ -10,12 +10,12 @@ const dragonJobs = ['dragLancer','dragSaber','dragBuster']
 // 職業別スキル表の選択継承（金色の鎖マーク）。能力マスの自動継承は別に扱う。
 const selectable = {
   thief:['shadow','seal','sleep','snare','vital','gale'],
-  fighter:['stance','taunt','valor','cleave','shield'],
+  fighter:['stance','taunt','valor','cleave','shield','counter','physique'],
   cleric:['selfHeal','angel','cure','groupHeal','mercy','bubble','silence'],
   wizard:['fire','thunder','frost','firebolt','thunderBlast','frostStrike','guidance'],
   monk:['fist','tiger','meditate','qigong'],
   assassin:['flash','wave','venom','helm','cloak'],
-  bishop:['selfRecover','protection','holyArrow','divineArrow'],
+  bishop:['selfRecover','protection','holyArrow','divineArrow','cureSilence'],
   magicKnight:['fireArrow','thunderArrow','frostArrow','thrust','wave'],
   guardian:['charge','roar','heavy','cover','wall','focus'],
   warlock:['iceBreath','iceBlaze','thunder','drain','armor','sword'],

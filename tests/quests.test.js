@@ -3,7 +3,7 @@ const assert = require('node:assert/strict')
 const SkillTree = require('../tree.js')
 
 // 骨までしゃぶって、美味しく飲むコツ、最強目指してコツコツとの順。
-// ランサーの継承HPとバスターの継承知力は既存の同種の報酬から推定。
+// ランサーの継承HPとバスターの継承知力はRe:birthのツリーで確認。
 const rewards = [
   [require('../jobs/thief.js'), ['[継承]器用+150','足がらみ','ラッシュ'], ['追い風','深く突き立て！']],
   [require('../jobs/fighter.js'), ['[継承]防御効率+8','クリティカルカウンター','筋骨隆々'], ['決闘','フィットアーマー']],

@@ -1,15 +1,15 @@
-// エレナイR skill-dragbuster と、12月13日修正表「日本語」128〜159行。
+// Re:birthの各スキル画面と、12月13日修正表「日本語」128〜159行。
 // 共有の再使用待ちが記載されるのはLv.1〜4。Lv.5は個別に扱う。
 const dragBuster = (({tree,stat}) => {
   const gun = {type:'魔法攻撃',magical:true,sharedGun:true}
-  const bulletCD = [4,6,6,6,16]
+  const bulletCD = [6,6,6,6,16]
   const buster = {...gun,cast:[1,.8,.6,.4,0],cooldown:[4.5,4.7,4.9,5.1,20]}
   const chance = i => i < 2 ? '低確率' : '一定の確率'
   const frost = i => `水属性で攻撃します。${chance(i)}で11秒間、移動速度を下げ、速さを半減させます。`
   const shock = seconds => i => `風属性で攻撃します。${chance(i)}で敵を${seconds}秒間麻痺させます。`
   const slow = [50,70,70,80,90], resistance = [0,0,50,100,100]
   const shield = [5,10,15,20,30], element = [30,45,60,75,80], mystic = [30,40,50,60,65]
-  const huntAttack = [10,13,13,16,15], huntInt = [200,230,230,260,250]
+  const huntAttack = [5,6,7,8,7], huntInt = [200,210,230,260,250]
   function barrier(elements, values, extra) {
     return {type:'強化魔法',stance:true,cooldown:5,strength:1,mp:[9,13,16,19,22],
       effect:i => `3分間、対象の${elements.join('・')}耐性がそれぞれ${values[i]}上がります。` +
@@ -20,19 +20,19 @@ const dragBuster = (({tree,stat}) => {
   const nodes = [
     {id:'frostBullet',parent:'root',x:375,y:312,icon:0,...gun,
       name:'フロストバレット',finalName:'フリーズショット',power:[137,169,174,217,260],
-      cooldown:bulletCD,mp:[10,13,15,17,20],effect:frost,
+      cooldown:bulletCD,mp:[11,13,13,17,18],effect:frost,
       finalEffect:'水属性で攻撃します。続く攻撃も水属性なら「ブラッドフリーズショット」で敵の現在HPを1%削ります。'},
     {id:'voltecBullet',parent:'frostBullet',x:234,y:254,icon:1,...gun,
       name:'ボルテクバレット',finalName:'エナジーパルスショット',power:[166,205,211,262,315],
-      cooldown:bulletCD,mp:[13,16,19,22,28],effect:i => shock(i ? 5 : 7)(i),
+      cooldown:bulletCD,mp:[13,15,15,17,20],effect:shock(5),
       finalEffect:'風属性で攻撃します。次のスキルか通常攻撃も風属性なら「ボルテクチャージ」で与えたダメージの1%分のMPを回復します。'},
     stat('int','voltecBullet',281,150,'知力'),
     {id:'frostBuster',parent:'int',x:406,y:142,icon:2,...buster,
       name:'フロストバスター',finalName:'サブ-ゼロショット',power:[520,643,661,824,989],
-      mp:[40,47,53,61,70],effect:frost},
+      mp:[40,47,47,53,60],effect:frost},
     {id:'voltecBuster',parent:'frostBuster',x:666,y:91,icon:3,...buster,
       name:'ボルテクバスター',finalName:'ラジアータショット',power:[680,840,865,1077,1293],
-      mp:[53,60,66,74,83],effect:shock(7)},
+      mp:[53,60,60,66,74],effect:shock(7)},
     {id:'voltecBlast',parent:'voltecBuster',x:547,y:46,icon:4,...gun,
       name:'ボルテクブラスト',finalName:'ニンブルテック',power:[676,835,860,1070,1102],
       cast:[4,5,6,7,0],cooldown:[6,5,3,2,19],mp:[54,64,64,74,90],
@@ -51,21 +51,22 @@ const dragBuster = (({tree,stat}) => {
     stat('inheritMp','magiBlaze',574,222,'最大MP',40,true),
     {id:'chaos',parent:'mpRight',x:906,y:390,icon:7,...gun,
       name:'カオティックブラスト',finalName:'エレメントブラスター',power:[840,1038,1068,1331,1597],
-      cast:[6,7,8,9,12],cooldown:[6,5,4,3,0],mp:[66,77,88,99,110],
+      cast:[6,7,8,9,12],cooldown:[6,5,4,3,0],mp:[66,77,77,88,110],
       effect:i => `闇属性で攻撃します。毒、沈黙、風・闇耐性の低下がそれぞれ${chance(i)}で発生します。`,
       finalEffect:'闇属性で攻撃し、10秒間、物理・魔・火・水・風・土・光・闇の耐性を各50下げます。'},
 
     stat('spirit','root',241,395,'精神'),
     {id:'vital',parent:'spirit',x:85,y:395,icon:8,type:'回復',sharedGun:true,
       name:'バイタルブレス',finalName:'バイタルショット',recovery:[2,4,6,8,10],
-      cooldown:[4,5,6,7,20],mp:[26,29,32,36,41],effect:'対象のHPを即座に回復します。'},
-    {id:'freeze',parent:'vital',x:76,y:243,icon:9,type:'弱体化',sharedGun:true,
+      cooldown:[4,5,6,7,10],mp:[14,18,22,24,26],effect:'対象のHPを即座に回復します。'},
+    {id:'freeze',parent:'vital',x:76,y:243,icon:9,type:'弱体化',finalType:'魔法攻撃',
       name:'フリーズブレス',finalName:'モータルフリーズ',cooldown:[2,2,2,2,8],mp:[8,10,14,16,22],
-      delayed:[0,0,0,0,200],
-      effect:i => `${i ? 20 : 15}秒間、敵を足止めし、速さとガード値を${slow[i]}%下げます。` +
+      magical:true,power:[0,0,0,0,200],
+      effect:i => (i === 4 ? '威力200の水属性魔法で攻撃します。' : '') +
+        `${i ? 20 : 15}秒間、敵を足止めし、速さとガード値を${slow[i]}%下げます。` +
         (resistance[i] ? `物理耐性も${resistance[i]}下げます。` : '') +
-        '攻撃を受けると解除されます。' + (i === 4 ? '解除時に威力200のダメージを与えます。' : '')},
-    stat('inheritInt','vital',90,498,'知力',150,true,true),
+        '弱体効果は攻撃を受けると解除されます。'},
+    stat('inheritInt','vital',90,498,'知力',150,true),
 
     stat('hp','root',377,467,'最大HP'),
     {id:'armor',parent:'hp',x:255,y:529,icon:10,name:'バスターシールド',finalName:'レストアシールド',
