@@ -196,15 +196,16 @@ function castSummary({ bestCast, instants, skills, sharedCast, fallback }) {
   return `${spell}＋<span class="timing">${timing}</span>${instants.length}種`
 }
 
-const attackSource = '<a href="https://note.com/genso_uni/n/n9b7bc70c6233" title="うにうにさん「攻撃間隔の計算方法」" target="_blank" rel="noopener noreferrer">うにうにさんのnote</a>'
+const attackSource = '<a href="https://note.com/genso_uni/n/n9b7bc70c6233" title="うにうにさん「攻撃間隔の計算方法」" target="_blank" rel="noopener noreferrer">うにうにさんのnoteより</a>'
 const attackGuide = `<p>ゲームの「攻撃速度」を入力するか、スクショから読み込みます。ベースの右手武器とオシャレ右手を選び、攻速が付いた左手装備があれば追加します。武器がない場合は「なし」を選べます。</p>
   <p>基礎 ＝ 右手武器 ＋ 左手装備 ＋ オシャレ右手<br>
   右手攻撃速度 ＝ ステータスの攻撃速度 − 基礎<br>
   「右手」には追加効果やギルドスキル、バトンなどの上昇分が含まれます。</p>
   <p>候補は<a href="https://market.genso.game/ja/marketplace/equipments" target="_blank" rel="noopener noreferrer">公式マーケット</a>で固有値を確認した装備です。オシャレは同じレアリティでも数値が異なるため、代表値を使います。例外や店売り品は選択欄の横に固有値を直接入力してください。旧保存の基礎は右手武器の手入力欄に表示します。</p>
   <p>攻撃間隔（秒）＝（5 − 基礎 ÷ 100）÷（1 ＋ 右手 ÷ 100）<br>
-  例えばマーダートラップ239、グリーダーロック9、オシャレSR30なら基礎は278。攻撃速度358から引くと右手は80で、攻撃間隔は約1.233秒です。</p>
-  <p>攻撃速度の計算式は${attackSource}より。記事の検証対象は片手職のシーフとファイターです。他の職業では参考値としてお使いください。</p>
+  ${attackSource}（計算式はご本人の許可を得て使用しています）</p>
+  <p>記事の検証対象は片手職のシーフとファイターです。他の職業では参考値としてお使いください。</p>
+  <p>例えばマーダートラップ239、グリーダーロック9、オシャレSR30なら基礎は278。攻撃速度358から引くと右手は80で、攻撃間隔は約1.233秒です。</p>
   <p>威力100に物理攻撃とクリティカルの補正を掛け、攻撃間隔で割って通常攻撃のDPSを加算します。詠唱中も通常攻撃が続く想定です。「速さ」とは別の値で、ラッシュなどの上昇分は自動加算しません。</p>
   <p>内訳が分からない間は通常攻撃を除いて計算します。合計0は5秒に1発です。「×」で攻撃速度をすべて消せます。</p>`
 
@@ -252,7 +253,7 @@ function timingFields(inDialog = false) {
       ${field('右手','rightAttackSpeed',0,'右手攻撃速度')}
     </div>
     <div class="attack-feedback">
-      <small><span class="credit-subject">攻速の</span><span>計算式</span> ${attackSource}</small>
+      <small>攻撃間隔の計算式 ${attackSource}</small>
       <output class="attack-result" aria-live="polite"></output>
       <button type="button" class="attack-clear" aria-label="攻撃速度を空欄にして通常攻撃を外す" title="通常攻撃を外す" hidden>${icon('close')}</button>
     </div>

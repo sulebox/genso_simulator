@@ -1029,15 +1029,16 @@ main[data-current-job^=drag] #repeatSkill {font-size:clamp(10px,.8vw,13px)}
 .attack-summary span:last-child,.attack-summary span:last-child b {color:var(--red)}
 .attack-summary small {display:block;margin-top:6px;font-size:12px;line-height:1.5}
 .attack-summary+section>h3:first-child {margin-top:0}
+@container (max-width:390px) {
+  .attack-feedback a {display:block;width:fit-content;margin-left:0}
+}
 @container (max-width:375px) {
-  .attack-feedback .credit-subject {display:none}
   .attack-result {font-size:11px;gap:4px}
   .attack-result b {font-size:12px}
   .attack-timing label {gap:3px}
   .attack-feedback {column-gap:3px}
 }
 @container (max-width:310px) {
-  .attack-feedback small span {display:none}
   .attack-timing label {gap:2px}
 }
 @media (max-width:420px) {
