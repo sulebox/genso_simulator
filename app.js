@@ -196,15 +196,16 @@ function castSummary({ bestCast, instants, skills, sharedCast, fallback }) {
   return `${spell}＋<span class="timing">${timing}</span>${instants.length}種`
 }
 
-const attackSource = '<a href="https://note.com/genso_uni/n/n9b7bc70c6233" title="うにうにさん「攻撃間隔の計算方法」" target="_blank" rel="noopener noreferrer">うにうにさんのnote</a>'
+const attackSource = '<a href="https://note.com/genso_uni/n/n9b7bc70c6233" title="うにうにさん「攻撃間隔の計算方法」" target="_blank" rel="noopener noreferrer">うにうにさんのnoteより</a>'
 const attackGuide = `<p>ゲームの「攻撃速度」を入力するか、スクショから読み込みます。ベースの右手武器とオシャレ右手を選び、攻速が付いた左手装備があれば追加します。武器がない場合は「なし」を選べます。</p>
   <p>基礎 ＝ 右手武器 ＋ 左手装備 ＋ オシャレ右手<br>
   右手攻撃速度 ＝ ステータスの攻撃速度 − 基礎<br>
   「右手」には追加効果やギルドスキル、バトンなどの上昇分が含まれます。</p>
   <p>候補は<a href="https://market.genso.game/ja/marketplace/equipments" target="_blank" rel="noopener noreferrer">公式マーケット</a>で固有値を確認した装備です。オシャレは同じレアリティでも数値が異なるため、代表値を使います。例外や店売り品は選択欄の横に固有値を直接入力してください。旧保存の基礎は右手武器の手入力欄に表示します。</p>
   <p>攻撃間隔（秒）＝（5 − 基礎 ÷ 100）÷（1 ＋ 右手 ÷ 100）<br>
-  例えばマーダートラップ239、グリーダーロック9、オシャレSR30なら基礎は278。攻撃速度358から引くと右手は80で、攻撃間隔は約1.233秒です。</p>
-  <p>攻撃速度の計算式は${attackSource}より。記事の検証対象は片手職のシーフとファイターです。他の職業では参考値としてお使いください。</p>
+  ${attackSource}（計算式はご本人の許可を得て使用しています）</p>
+  <p>記事の検証対象は片手職のシーフとファイターです。他の職業では参考値としてお使いください。</p>
+  <p>例えばマーダートラップ239、グリーダーロック9、オシャレSR30なら基礎は278。攻撃速度358から引くと右手は80で、攻撃間隔は約1.233秒です。</p>
   <p>威力100に物理攻撃とクリティカルの補正を掛け、攻撃間隔で割って通常攻撃のDPSを加算します。詠唱中も通常攻撃が続く想定です。「速さ」とは別の値で、ラッシュなどの上昇分は自動加算しません。</p>
   <p>内訳が分からない間は通常攻撃を除いて計算します。合計0は5秒に1発です。「×」で攻撃速度をすべて消せます。</p>`
 
@@ -252,7 +253,7 @@ function timingFields(inDialog = false) {
       ${field('右手','rightAttackSpeed',0,'右手攻撃速度')}
     </div>
     <div class="attack-feedback">
-      <small><span class="credit-subject">攻速の</span><span>計算式</span> ${attackSource}</small>
+      <small>${attackSource}</small>
       <output class="attack-result" aria-live="polite"></output>
       <button type="button" class="attack-clear" aria-label="攻撃速度を空欄にして通常攻撃を外す" title="通常攻撃を外す" hidden>${icon('close')}</button>
     </div>
@@ -529,7 +530,7 @@ function showStatEffects() {
   const rows = tree.statEffects().map(effect => {
     const {node, level, duration} = effect
     return `<section>${art(node)}<div><b>${nameOf(node)}${node.stat ? '' : ' Lv.'+level}</b>
-      <small>${node.source ? node.sourceName + (node.inherited ? 'から自動継承・' : 'から継承・') : ''}${node.estimated ? '常時・仮値' : duration || '常時'}</small><p>${amounts(effect,statNames(effect))}${effect.note || ''}</p></div></section>`
+      <small>${node.source ? node.sourceName + (node.inherited ? 'から自動継承・' : 'から継承・') : ''}${duration || '常時'}</small><p>${amounts(effect,statNames(effect))}${effect.note || ''}</p></div></section>`
   }).join('')
   const total = tree.bonuses()
   const totals = amounts(total, statNames(total))
@@ -678,7 +679,7 @@ function detail(report) {
     ${d.delayed ? `<div><dt>効果終了までの合計威力</dt><dd>${d.delayed}</dd></div>` : ''}
     ${d.poison ? `<div><dt>毒の威力<small>土属性魔法・${d.poison.seconds}秒ごと</small></dt>
       <dd>${d.poison.perHit} × ${d.poison.hits} ＝ ${d.poison.power}</dd></div>` : ''}
-    ${d.hpCost ? `<div><dt>${icon('heart')} 消費HP<small>エレナイR参考値</small></dt><dd>${d.hpCost}</dd></div>` :
+    ${d.hpCostPercent ? `<div><dt>${icon('heart')} 消費HP</dt><dd>${d.hpCostPercent}%</dd></div>` :
       `<div><dt>${icon('drop')} 消費MP</dt><dd>${d.mp}</dd></div>`}
     ${timeFact('再使用', d.cooldown, d.baseCooldown, icon('clock') + ' ')}
     ${timeFact('詠唱', d.cast, d.baseCast)}
@@ -1008,17 +1009,17 @@ function showSplitDps({skills, skillTotal, modifiers}) {
 function showMonkDps({skills, skillTotal}) {
   const rows = skills.map(r => `<tr>
     <th scope="row">${art(r.node)}${r.name} <small>Lv.${r.level}</small>${followUpNote(r)}</th>
-    <td>${r.power / r.hits} × ${r.hits}</td>
+    <td>${r.followUp?.active && r.node.stealthPower ? (r.power - r.followUp.power) + ' ＋ ' + r.followUp.power : (r.power / r.hits) + ' × ' + r.hits}</td>
     <td>${seconds(r.interval)}秒</td><td>${r.value.toFixed(1)}</td></tr>`).join('')
   showDialog('モンクDPSの内訳', `<section>
     ${heading('解放した攻撃スキル', `<strong>${skillTotal.toFixed(1)}</strong>`)}
-    ${rows ? `<table><thead><tr><th>スキル</th><th>威力 × 回数</th><th>再使用</th><th>DPS</th></tr></thead>
+    ${rows ? `<table><thead><tr><th>スキル</th><th>威力の内訳</th><th>再使用</th><th>DPS</th></tr></thead>
       <tbody>${rows}</tbody></table>` : '<p>中央の右にある「鉄拳」を解放すると、攻撃スキルのDPSが表示されます。</p>'}
     </section>
     <div class="dps-notes">
       ${heading(tree.maxHits ? '最大ヒット' : '最少ヒット')}
-      <p>各スキルの威力にヒット数を掛け、再使用時間で割って合計します。聖魔群狼拳は「最大ヒット」で回数を切り替えられます。Lv.1の威力は1撃100と仮定しています。</p>
-      <p>隠密をオンにした技にだけ追撃を加えます。猛虎砲は1撃、魔狼千牙拳は2〜4撃で、1撃の威力は本体と同じと仮定します。幽隔の効果時間や再使用待ちは考慮していません。</p>
+      <p>各スキルの全ヒットの合計威力を再使用時間で割って合算します。聖魔群狼拳は「最大ヒット」で回数を切り替えられます。</p>
+      <p>隠密をオンにした技にだけ追撃を加えます。猛虎砲は威力378の追撃が1回入ります。魔狼千牙拳の追撃は2〜4撃で、威力は1撃130と仮定します。幽隔の効果時間や再使用待ちは考慮していません。</p>
       <p>玄武の反撃、能力の固定値、回復や強化に使う時間は計算から除いています。</p>
     </div>`, 'dps-dialog monk-dps')
 }
@@ -1069,7 +1070,7 @@ function showAssassinDps({skills, skillTotal, modifiers}) {
       ${assassinEyeNote(modifiers)}
       ${heading('計算の前提')}
       <p>表の威力は1回の発動で当たる全ヒットの合計です。精神集中は物理分、魔導眼は魔法分を強化し、再使用秒数で割ります。</p>
-      <p>隠密をオンにした技だけ、毎回隠密状態から使う想定です。エレナイの検証値を参考に、黒龍閃・黒龍滅波は各レベルで200、影斬りは150×2、大影切断は250×2＋150×2の物理追撃を加算します。</p>
+      <p>隠密をオンにした技だけ、毎回隠密状態から使う想定です。黒龍閃・黒龍牙撃・黒龍滅波には威力260、黒龍影伏波には234、影斬りには180、大影切断には312の闇属性物理追撃を1回加算します。</p>
       <p>${delayed ? `毒手は全段で威力${delayed}です。` : ''}影斬りの毒などの継続ダメージ、割合ダメージ、敵の耐性変化は集計に含めていません。</p>
     </div>`, 'dps-dialog assassin-dps')
   bindSpeedForm()
@@ -1142,7 +1143,7 @@ function showDps() {
     </div>`).join('')}</div>
     <div class="dps-notes"><p>${tree.job.name}の各攻撃スキルの威力を再使用秒数で割り、適用中の倍率を掛け合わせます。攻撃力+40などの固定値は除き、表示時に小数第1位へ丸めています。</p>
     ${tree.job.hpCondition ? `<p>${hpNote()} 血獄撃は${lowHpLabel}のとき、本体200に物理追撃400を加えて威力600で計算します。渾身薙ぎは敵1体分、魂震練気斬は物理と魔法の両方を数え、物理分にだけ補正を掛けます。</p>
-      <p>熾烈なる報復の物理クリティカル倍率+1は「1 ÷ 2 × 0.5」で換算します。発動回数が敵に左右される反撃は含めません。威力はGameWithの2024年9月時点の参考値です。</p>` :
+      <p>熾烈なる報復の物理クリティカル倍率+1は「1 ÷ 2 × 0.5」で換算します。発動回数が敵に左右される反撃は含めません。</p>` :
       '<p>砂嵐の陣はクリティカル倍率+0.5を「0.5 ÷ 2 × 0.5」で換算します。</p>'}</div>`, 'dps-dialog')
 }
 $('#points').onclick = showDps
@@ -1164,7 +1165,7 @@ function showSaves() {
   // 旧版の構成もプレビューと読込を揃え、別のスロットへの保存では原本を維持する。
   const builds = tree.job.migrateSave ? slots.map(tree.job.migrateSave) : slots
   showDialog('保存・読込', `<p>${tree.job.name}の振り分けをこのブラウザに保存します。次回はここから読み込めます。</p>
-    ${builds.some((build,i) => build !== slots[i]) ? '<p>以前の構成は、現在使えるスキルだけで使用SPを再計算しています。</p>' : ''}
+    ${builds.some((build,i) => build !== slots[i]) ? '<p>旧版の構成では、未実装のマスを除き、[継承]HP+300に必要な「平和な心」までの未取得マスを補って使用SPを再計算します。元の保存データはそのままです。</p>' : ''}
     <div class="slots">${builds.map((value,i) => {
       const valid = tree.valid(value)
       const spent = valid && Object.values(value.levels).reduce((sum,v)=>sum+v,0)
@@ -1227,6 +1228,12 @@ function showSaves() {
   })
 }
 $('#saves').onclick = showSaves
+const rebirthArticles = {
+  thief:'ndba82befe172', fighter:'n6d685098d4d2', wizard:'n96a381d59b48', cleric:'n89cfa39a2ccd',
+  monk:'nf0dae845e1c6', assassin:'n1dfb7fe36b23', bishop:'n43e8a6926e92',
+  magicKnight:'n64144e3c4c65', guardian:'n4e08137b03fe', warlock:'nb419a77c8eb0',
+  dragLancer:'nc991586e2b05', dragSaber:'ndbb32b8a8b2a', dragBuster:'n1b45e1d22c7e'
+}
 $('#help').onclick = () => showDialog('使い方', `
   ${heading('スキルを選ぶ')}
   <p>上部のアイコンで${jobs.map(job => job.name).join('、')}を切り替えられます。振り分けと「元に戻す」の履歴は職業ごとに残ります。中央の職業マスが起点です。朱色の輪が付いたマスの横の「▲」でスキルを解放し、もう一度押すとレベルが上がります。PCでは操作したスキルの詳細が右欄に表示されます。アイコンを選ぶと、鍵が付いていても詳細を確認できます。</p>
@@ -1271,21 +1278,12 @@ $('#help').onclick = () => showDialog('使い方', `
   ${heading('マップ操作')}
   <p>ドラッグで移動、ホイールやピンチで拡大・縮小できます。左下の枠のボタンで全体に戻ります。中央の職業マスを選ぶと、職業情報に戻ります。</p>
   ${heading('データについて')}
-  <p>非公式のシミュレーターです。スキルの説明・消費MPは
-    GameWith NFTの<a href="https://gamewith-nft.jp/genso-kishi/p5939" target="_blank" rel="noopener noreferrer">シーフ</a>、<a href="https://gamewith-nft.jp/genso-kishi/p5679" target="_blank" rel="noopener noreferrer">ファイター</a>、<a href="https://gamewith-nft.jp/genso-kishi/p5961" target="_blank" rel="noopener noreferrer">ウィザード</a>、<a href="https://gamewith-nft.jp/genso-kishi/p5986" target="_blank" rel="noopener noreferrer">クレリック</a>、<a href="https://gamewith-nft.jp/genso-kishi/p6018" target="_blank" rel="noopener noreferrer">モンク</a>、<a href="https://gamewith-nft.jp/genso-kishi/p6697" target="_blank" rel="noopener noreferrer">アサシン</a>、<a href="https://gamewith-nft.jp/genso-kishi/p6007" target="_blank" rel="noopener noreferrer">ビショップ</a>、<a href="https://gamewith-nft.jp/genso-kishi/p6750" target="_blank" rel="noopener noreferrer">マジックナイト</a>、<a href="https://gamewith-nft.jp/genso-kishi/p6778" target="_blank" rel="noopener noreferrer">ガーディアン</a>、<a href="https://gamewith-nft.jp/genso-kishi/p6673" target="_blank" rel="noopener noreferrer">ウォーロック</a>の一覧を参考にしています。</p>
-  <p>選択継承の対象はエレナイRの職業別スキル表の継承印を参考にしています。元素騎士の実際の継承対象とは異なる場合があります。威力と再使用時間は各職業のツリーのLv.1と共通です。</p>
-  <p>各職業のクエスト報酬は「骨までしゃぶって」「美味しく飲むコツ」「最強目指してコツコツと」までを収録しています。</p>
-  <p>竜職はエレナイRの<a href="https://genso-kouryaku.com/skill-draglancer/" target="_blank" rel="noopener noreferrer">ドラグランサー</a>、<a href="https://genso-kouryaku.com/skill-dragsaber/" target="_blank" rel="noopener noreferrer">ドラグセイバー</a>、<a href="https://genso-kouryaku.com/skill-dragbuster/" target="_blank" rel="noopener noreferrer">ドラグバスター</a>を参照しました。セイバー7系統、バスター8系統のLv.2以降は12月13日の修正表の威力と説明欄に合わせました。ランサーの継承HP+300とバスターの継承知力+150は、同じクエストの他職の報酬から推定した値です。</p>
-  <p>ウォーロックの分岐は<a href="https://www.marcsimz.com/gensokishi-warlock/" target="_blank" rel="noopener noreferrer">ゲーム画面</a>を参考にし、継承知力はGameWithの+150に合わせました。攻撃6種のLv.2以降は12月13日の威力修正表を参照しています。</p>
-  <p>ガーディアンの分岐は<a href="https://www.marcsimz.com/gensokishi-guardian/" target="_blank" rel="noopener noreferrer">ゲーム画面</a>を参考にしています。パイルバンカーの先の継承HPはクエスト報酬の+300、一心盾の先は旧画面の+40として計算しています。攻撃4種のLv.2以降は12月13日の威力修正表に合わせました。</p>
-  <p>マジックナイトの分岐は<a href="https://www.marcsimz.com/gensokishi-magicknight/" target="_blank" rel="noopener noreferrer">ゲーム画面</a>を参考にし、継承HPはGameWithの+300を採用しました。攻撃6種のLv.2以降には12月13日の威力修正表を使っています。</p>
-  <p>皆殺しの誓いの速さによる補正は<a href="https://note.com/sulebox/n/nec5023d64563" target="_blank" rel="noopener noreferrer">SULEBOXの構成例</a>を参考にしています。Lv.2以降の本体威力は12月13日の修正表の数値欄を使っています。</p>
-  <p>死神の眼・死神の殺意のクリ値と倍率、隠密追撃、影斬りの毒はエレナイ潜在禁書庫の<a href="https://sites.google.com/view/senzai-etigoya/ホーム/職業スキル/アサシン" target="_blank" rel="noopener noreferrer">アサシン</a>の参考値です。血獄撃の火事場追撃は同サイトの<a href="https://sites.google.com/view/senzai-etigoya/ホーム/職業スキル/ファイター" target="_blank" rel="noopener noreferrer">ファイター</a>でも確認しています。</p>
-  <p><a href="https://sites.google.com/view/senzai-etigoya/ホーム/職業スキル/ドラグセイバー" target="_blank" rel="noopener noreferrer">ドラグセイバー</a>と<a href="https://gamewith-nft.jp/genso-kishi/p6018" target="_blank" rel="noopener noreferrer">モンク</a>は発動条件と追撃回数を参照し、追撃1発の威力を修正表の本体1発分と同じと仮定しています。</p>
-  <p>モンクの攻撃3種はLv.2以降に威力修正表の値を使用しています。聖魔群狼拳のLv.1は1撃100と仮定しています。</p>
-  <p>クレリックの攻撃3種はLv.2以降に威力修正表の値を使用しています。「[継承]HP+300」の位置は資料から推定しています。</p>
-  <p>シーフは検証用スプレッドシートの威力・再使用時間を使用しています。ファイター、ウィザード、ビショップはGameWithの2024年9月時点の値を使用しています。ヘルフレイムの1撃時の威力は<a href="https://universeandspirit.com/2022/12/07/aria-speed-gensokishi/" target="_blank" rel="noopener noreferrer">詠唱速度の解説</a>も参照しています。</p>
-  <p>マスの位置と接続はゲーム画面を基にしています。ビショップの分岐と継承値は<a href="https://note.com/genso_uni/n/n43e8a6926e92" target="_blank" rel="noopener noreferrer">ビショップのツリー画像</a>で確認しています。ゲーム本体とは連携していません。</p>`, 'help-dialog')
+  <p>非公式のシミュレーターです。ゲーム本体とは連携していません。</p>
+  <p>スキルの威力、強化効果、消費量、詠唱・再使用時間は、うにうにさんのnoteにある全13職の「Re:birth」スキル一覧と照合しました。<a href="https://note.com/genso_uni/n/${rebirthArticles[tree.job.id]}" target="_blank" rel="noopener noreferrer">${tree.job.name}のスキル一覧を見る</a></p>
+  <p>選択継承は<a href="https://note.com/genso_uni/n/na5cfa8f75624" target="_blank" rel="noopener noreferrer">継承スキル一覧</a>とツリーの印を参照し、各職業のLv.1の値を使います。クエスト報酬は「骨までしゃぶって」「美味しく飲むコツ」「最強目指してコツコツと」までです。</p>
+  <p>GameWith NFT、エレナイRの職業別スキル表、威力修正表と検証用シートも参考にしています。ゲーム画面に記載のない効果には以下の推定を含みます。</p>
+  <p>死神の眼・死神の殺意のクリ値と倍率、影斬りの毒の威力や回数は<a href="https://sites.google.com/view/senzai-etigoya/ホーム/職業スキル/アサシン" target="_blank" rel="noopener noreferrer">エレナイ潜在禁書庫</a>の参考値です。皆殺しの誓いの速さによる補正は<a href="https://note.com/sulebox/n/nec5023d64563" target="_blank" rel="noopener noreferrer">SULEBOXの構成例</a>を参照しました。</p>
+  <p>魔狼千牙拳とドラグセイバーの火事場での追撃は、本体の1撃と同じ威力で試算します。ヘルフレイムの1撃時の威力は<a href="https://universeandspirit.com/2022/12/07/aria-speed-gensokishi/" target="_blank" rel="noopener noreferrer">詠唱速度の解説</a>を参考にしました。</p>`, 'help-dialog')
 document.addEventListener('keydown', e => {
   if (modal.open || e.target.matches?.('input')) return
   if (e.key === 'Escape') select(null)

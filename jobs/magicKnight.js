@@ -20,8 +20,8 @@ const magicKnight = (() => {
     const damage = element + '属性の矢で物理と魔法のダメージを与え、'
     return { id, parent, x, y, icon, name, finalName, ...arrows,
       mp:[24,27,30,33,39], cooldown:[10,10,10,10,12],
-      effect:i => damage + (15 + 5*i) + '秒間、敵の' + weakness + '耐性を' + (50 + 10*i) + '下げます。',
-      finalEffect:damage + '20秒間、敵の' + last + '下げます。' }
+      effect:i => damage + [15,10,15,15][i] + '秒間、敵の' + weakness + '耐性を' + [50,50,70,70][i] + '下げます。',
+      finalEffect:damage + '15秒間、敵の' + last + '下げます。' }
   }
   function wave(hitPower, hits) {
     return { type:'魔法攻撃', magical:true, cast:2, cooldown:30, hits,
@@ -53,7 +53,7 @@ const magicKnight = (() => {
   const guard = [10,15,20,25,20]
   const nodes = [
     // 左上の火属性と魔波
-    arrow('fireArrow','root',362,350,0,'ファイアーアロー','メルトアロー','火','水','物理耐性を60'),
+    arrow('fireArrow','root',362,350,0,'ファイアーアロー','メルトアロー','火','水','物理耐性を50'),
     ward('fireWard','fireArrow',213,289,1,'炎','火',{知力:elementalBoost}),
     stat('attack','fireWard',87,351,'攻撃力',40),
     stat('intellect','attack',87,236,'知力',40),
@@ -65,7 +65,7 @@ const magicKnight = (() => {
 
     // 右上の風属性とマジックスラスト
     stat('mp','root',621,352,'最大MP',40),
-    arrow('thunderArrow','mp',772,257,3,'サンダーアロー','インパルスアロー','風','火','クリティカル耐性を40%'),
+    arrow('thunderArrow','mp',772,257,3,'サンダーアロー','インパルスアロー','風','火','クリティカル耐性を30%'),
     ward('windWard','thunderArrow',923,342,4,'風','風',{速さ:elementalBoost}),
     { id:'surge', parent:'windWard', x:877, y:140, icon:5, name:'マジックサージ', finalName:'マジックサイフォン',
       ...wave([48,64,70,91,200],[7,7,9,9,5]), mp:[29,33,38,42,45],
@@ -99,7 +99,7 @@ const magicKnight = (() => {
       effect:i => (i < 2 ? 40 : 60) + '秒間、敵のリンクを切り、ガード値・速さ' + (i ? '・器用' : '') +
         'を各' + (i === 3 ? 40 : 20) + '下げます。' + (i >= 2 ? 'より遠くの敵にも届きます。' : ''),
       finalEffect:'自分の周囲にいる最大50体の敵のリンクを切り、40秒間、ガード値・速さ・器用を各40下げます。' },
-    arrow('frostArrow','vision',914,469,11,'フロストアロー','アシッドアロー','水','風','速さを40'),
+    arrow('frostArrow','vision',914,469,11,'フロストアロー','アシッドアロー','水','風','速さを30'),
     ward('waterWard','frostArrow',846,674,12,'水','水',{精神:bodyBoost,沈黙耐性:[0,0,50,50,70]}),
     stat('intellectRight','waterWard',679,715,'知力',40)
   ]

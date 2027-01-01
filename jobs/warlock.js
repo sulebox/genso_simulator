@@ -69,7 +69,7 @@ const warlock = (() => {
       ...ice([42,53,54,68,74],[6,6,8,8,8]) },
     { id:'iceBlaze', parent:'iceBreath', x:355, y:62, icon:4,
       name:'アイスブレイズ', finalName:'アイスヘックス', mp:[28,32,37,41,49],
-      ...ice([80,99,102,128,132],[7,7,9,9,5],154) },
+      ...ice([80,99,102,128,154],[7,7,9,9,5],132) },
     stat('inheritMp','iceBreath',500,45,'最大MP',true),
     { id:'thunder', parent:'iceBreath', x:672, y:65, icon:5, ...spell,
       name:'サンダーブレイク', finalName:'双雷爆', power:[340,350,440,457,548*2], hits:[1,1,1,1,2],

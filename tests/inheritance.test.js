@@ -31,9 +31,24 @@ test('4系統で基本職・上級職2つ・竜職3つの間を相互に継承�
   }
 })
 
-test('選択継承66種を各対応職でLv.1として参照し、元職Lv.5の派生効果・名称を使わない', () => {
+test('カウンターアタック、筋骨隆々、キュアサイレンスは継承先でLv.1の効果を使う', () => {
+  const {fighter,guardian,bishop,cleric} = roster()
+  learn(fighter,'counter',4)
+  learn(fighter,'physique',5)
+  assert(guardian.toggleLink('fighter:counter'))
+  assert(guardian.toggleLink('fighter:physique'))
+  const stats = guardian.bonuses()
+  assert.equal(stats.flat.腕力,200)
+  assert.equal(stats.flat.体力,200)
+  assert.equal(stats.percent.攻撃力,undefined)
+  learn(bishop,'cureSilence',5)
+  assert(cleric.toggleLink('bishop:cureSilence'))
+  assert.equal(SkillTree.details(cleric.equipped[0],1).type,'沈黙治癒')
+})
+
+test('選択継承69種を各対応職でLv.1として参照し、元職Lv.5の派生効果・名称を使わない', () => {
   const { net } = roster()
-  assert.equal(net.skills.size,66)
+  assert.equal(net.skills.size,69)
   for (const src of net.trees.values()) {
     for (const n of src.nodes) learn(src,n.id,n.max)
   }
@@ -84,19 +99,19 @@ test('未解放・対象外・同職・他系統・重複・4枠目を拒否し�
   for (const id of ['monk:fist','assassin:flash','dragSaber:dance']) assert(thief.toggleLink(id))
   assert(!thief.toggleLink('monk:tiger'))
   assert.equal(thief.spent,2)
-  near(thief.dps().skillTotal,before+19+400/15+200/15)
+  near(thief.dps().skillTotal,before+19+400/15+200/18)
   assert.equal(thief.equipped.length,3)
   thief.undo()
   near(thief.dps().skillTotal,before+19+400/15)
   assert(thief.setSkillStealth('assassin:flash',true))
-  near(thief.dps().skillTotal,before+19+600/15)
+  near(thief.dps().skillTotal,before+19+660/15)
   assert(thief.toggleLink('assassin:flash'))
   assert.deepEqual(thief.stealthSkills,[])
   near(thief.dps().skillTotal,before+19)
   assert(!monk.toggleLink('thief:fist'))
 })
 
-test('継承した黒龍2種はLv.1の本体にそれぞれ物理200を追撃。継承先の隠密と再使用速度を使う', () => {
+test('継承した黒龍2種はLv.1の本体にそれぞれ物理260を追撃。継承先の隠密と再使用速度を使う', () => {
   const {thief,assassin} = roster()
   learn(assassin,'flash',5)
   learn(assassin,'wave',5)
@@ -105,19 +120,19 @@ test('継承した黒龍2種はLv.1の本体にそれぞれ物理200を追撃。
   thief.setSpeeds(100,108)
   near(thief.dps().skillTotal,(400/15+750/20)*1.08)
   assert(thief.setSkillStealth('assassin:flash',true))
-  near(thief.dps().skillTotal,(600/15+750/20)*1.08)
+  near(thief.dps().skillTotal,(660/15+750/20)*1.08)
   assert(thief.setSkillStealth('assassin:wave',true))
-  near(thief.dps().skillTotal,(600/15+950/20)*1.08)
-  assert.deepEqual(thief.dps().skills.map(r=>[r.level,r.power,r.magicPower,r.hits]),[[1,600,400,3],[1,950,750,4]])
+  near(thief.dps().skillTotal,(660/15+1010/20)*1.08)
+  assert.deepEqual(thief.dps().skills.map(r=>[r.level,r.power,r.magicPower,r.hits]),[[1,660,400,3],[1,1010,750,4]])
   assert.deepEqual(assassin.stealthSkills,[])
 })
 
 test('継承した隠密の保存・読込は継承元に影響せず、基本職の変更で対象外になった技の指定を解除する', () => {
   const {net,monk,assassin} = roster()
   const legacy = {base:'thief',levels:{},links:['assassin:flash','assassin:wave'],stealth:true}
-  near(monk.dpsForBuild(legacy,true).skillTotal,600/15+950/20)
+  near(monk.dpsForBuild(legacy,true).skillTotal,660/15+1010/20)
   assert(net.load(monk,legacy))
-  near(monk.dps().skillTotal,600/15+950/20)
+  near(monk.dps().skillTotal,660/15+1010/20)
   assert(monk.setSkillStealth('assassin:wave',false))
   const saved = monk.snapshot()
   assert(monk.switchBase('cleric'))
@@ -129,7 +144,7 @@ test('継承した隠密の保存・読込は継承元に影響せず、基本�
   assert.equal(monk.dps().skillTotal,0)
   assert(!monk.snapshot().stealthSkills.includes('assassin:flash'))
   assert(net.load(monk,saved))
-  near(monk.dps().skillTotal,600/15+750/20)
+  near(monk.dps().skillTotal,660/15+750/20)
   near(assassin.dps().skillTotal,400/15+750/20)
 })
 

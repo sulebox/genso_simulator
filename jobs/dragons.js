@@ -5,12 +5,11 @@ const dragonSkills = (() => {
     最大MP:['assets/wizard-stats.svg',0],知力:['assets/wizard-stats.svg',1],
     攻撃力:['assets/skills-ink.svg',12],速さ:['assets/skills-ink.svg',13],器用:['assets/monk-ink.svg',12]
   }
-  function stat(id, parent, x, y, key, amount = 40, inherited = false, estimated = false) {
+  function stat(id, parent, x, y, key, amount = 40, inherited = false) {
     const [atlas,icon] = inherited ? ['assets/skills-ink.svg',14] : art[key]
-    return {id,parent,x,y,atlas,icon,max:1,stat:key,amount,inherited,estimated,type:'パッシブ',
+    return {id,parent,x,y,atlas,icon,max:1,stat:key,amount,inherited,type:'パッシブ',
       name:(inherited ? '[継承]' : '') + key.replace('最大','') + '+' + amount,
-      effect:key + 'が' + amount + '上がります。' + (inherited ? '転職後も効果が続きます。' : 'この職業の間は常に有効です。') +
-        (estimated ? '「骨までしゃぶって」の報酬値は、他職の同じ能力を参考にした仮の値です。' : '')}
+      effect:key + 'が' + amount + '上がります。' + (inherited ? '転職後も効果が続きます。' : 'この職業の間は常に有効です。')}
   }
   function mixed(physical, magic, magicHits = 1) {
     const magicPower = magic.map(p => p * magicHits)

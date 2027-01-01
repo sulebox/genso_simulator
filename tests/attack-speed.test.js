@@ -137,11 +137,15 @@ test('狩猟の刻は通常攻撃に適用し、魔導銃の威力は変えな�
   learn(t,'frostBullet')
   t.setAttackSpeed(100)
   t.setAttackSpeed(0,null,'rightAttackSpeed')
-  learn(t,'hunt',1)
-  near(t.dps().normalDps,25*1.10)
-  learn(t,'hunt',5)
-  near(t.dps().normalDps,25*1.15)
-  near(t.dps().skillTotal,137/4)
+  for (let lv = 1; lv <= 5; lv++) {
+    learn(t,'hunt',lv)
+    const rate = [5,6,7,8,7][lv-1]
+    const int = [200,210,230,260,250][lv-1]
+    assert.equal(t.bonuses().percent.攻撃力,rate)
+    assert.equal(t.bonuses().flat.知力,int)
+    near(t.dps().normalDps,25*(1+rate/100))
+    near(t.dps().skillTotal,137/6)
+  }
 })
 
 test('継承技に使う速度は継承先のもの。通常攻撃を足すのは詠唱中も1回だけ', () => {

@@ -82,10 +82,10 @@ test('威力修正表の吸収魔法3種とサンダーブレイクを全レベ�
 test('氷と毒は全段の基礎威力を別記し、コラプスの2種は終了時ダメージなし', () => {
   for (const [id,totals] of [
     ['iceBreath',[42*6,53*6,54*8,68*8,74*8]],
-    ['iceBlaze',[80*7,99*7,102*9,128*9,(132+154)*5]],
+    ['iceBlaze',[80*7,99*7,102*9,128*9,(154+132)*5]],
     ['armor',[60,68,80,94,0]], ['sword',[80,91,107,125,0]], ['arms',[128,146,171,200,235]]
   ]) assert.deepEqual(totals.map((_,i) => detail(id,i+1).delayed),totals)
-  assert.match(detail('iceBlaze',5).effect,/水属性の威力132と物理属性の威力154/)
+  assert.match(detail('iceBlaze',5).effect,/水属性の威力154と物理属性の威力132/)
   assert.equal(detail('armor',5).type,'弱体化')
   assert.equal(detail('sword',5).type,'弱体化')
   assert.equal(detail('arms',5).type,'毒')

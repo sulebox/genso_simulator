@@ -95,11 +95,10 @@ const cleric = (() => {
       name:'ホーリースマイト', finalName:'正義の暴打', finalType:'物理攻撃',
       power:smite.map((v,i) => v + smiteMagic[i]), magicPower:smiteMagic, mp:[21,25,28,31,30], cooldown:10,
       finalEffect:'命中補正+20。敵1体に光属性の物理ダメージを与えます。' },
-    stat('inheritHp','smite',647,661,'最大HP',300,true),
     { id:'illusion', parent:'angel', x:347, y:473, icon:13, type:'弱体化',
       name:'まやかしの光', finalName:'堕落の光', mp:[21,24,26,28,28], cooldown:10,
-      effect:i => '1分間、範囲内の敵のリンクを切り、知力を' + intDown[i] + 'と' + intDown[i] + '%' +
-        (i >= 2 ? '、器用を' + (i === 2 ? 10 : 20) + 'と20%' : '') + '下げます。',
+      effect:i => '1分間、範囲内の最大30体の敵のリンクを切り、知力を' + intDown[i] + 'と' + intDown[i] + '%' +
+        (i >= 2 ? '、器用を' + (i === 2 ? '10と10%' : '20と20%') : '') + '下げます。',
       finalEffect:'15秒間、範囲内の最大30体の敵のリンクを切り、知力・器用・速さを各23%下げます。' },
     stat('intellect','illusion',214,557,'知力',40),
     { id:'silence', parent:'intellect', x:347, y:652, icon:14, type:'沈黙',
@@ -108,14 +107,21 @@ const cleric = (() => {
     { id:'peace', parent:'silence', x:497, y:726, icon:15, type:'毒',
       name:'平和な心', finalName:'悔根の心', mp:[11,11,11,11,22], cooldown:[18,14,14,11,20],
       effect:i => '敵のヘイトを' + (i >= 2 ? '大きく' : '') + '下げ、攻撃速度' + (i >= 2 ? 'と攻撃力' : '') + 'を下げる毒を付与します。',
-      finalEffect:'敵のヘイトをさらに大きく下げます。攻撃速度と攻撃力を下げる毒に加え、一定の確率で沈黙も与えます。' }
+      finalEffect:'敵のヘイトをさらに大きく下げます。攻撃速度と攻撃力を下げる毒に加え、一定の確率で沈黙も与えます。' },
+    stat('inheritHp','peace',666,707,'最大HP',300,true)
   ]
   return {
     id:'cleric', name:'クレリック', english:'CLERIC',
-    // 旧版の未実装マスだけを読込時に除外する。以前の保存スロットは上書きしない。
+    // 旧版では継承HPがホーリースマイトの先にあった。元の保存スロットは変更しない。
     migrateSave(build) {
-      if (!Object.hasOwn(build?.levels ?? {}, 'crusade')) return build
-      const { crusade, ...levels } = build.levels
+      const old = build?.levels
+      if (!old) return build
+      const movedHp = old.inheritHp && old.smite && !old.peace
+      if (!movedHp && !Object.hasOwn(old,'crusade')) return build
+      const { crusade, ...levels } = old
+      if (movedHp) {
+        for (const id of ['illusion','intellect','silence','peace']) levels[id] ??= 1
+      }
       return { ...build, levels }
     },
     portrait:'assets/cleric-sketch.png', atlas:'assets/cleric-ink.svg',

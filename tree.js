@@ -584,6 +584,7 @@ class SkillTree {
       const level = n.source ? 1 : levels[n.id]
       if (!level || !n.power) continue
       const d = SkillTree.details(n, level, lowHp, maxHits, stealthSkills.includes(n.id), {castSpeed, cooldownSpeed})
+      if (!d.power) continue // フリーズブレスはLv.5で初めて攻撃になる
       const base = d.baseInterval ? d.power / d.baseInterval : 0
       skills.push({ node:n, name:d.name, level, power:d.power, hits:d.hits, magicPower:d.magicPower, followUp:d.followUp,
         baseCast:d.baseCast, cast:d.cast, cooldown:d.cooldown, interval:d.interval,
@@ -688,10 +689,12 @@ class SkillTree {
     const extra = maxHits && at(node.extra)
     const basePower = extra?.power || at(node.power)
     const baseHits = extra?.hits || at(node.hits) || 1
-    // モンク・ドラグセイバーは追加回数のみ判明しているため、1撃を本体と同威力で試算。
+    // 追撃の威力が明記されていない連撃だけ、本体と同じ1撃分で試算。
     const bonusHits = final && (node.stealthHits?.[maxHits ? 1 : 0] || node.lowHpBonusHits)
     const ambush = (final && node.finalAmbush) || node.ambush
-    const groups = bonusHits ? [{perHit:basePower / baseHits,hits:bonusHits}] : ambush || (final && node.lowHpExtra)
+    const groups = ambush ? [{perHit:ambush,hits:1}]
+      : bonusHits ? [{perHit:node.stealthPower ?? basePower / baseHits,hits:bonusHits}]
+      : final && node.lowHpExtra
     const followUp = groups ? {
       active:ambush || node.stealthHits ? stealth : lowHp,
       hits:groups.reduce((sum, g) => sum + g.hits, 0),
@@ -712,7 +715,7 @@ class SkillTree {
       name: final && node.finalName ? node.finalName : node.name,
       type, level, power, magicPower:node.magical ? basePower : at(node.magicPower) || 0, followUp,
       poison:poison && { ...poison, power:poison.perHit * poison.hits, magicPower:poison.perHit * poison.hits },
-      hits, mp: at(node.mp), hpCost:at(node.hpCost), defensePower:at(node.defensePower) || 0, defenseBased:final && !!node.finalDefense,
+      hits, mp: at(node.mp), hpCostPercent:at(node.hpCostPercent), defensePower:at(node.defensePower) || 0, defenseBased:final && !!node.finalDefense,
       threat:at(node.threat), counterPower:at(node.counterPower),
       recovery: at(node.recovery), recoveryTicks: at(node.recoveryTicks) || 1,
       baseCast, baseCooldown, baseInterval, cast, strength: at(node.strength), cooldown, interval, delayed:at(node.delayed), delayedHits:at(node.delayedHits) || 1,
@@ -720,8 +723,7 @@ class SkillTree {
       instant:power > 0 && cast === 0 && cooldown > 0,
       dps: power && interval ? (power / interval).toFixed(1) : null,
       effect: (typeof effect === 'function' ? effect(index) : effect) +
-        (ambush ? '隠密時は闇属性の物理追撃（推定威力' +
-          ambush.map(g => g.perHit + '×' + g.hits).join('＋') + '）が入ります。' : '') +
+        (ambush ? '隠密時は威力' + ambush + 'の闇属性物理追撃が1回入ります。' : '') +
         (node.stealthDrain ? '隠密時は与えたダメージの' + node.stealthDrain + '%分のHPを追加で回復します。' : ''),
       extraRecovery:stealth && node.stealthDrain ? node.stealthDrain : 0
     }

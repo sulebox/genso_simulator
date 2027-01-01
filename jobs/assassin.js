@@ -13,9 +13,7 @@ const assassin = (() => {
       effect:key + 'が' + amount + '上がります。' + (inherited ? '転職後も効果が続きます。' : 'アサシンの間は常に有効です。')}
   }
   const flash = [200,252,264,346,204], wave = [250,315,330,432,480], waveHits = [3,3,3,3,2]
-  // エレナイ潜在禁書庫の参考値。12/13の威力修正は本体のみに適用する。
-  const dragonAmbush = [{perHit:200,hits:1}]
-  const shadowAmbush = [{perHit:150,hits:2}]
+  // 隠密追撃はRe:birthの表示値。毒の回数と間隔はエレナイの参考値。
   const poison = {perHit:50,hits:6,seconds:10}, strongPoison = {perHit:100,hits:4,seconds:3}
   // 実機の強化画面で全5段階を確認。魔導眼では攻撃力補正がなくなり、魔法威力が上がる。
   const durations = ['3分20秒','3分20秒','5分','5分','5分']
@@ -51,20 +49,20 @@ const assassin = (() => {
     stat('attackTop','root',500,250,'攻撃力'),
     { id:'flash',parent:'attackTop',x:500,y:140,icon:0,
       name:'黒龍閃',finalName:'黒龍牙撃',type:'魔法攻撃',finalType:'物理攻撃',
-      power:flash.map(p=>p*2),hits:2,magicPower:flash.map((p,i)=>i===4?0:p*2),ambush:dragonAmbush,
+      power:flash.map(p=>p*2),hits:2,magicPower:flash.map((p,i)=>i===4?0:p*2),ambush:260,
       cooldown:[15,15,12,12,9],mp:[27,31,31,36,26],
       effect:i => '威力' + flash[i] + 'の闇属性' + (i === 4 ? '物理' : '魔法') + '攻撃を2回放ちます。' },
     stat('mindTop','flash',500,42,'知力'),
     { id:'wave',parent:'mindTop',x:311,y:153,icon:1,
       name:'黒龍滅波',finalName:'黒龍影伏波',type:'魔法攻撃',
-      power:wave.map((p,i)=>p*waveHits[i]),hits:waveHits,magicPower:wave.map((p,i)=>p*waveHits[i]),ambush:dragonAmbush,
+      power:wave.map((p,i)=>p*waveHits[i]),hits:waveHits,magicPower:wave.map((p,i)=>p*waveHits[i]),ambush:260,finalAmbush:234,
       cooldown:[20,20,16,16,16],mp:[55,62,62,70,58],
       effect:i => '威力' + wave[i] + 'の闇属性魔法攻撃を' + waveHits[i] + '回放ちます。' +
         (i === 4 ? '隠密中に使うと、攻撃後に再び隠密状態になります。' : '') },
     stat('inheritAttack','mindTop',689,150,'攻撃力',true),
     { id:'shadow',parent:'inheritAttack',x:815,y:255,icon:2,
       name:'影斬り',finalName:'大影切断',type:'物理攻撃',power:[120,189,198,216,240],
-      ambush:shadowAmbush,finalAmbush:[{perHit:250,hits:2},...shadowAmbush],
+      ambush:180,finalAmbush:312,
       poison:[poison,poison,poison,strongPoison,strongPoison],
       cooldown:[25,25,20,16,20],mp:[30,32,35,37,39],
       effect:i => '闇属性の一撃で、一定確率で' + (i < 3 ? '毒' : '麻痺を誘発しやすい強い毒') +

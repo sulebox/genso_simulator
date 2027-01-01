@@ -65,7 +65,10 @@ test('回復の値と回数、セルフリカバーのMP回復、再生の風の
   assert.deepEqual([1,2,3,4,5].map(lv => detail('selfRecover',lv).recoveryTicks),[3,4,5,6,5])
   assert.deepEqual([1,2,3,4,5].map(lv => detail('wind',lv).recoveryTicks),[10,12,14,16,10])
   assert.equal(detail('selfRecover',5).cooldown,60)
-  assert.equal(detail('flashHeal',5).cooldown,15)
+  for (let lv = 1; lv <= 5; lv++) {
+    const d = detail('flashHeal',lv)
+    assert.deepEqual([d.cast,d.cooldown], lv === 5 ? [5,0] : [0,30])
+  }
   const t = new SkillTree(bishop)
   for (const id of ['healing','selfRecover','wideHeal','flashHeal']) up(t,id)
   up(t,'wind',4)

@@ -52,7 +52,7 @@ function showInheritance({filter = '', key = '', scroll = 0, expanded = []} = {}
       const delta = difference(tree.dpsForBuild(plan).combinedDps, report.combinedDps)
       if (d.power || delta !== '±0.0') hint = 'DPS ' + delta
     }
-    const cost = d.hpCost ? 'HP ' + d.hpCost : 'MP ' + d.mp
+    const cost = d.hpCostPercent ? 'HP ' + d.hpCostPercent + '%' : 'MP ' + d.mp
     return `<div class="candidate${used ? ' using' : ''}${learned ? '' : ' unavailable'}">
       <details data-skill="${n.id}" ${expanded.includes(n.id) ? 'open' : ''}>
         <summary>${art(n)}<span><b>${n.name}</b>${icon('down')}

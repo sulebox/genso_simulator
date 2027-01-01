@@ -56,9 +56,9 @@ test('MP・HPを経由して自動解放。枝の解除と一括取り消し', (
 
 test('アロー3種は12月13日の物理・魔法威力とLv.5の各弱体効果を使用', () => {
   for (const [id,weakness,last] of [
-    ['fireArrow','水耐性','物理耐性を60'],
-    ['thunderArrow','火耐性','クリティカル耐性を40%'],
-    ['frostArrow','風耐性','速さを40']
+    ['fireArrow','水耐性','物理耐性を50'],
+    ['thunderArrow','火耐性','クリティカル耐性を30%'],
+    ['frostArrow','風耐性','速さを30']
   ]) {
     for (let lv = 1; lv <= 5; lv++) {
       const d = detail(id,lv)
@@ -66,7 +66,8 @@ test('アロー3種は12月13日の物理・魔法威力とLv.5の各弱体効�
       assert.equal(d.power - d.magicPower,[100,165,180,260,325][lv-1])
       assert.equal(d.interval,lv === 5 ? 12 : 10)
       assert(d.instant)
-      assert(d.effect.includes(lv === 5 ? last : weakness))
+      const debuff = lv === 5 ? last : weakness + 'を' + [50,50,70,70][lv-1]
+      assert(d.effect.includes([15,10,15,15,15][lv-1] + '秒間、敵の' + debuff))
     }
   }
 })

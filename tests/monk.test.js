@@ -81,7 +81,7 @@ test('威力修正表の攻撃3種。Lv.5になるまでは隠密を選んでも
     const tiger = detail('tiger',lv)
     assert.equal(tiger.power,[196,243,299,365,410][i])
     assert.equal(tiger.interval,8)
-    assert.equal(detail('tiger',lv,false,true).power,lv === 5 ? 820 : tiger.power)
+    assert.equal(detail('tiger',lv,false,true).power,lv === 5 ? 788 : tiger.power)
     for (const max of [false,true]) {
       const wolf = detail('wolf',lv,max)
       const hits = (max ? [9,9,9,11,11] : [2,2,5,5,5])[i]
@@ -100,8 +100,8 @@ test('猛虎砲と魔狼千牙拳は隠密を別々に選べる。追加分の�
   for (const id of ['fist','tiger','wolf']) up(t,id,5)
   const power = () => t.dps().skills.map(r=>r.power)
   assert(t.setSkillStealth('tiger',true))
-  assert.deepEqual(power(),[208,820,650])
-  assert.deepEqual(t.details(node('tiger'),5).followUp,{active:true,hits:1,power:410})
+  assert.deepEqual(power(),[208,788,650])
+  assert.deepEqual(t.details(node('tiger'),5).followUp,{active:true,hits:1,power:378})
   assert(t.setSkillStealth('tiger',false))
   assert(t.setSkillStealth('wolf',true))
   assert.deepEqual(power(),[208,410,910])
@@ -156,11 +156,11 @@ test('全21マスで69 SP。最少・最大・隠密の4通りで参考DPSを集
   t.setSkillStealth('tiger',true)
   assert.equal(t.dps().skills.find(r=>r.node.id==='wolf').hits,11)
   t.setSkillStealth('wolf',true)
-  assert.equal(t.dps().skillTotal.toFixed(1),'260.5')
+  assert.equal(t.dps().skillTotal.toFixed(1),'256.5')
   t.setMaxHits(false)
-  assert.equal(t.dps().skillTotal.toFixed(1),'213.2')
+  assert.equal(t.dps().skillTotal.toFixed(1),'209.2')
   t.undo()
-  assert.equal(t.dps().skillTotal.toFixed(1),'260.5')
+  assert.equal(t.dps().skillTotal.toFixed(1),'256.5')
 })
 
 test('モンクの試算条件とかまえを職業別に保存・復元する', () => {
