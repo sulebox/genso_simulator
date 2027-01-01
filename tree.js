@@ -1,6 +1,7 @@
 // UIから独立した、職業ごとの振り分けルール。起点は0 SPで常に有効。
 class SkillTree {
   static gear = typeof module !== 'undefined' ? require('./costume.js') : CostumeSkills
+  static equipment = typeof module !== 'undefined' ? require('./attack-gear.js') : AttackGear
   static attackKeys = ['attackSpeed', 'baseAttackSpeed', 'rightAttackSpeed']
 
   constructor(job, inheritance = null) {
@@ -25,6 +26,7 @@ class SkillTree {
     this.castSpeed = 100
     this.cooldownSpeed = 100
     for (const key of SkillTree.attackKeys) this[key] = null
+    this.attackGear = null
     this.damageStats = {}
     this.stances = this.nodes.filter(n => n.stance)
     this.stance = null
@@ -190,6 +192,7 @@ class SkillTree {
     if (this.castSpeed !== 100) build.castSpeed = this.castSpeed
     if (this.cooldownSpeed !== 100) build.cooldownSpeed = this.cooldownSpeed
     for (const key of SkillTree.attackKeys) if (this[key] !== null) build[key] = this[key]
+    if (this.attackGear) build.attackGear = {...this.attackGear}
     if (Object.keys(this.damageStats).length) build.damageStats = { ...this.damageStats }
     if (this.inheritance) {
       build.base = this.base
@@ -230,8 +233,14 @@ class SkillTree {
     return this.applyInput({ ...this.snapshot(), castSpeed, cooldownSpeed }, checkpoint)
   }
 
-  // ゲームの表示値は基礎＋右手。入力した項目だけを保存し、残りは都度算出する。
-  static attackSpeeds({attackSpeed:total = null, baseAttackSpeed:base = null, rightAttackSpeed:right = null}) {
+  // 装備を替えてもゲームのステータス表示値を保つ。矛盾がある間は通常攻撃を計算しない。
+  static attackSpeeds({attackSpeed:total = null, baseAttackSpeed:base = null, rightAttackSpeed:right = null, attackGear}) {
+    if (attackGear) {
+      base = SkillTree.equipment.base(attackGear)
+      right = total !== null && base !== null && base < 500 && total >= base ? total - base : null
+      return {attackSpeed:total, baseAttackSpeed:base, rightAttackSpeed:right}
+    }
+    // 旧形式では合計・基礎・右手のどの組み合わせでも保存できた。
     if (total === 0 && base === null && right === null) base = right = 0
     if (base !== null && right !== null) total = base + right
     else if (total !== null && base !== null) right = total - base
@@ -243,6 +252,8 @@ class SkillTree {
     const keys = SkillTree.attackKeys.filter(key => build[key] !== undefined)
     if (keys.length > 2) return '攻撃速度は3項目のうち2つを指定してください。'
     if (keys.some(key => !Number.isSafeInteger(build[key]) || build[key] < 0)) return '攻撃速度は0以上の整数で入力してください。'
+    if (build.attackGear) return build.baseAttackSpeed !== undefined || build.rightAttackSpeed !== undefined
+      ? '装備と旧形式の内訳は併用できません。' : ''
     const {attackSpeed, baseAttackSpeed, rightAttackSpeed} = SkillTree.attackSpeeds(build)
     if (baseAttackSpeed < 0 || rightAttackSpeed < 0) return '基礎と右手はそれぞれ攻撃速度の合計以下にしてください。'
     if (baseAttackSpeed >= 500) return '基礎攻撃速度は500未満で入力してください。'
@@ -250,12 +261,39 @@ class SkillTree {
     return ''
   }
 
+  get attackEquipment() {
+    // 旧データの基礎値は武器を推測せず手入力として表示する。
+    if (this.attackGear) return this.attackGear
+    const weapon = this.rightAttackSpeed === null ? this.baseAttackSpeed : SkillTree.attackSpeeds(this).baseAttackSpeed
+    return {weapon, left:'none', costume:'none'}
+  }
+
+  setAttackGear(slot, choice, checkpoint = null) {
+    const gear = this.attackEquipment
+    if (!SkillTree.equipment.slots.includes(slot) || gear[slot] === choice) return false
+    const build = this.snapshot()
+    const total = SkillTree.attackSpeeds(build).attackSpeed
+    if (total !== null) build.attackSpeed = total
+    delete build.baseAttackSpeed
+    delete build.rightAttackSpeed
+    build.attackGear = {...gear, [slot]:choice}
+    if (build.attackGear.weapon === null && build.attackGear.left === 'none' && build.attackGear.costume === 'none') {
+      delete build.attackGear
+    }
+    return this.applyInput(build, checkpoint)
+  }
+
   attackPlan(key, value) {
     const build = this.snapshot()
+    // 旧形式の「右手」から復元した基礎値も、次に合計を編集したときに固定する。
+    if (key === 'attackSpeed' && build.rightAttackSpeed !== undefined && this.attackEquipment.weapon !== null) {
+      build.baseAttackSpeed = this.attackEquipment.weapon
+      delete build.rightAttackSpeed
+    }
     if (value === null) delete build[key]
     else {
       build[key] = value
-      // 自動計算欄も編集可能。合計や右手を変えるときは武器の基礎値を優先する。
+      // 旧形式での更新は武器の基礎値を優先する。
       if (SkillTree.attackKeys.every(k => build[k] !== undefined)) {
         if (key === 'rightAttackSpeed') delete build.attackSpeed
         else delete build.rightAttackSpeed
@@ -265,14 +303,16 @@ class SkillTree {
   }
 
   setAttackSpeed(value, checkpoint = null, key = 'attackSpeed') {
-    if (!SkillTree.attackKeys.includes(key) || value === undefined || value === this[key]) return false
+    if (!SkillTree.attackKeys.includes(key) || value === undefined) return false
+    if (value === (key === 'attackSpeed' ? SkillTree.attackSpeeds(this).attackSpeed : this[key])) return false
     return this.applyInput(this.attackPlan(key, value), checkpoint)
   }
 
   clearAttackSpeeds() {
-    if (SkillTree.attackKeys.every(key => this[key] === null)) return false
+    if (!this.attackGear && SkillTree.attackKeys.every(key => this[key] === null)) return false
     const build = this.snapshot()
     for (const key of SkillTree.attackKeys) delete build[key]
+    delete build.attackGear
     return this.apply(build)
   }
 
@@ -296,11 +336,15 @@ class SkillTree {
         build.damageStats ??= {}
         build.damageStats[key] = value
       } else if (key === 'attackSpeed') {
-        // 画像から読めるのは合計のみ。新しい合計と両立しない内訳は引き継がない。
+        // 画像から読めるのは合計のみ。選択中の装備は残し、旧形式の内訳は両立する場合に引き継ぐ。
         if (!Number.isSafeInteger(value) || value < 0) return false
         if (SkillTree.attackSpeeds(build).attackSpeed === value) continue
+        const base = this.attackEquipment.weapon
         build.attackSpeed = value
-        if (build.baseAttackSpeed !== undefined) delete build.rightAttackSpeed
+        if (!build.attackGear && base !== null) {
+          build.baseAttackSpeed = base
+          delete build.rightAttackSpeed
+        }
         if (SkillTree.attackSpeedError(build)) {
           delete build.baseAttackSpeed
           delete build.rightAttackSpeed
@@ -330,6 +374,7 @@ class SkillTree {
       this.history.pop()
       if (this.castSpeed === (checkpoint.castSpeed ?? 100) && this.cooldownSpeed === (checkpoint.cooldownSpeed ?? 100)
         && SkillTree.attackKeys.every(key => this[key] === (checkpoint[key] ?? null))
+        && SkillTree.equipment.slots.every(slot => this.attackGear?.[slot] === checkpoint.attackGear?.[slot])
         && Object.keys(SkillTree.damageLabels).every(key => this.damageStats[key] === checkpoint.damageStats?.[key])) this.history.pop()
     }
     return true
@@ -358,6 +403,7 @@ class SkillTree {
     if (this.inheritance && !this.inheritance.valid(this, build)) return false
     if (build.castSpeed !== undefined && (!Number.isSafeInteger(build.castSpeed) || build.castSpeed <= 50)) return false
     if (build.cooldownSpeed !== undefined && (!Number.isSafeInteger(build.cooldownSpeed) || build.cooldownSpeed <= 0)) return false
+    if (build.attackGear !== undefined && !SkillTree.equipment.valid(build.attackGear, this.job.id)) return false
     if (SkillTree.attackSpeedError(build)) return false
     if (build.damageStats !== undefined) {
       const stats = build.damageStats
@@ -402,6 +448,7 @@ class SkillTree {
     this.castSpeed = build.castSpeed ?? 100
     this.cooldownSpeed = build.cooldownSpeed ?? 100
     for (const key of SkillTree.attackKeys) this[key] = build[key] ?? null
+    this.attackGear = build.attackGear ? {...build.attackGear} : null
     this.costumes = [...(build.costumes || [])]
     this.actionTime = build.actionTime ?? SkillTree.gear.defaultTime
     this.swapTime = build.swapTime ?? SkillTree.gear.defaultTime
@@ -418,7 +465,7 @@ class SkillTree {
   undo() {
     const previous = this.history.pop()
     if (previous) Object.assign(this, {
-      castSpeed:100, cooldownSpeed:100, attackSpeed:null, baseAttackSpeed:null, rightAttackSpeed:null,
+      castSpeed:100, cooldownSpeed:100, attackSpeed:null, baseAttackSpeed:null, rightAttackSpeed:null, attackGear:null,
       damageStats:{}, costumes:[], stealthSkills:[],
       actionTime:SkillTree.gear.defaultTime, swapTime:SkillTree.gear.defaultTime, costumeInterval:SkillTree.gear.defaultInterval
     }, previous)
