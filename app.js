@@ -197,7 +197,8 @@ function castSummary({ bestCast, instants, skills, sharedCast, fallback }) {
 }
 
 const attackSource = '<a href="https://note.com/genso_uni/n/n9b7bc70c6233" title="うにうにさん「攻撃間隔の計算方法」" target="_blank" rel="noopener noreferrer">うにうにさんのnoteより</a>'
-const attackGuide = `<p>ゲームの「攻撃速度」を入力するか、スクショから読み込みます。ベースの右手武器とオシャレ右手を選び、攻速が付いた左手装備があれば追加します。武器がない場合は「なし」を選べます。</p>
+const attackGuide = `<p>ゲームの「攻撃速度」を入力するか、スクショから読み込みます。ベースの右手武器とオシャレ右手を選びます。装備していない場合は「なし」を選べます。</p>
+  <p>左手は攻速が付かない装備も名前で選べます。一覧にない装備で攻速が付かない場合や、左手が空いている場合は「攻速＋0」のままで大丈夫です。</p>
   <p>基礎 ＝ 右手武器 ＋ 左手装備 ＋ オシャレ右手<br>
   右手攻撃速度 ＝ ステータスの攻撃速度 − 基礎<br>
   「右手」には追加効果やギルドスキル、バトンなどの上昇分が含まれます。</p>
@@ -209,18 +210,25 @@ const attackGuide = `<p>ゲームの「攻撃速度」を入力するか、ス�
   <p>威力100に物理攻撃とクリティカルの補正を掛け、攻撃間隔で割って通常攻撃のDPSを加算します。詠唱中も通常攻撃が続く想定です。「速さ」とは別の値で、ラッシュなどの上昇分は自動加算しません。</p>
   <p>内訳が分からない間は通常攻撃を除いて計算します。合計0は5秒に1発です。「×」で攻撃速度をすべて消せます。</p>`
 
+function gearGroup(label, items) {
+  if (!items.length) return ''
+  return `<optgroup label="${label}">${items.map(w => `<option value="${w.id}">${w.name}</option>`).join('')}</optgroup>`
+}
+
 function gearField(slot, label, name) {
+  const zeroLabel = slot === 'left' ? '攻速＋0' : 'なし'
   const options = slot === 'costume'
     ? Object.keys(AttackGear.costume).map(r => `<option value="${r}">${r}</option>`).join('')
     : ['LR','SR','R'].map(rarity => {
       const items = AttackGear[slot].filter(w => w.rarity === rarity && AttackGear.matches(w, tree.job.id))
-      if (!items.length) return ''
-      return `<optgroup label="${rarity}">${items.map(w => `<option value="${w.id}">${w.name}</option>`).join('')}</optgroup>`
+      if (slot !== 'left') return gearGroup(rarity, items)
+      return gearGroup(rarity + '・攻速あり', items.filter(w => w.speed > 0)) +
+        gearGroup(rarity + '・攻速＋0', items.filter(w => w.speed === 0))
     }).join('')
   return `<div class="gear-slot gear-${slot}">
     <span>${label}${slot === 'costume' ? '<small hidden>目安</small>' : ''}</span>
     <select data-gear="${slot}" aria-label="${name}">
-      <option value="none">なし</option><option value="manual">手入力</option>${options}
+      <option value="none">${zeroLabel}</option><option value="manual">手入力</option>${options}
     </select>
     <input data-gear-speed="${slot}" type="number" inputmode="numeric" min="0" max="499" step="1"
       aria-label="${name}の固有値" title="${slot === 'costume' ? 'レアリティごとの目安です。' : ''}装備の固有値を直接入力できます" placeholder="入力">
@@ -253,7 +261,7 @@ function timingFields(inDialog = false) {
       ${field('右手','rightAttackSpeed',0,'右手攻撃速度')}
     </div>
     <div class="attack-feedback">
-      <small>${attackSource}</small>
+      <small>計算式は${attackSource}</small>
       <output class="attack-result" aria-live="polite"></output>
       <button type="button" class="attack-clear" aria-label="攻撃速度を空欄にして通常攻撃を外す" title="通常攻撃を外す" hidden>${icon('close')}</button>
     </div>
@@ -561,17 +569,15 @@ function hpNote() {
 
 function overview() {
   const { job } = tree
-  return `<div class="hero">
-    <button data-action="close" class="sheet-x" aria-label="閉じる">${icon('close')}</button>
-    <div class="illustration" aria-hidden="true">
+  return `<div class="illustration" aria-hidden="true">
       <img src="${job.portrait}" alt="" draggable="false">
       ${icon('star')}${icon('star')}${icon('star')}
     </div>
     <div class="hero-titles">
       <h2>${job.name}</h2><span>${job.english}</span>
       <button class="job-select" data-action="jobs">職業変更 ${icon('down')}</button>
+      <button data-action="close" class="sheet-x" aria-label="閉じる">${icon('close')}</button>
     </div>
-  </div>
     <div class="overview-body">
       ${timingFields()}
       <section class="damage-section">
@@ -581,11 +587,11 @@ function overview() {
         <output class="normal-damage" aria-live="polite">${normalDamage()}</output>
       </section>
       ${statSummary()}
-      <div class="panel-actions">
-        <button class="outlined book" data-action="list">${icon('list')} スキル一覧</button>
-        <button class="outlined book inherit-open" data-action="inherit" aria-haspopup="dialog" title="継承スキル">${inheritLabel(true)}</button>
-        <button class="outlined book costume-open" data-action="costume" aria-haspopup="dialog" title="オシャレスキル（SR・LR）">${icon('jewel')} オシャレ <b>${tree.costumes.length || ''}</b></button>
-      </div>
+    </div>
+    <div class="panel-actions">
+      <button class="outlined book" data-action="list">${icon('list')} スキル一覧</button>
+      <button class="outlined book inherit-open" data-action="inherit" aria-haspopup="dialog" title="継承スキル">${inheritLabel(true)}</button>
+      <button class="outlined book costume-open" data-action="costume" aria-haspopup="dialog" title="オシャレスキル（SR・LR）">${icon('jewel')} オシャレ <b>${tree.costumes.length || ''}</b></button>
     </div>`
 }
 

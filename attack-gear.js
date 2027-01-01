@@ -80,13 +80,34 @@ class AttackGear {
     ['10000000995','竜誓のマチェット','SR',62,'dragSaber'],
     ['10000000946','グリーダーロック','SR',9,'thief assassin monk'],
     ['10000000968','知識の経典','SR',1,'wizard cleric bishop warlock magicKnight'],
+    ['331','紫魂の書','SR',9,'all'],
+    // 攻速が付かない装備も、選んだ名前を構成に保存する。
+    ['10000000945','ジャルグダイア','SR',0,'fighter guardian magicKnight'],
+    ['10000000947','ゴールデンバックラー','SR',0,'cleric bishop monk'],
+    ['10000000948','伝記の写本','SR',0,'wizard warlock magicKnight'],
+    ['10000000909','レイダンガーディー','SR',0,'fighter thief guardian assassin monk'],
+    ['10000000914','ガーダー','SR',0,'wizard cleric bishop warlock magicKnight'],
+    ['10000000963','インヴィディア','SR',0,'fighter thief guardian assassin monk'],
+    ['10000000432','古代のワンド','SR',0,'cleric wizard warlock bishop dragBuster'],
+    ['10000000442','中古のバトルシールド','SR',0,'fighter guardian magicKnight dragLancer'],
+    ['10000000992','古の騎士の盾','SR',0,'dragLancer'],
+    ['10000000993','竜誓のアームレット','SR',0,'dragBuster'],
+    ['10000000994','竜誓のスヴェル','SR',0,'dragLancer'],
+    ['10000001021','アナザースタイルシールド','SR',0,'dragLancer'],
+    ['176','ライトニングシールド','SR',0,'all'],
+    ['10000000443','バトルホイール','SR',0,'all'],
+    ['169','シルバーガード','R',0,'all'],
+    ['335','タートルシールド','R',0,'all'],
+    ['397','スクショカメラ','R',0,'all'],
+    ['408','星の杖','R',0,'all'],
+    ['470','雪結晶盾','R',0,'all'],
   ].map(makeWeapon)
 
   // 右手オシャレの代表値。ダンシングバトンは30、トールハンマーは50。例外は直接入力。
   static costume = {N:10, R:20, SR:30, LR:50}
   static slots = ['weapon','left','costume']
 
-  // 選択はIDまたはレアリティ、手入力は数値。空欄（null）と「なし」（0）を区別する。
+  // 選択はIDまたはレアリティ、手入力は数値。空欄（null）と補正ゼロ（none）を区別する。
   static speed(slot, choice) {
     if (choice === 'none') return 0
     if (choice === null || typeof choice === 'number') return choice
